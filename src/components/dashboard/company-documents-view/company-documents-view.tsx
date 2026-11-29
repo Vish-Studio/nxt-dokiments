@@ -182,6 +182,7 @@ export const CompanyDocumentsView = ({
         documentName={
           previewDocument?.values.title?.trim() || previewDocument?.name
         }
+        logo={previewDocument?.branding?.logo}
         mode="document"
         onClose={() => setPreviewDocument(null)}
         onPrint={
@@ -203,6 +204,7 @@ export const CompanyDocumentsView = ({
           exportDocument?.name ||
           "Document"
         }
+        logo={exportDocument?.branding?.logo}
         onClose={() => setExportDocument(null)}
         open={Boolean(exportDocument)}
         template={exportDocument ? templateOf(exportDocument) : null}

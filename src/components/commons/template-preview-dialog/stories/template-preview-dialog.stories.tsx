@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import { getTemplateById } from "@/lib/market-place";
+import { logoFixtures } from "@/lib/storybook/logo-fixtures";
 import type { MarketplaceTemplate } from "@/types/template";
 
 import { TemplatePreviewDialog } from "../template-preview-dialog";
@@ -101,4 +102,19 @@ export const DocumentDetails: Story = {
 export const DocumentDetailsPhone: Story = {
   ...DocumentDetails,
   globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** A document preview shows the document's own logo. */
+export const DocumentWithLogo: Story = {
+  args: {
+    ...DocumentDetails.args,
+    logo: logoFixtures.wide,
+    values: { fromName: "Northline Studio", title: "June retainer quotation" },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(
+      await body.findByRole("img", { name: "Northline Studio logo" }),
+    ).toBeVisible();
+  },
 };

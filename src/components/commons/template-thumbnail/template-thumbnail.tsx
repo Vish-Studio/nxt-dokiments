@@ -1,6 +1,7 @@
 import { TemplateDocument } from "@/components/commons/template-document/template-document";
 import { getSampleValues } from "@/lib/market-place";
 import { cn } from "@/lib/utils";
+import type { DocumentLogoSource } from "@/types/branding";
 import type { MarketplaceTemplate } from "@/types/template";
 
 export type TemplateThumbnailProps = {
@@ -13,6 +14,11 @@ export type TemplateThumbnailProps = {
    * shadow for tiny thumbnails (list rows), where the full drop would halo.
    */
   elevation?: "paper" | "small";
+  /**
+   * A document's frozen logo, for thumbnails of the user's own documents.
+   * Never pass one for a marketplace or library template.
+   */
+  logo?: DocumentLogoSource;
   template: MarketplaceTemplate;
   /**
    * For list-row thumbnails about 40–56px wide: lays the page out 12.5× wider
@@ -34,6 +40,7 @@ export const TemplateThumbnail = ({
   className,
   compact = false,
   elevation = "paper",
+  logo,
   template,
   tiny = false,
   values,
@@ -63,6 +70,7 @@ export const TemplateThumbnail = ({
       >
         <TemplateDocument
           className="h-full min-h-full"
+          logo={logo}
           template={template}
           values={resolvedValues}
         />
