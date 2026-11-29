@@ -37,6 +37,9 @@ jobs:
       - name: Node tests
         run: npx vitest run --project=node
 
+      - name: Engine JSON Schema is up to date
+        run: npm run engine:json-schema && git diff --exit-code -- schemas/
+
       - name: Setup Java (Firestore emulator)
         uses: actions/setup-java@v5
         with:

@@ -16,10 +16,13 @@
     "scripts/seed-templates.ts",
     "scripts/backfill-template-created-at.ts",
     "scripts/seed-emulator-admin.ts",
+    "scripts/engine-json-schema.ts",
+    "src/lib/template-engine/**/*.ts",
     "src/lib/firebase/endpoints.ts",
     "src/lib/market-place/documents.ts",
     "src/lib/market-place/styles.ts",
     "src/types/template.ts",
     "src/types/auth.ts"
-  ]
+  ],
+  "exclude": ["src/**/*.test.ts", "src/lib/template-engine/testing/**"]
 }
