@@ -85,6 +85,19 @@ describe("parseBrandingLogo", () => {
         }),
       ),
     ).toBeUndefined();
+    expect(
+      parseBrandingLogo(
+        toBrandingLogoValue({ ...logo, url: "https://example.com/a.png" }),
+      ),
+    ).toBeUndefined();
+    expect(
+      parseBrandingLogo(
+        toBrandingLogoValue({
+          ...logo,
+          url: "/logos/user2/AbCdEfGhIjKlMnOpQrSt_-.png",
+        }),
+      ),
+    ).toBeUndefined();
     expect(parseBrandingLogo(undefined)).toBeUndefined();
   });
 });
@@ -94,6 +107,7 @@ describe("saveLogo and clearLogo", () => {
     await saveLogo(session, {
       logo,
       logoFile: { name: "kestrel.png", sizeBytes: 20_000, uploadedAt: 1 },
+      uploads: { count: 3, windowStartedAt: 1_000 },
     });
 
     const [path, fields, token, mask] =
@@ -103,9 +117,11 @@ describe("saveLogo and clearLogo", () => {
       "logo",
       "logoFile",
       "updatedAt",
+      "uploads",
     ]);
+    expect(fields.uploads.mapValue.fields.count).toEqual({ integerValue: "4" });
     expect(token).toBe("token-1");
-    expect(mask).toEqual(["logo", "logoFile", "updatedAt"]);
+    expect(mask).toEqual(["logo", "logoFile", "updatedAt", "uploads"]);
   });
 
   it("clears the logo with the same mask and no logo fields in the body", async () => {
@@ -114,5 +130,28 @@ describe("saveLogo and clearLogo", () => {
     const [, fields, , mask] = mocks.patchFirestoreDocument.mock.calls[0];
     expect(Object.keys(fields)).toEqual(["updatedAt"]);
     expect(mask).toEqual(["logo", "logoFile", "updatedAt"]);
+  });
+});
+
+describe("nextUploadWindow", () => {
+  it("keeps a window under an hour old and starts a new one after", async () => {
+    const { nextUploadWindow } = await import("./server-branding");
+
+    expect(
+      nextUploadWindow({ count: 5, windowStartedAt: 0 }, 59 * 60 * 1000),
+    ).toEqual({
+      count: 5,
+      windowStartedAt: 0,
+    });
+    expect(
+      nextUploadWindow({ count: 5, windowStartedAt: 0 }, 60 * 60 * 1000),
+    ).toEqual({
+      count: 0,
+      windowStartedAt: 60 * 60 * 1000,
+    });
+    expect(nextUploadWindow(undefined, 42)).toEqual({
+      count: 0,
+      windowStartedAt: 42,
+    });
   });
 });

@@ -31,7 +31,7 @@ const sessionCookie = async () => {
         email: "owner@example.com",
         provider: "password",
         role: "free",
-        uid: "owner-uid",
+        uid: "owneruid",
       },
     },
     { password: sessionOptions.password, ttl: 3600 },
@@ -90,10 +90,10 @@ describe("GET /api/branding", () => {
               contentType: { stringValue: "image/webp" },
               height: { integerValue: "120" },
               path: {
-                stringValue: "branding/owner-uid/AbCdEfGhIjKlMnOpQrSt_-.webp",
+                stringValue: "branding/owneruid/AbCdEfGhIjKlMnOpQrSt_-.webp",
               },
               url: {
-                stringValue: "/logos/owner-uid/AbCdEfGhIjKlMnOpQrSt_-.webp",
+                stringValue: "/logos/owneruid/AbCdEfGhIjKlMnOpQrSt_-.webp",
               },
               width: { integerValue: "320" },
             },

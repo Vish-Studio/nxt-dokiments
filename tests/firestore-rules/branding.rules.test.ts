@@ -89,6 +89,31 @@ describe("branding: who can read and write", () => {
   });
 });
 
+describe("branding: the upload count", () => {
+  it("accepts the upload count and refuses a malformed one", async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(aliceDb(), profilePath()),
+        record({ uploads: { count: 3, windowStartedAt: Timestamp.now() } }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(aliceDb(), profilePath()),
+        record({ uploads: { count: -1, windowStartedAt: Timestamp.now() } }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(aliceDb(), profilePath()),
+        record({
+          uploads: { count: 1, extra: true, windowStartedAt: Timestamp.now() },
+        }),
+      ),
+    );
+  });
+});
+
 describe("branding: the logo's shape", () => {
   it("refuses an extra field", async () => {
     await assertFails(

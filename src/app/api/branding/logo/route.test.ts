@@ -25,6 +25,7 @@ type Call = { body: unknown; headers: Headers; method: string; url: string };
 
 let calls: Call[];
 let storageStatus: number;
+let storedRecord: object | null;
 
 const png = (width: number, height: number, padding = 0) => {
   const header = [
@@ -67,6 +68,11 @@ const installFetch = () =>
       if (url.includes("firebasestorage")) {
         return new Response("{}", { status: storageStatus });
       }
+      if ((init?.method ?? "GET") === "GET") {
+        return storedRecord
+          ? new Response(JSON.stringify(storedRecord), { status: 200 })
+          : new Response("{}", { status: 404 });
+      }
 
       return new Response(String(init?.body ?? "{}"), { status: 200 });
     }),
@@ -84,7 +90,7 @@ const sessionCookie = async () => {
         email: "owner@example.com",
         provider: "password",
         role: "free",
-        uid: "owner-uid",
+        uid: "owneruid",
       },
     },
     { password: sessionOptions.password, ttl: 3600 },
@@ -112,7 +118,11 @@ const put = async (
     { params: Promise.resolve({}) },
   );
 
-const form = (bytes: Uint8Array<ArrayBuffer>, name = "logo.png", type = "image/png") => {
+const form = (
+  bytes: Uint8Array<ArrayBuffer>,
+  name = "logo.png",
+  type = "image/png",
+) => {
   const data = new FormData();
   data.set("file", new File([bytes], name, { type }));
   return data;
@@ -125,6 +135,7 @@ const firestoreWrites = () => calls.filter((call) => call.method === "PATCH");
 beforeEach(() => {
   calls = [];
   storageStatus = 200;
+  storedRecord = null;
   mocks.enabled = true;
   serverFirebaseConfig.storageBucket = "test-project.firebasestorage.app";
   installFetch();
@@ -173,6 +184,62 @@ describe("PUT /api/branding/logo", () => {
     });
   });
 
+  it("refuses a request whose declared length is far over 1 MB before reading it", async () => {
+    const response = await put(form(png(10, 10)), {
+      headers: { "content-length": "2000000" },
+    });
+
+    expect(response.status).toBe(413);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("answers 429 after 20 uploads in the current hour, before storing anything", async () => {
+    storedRecord = {
+      fields: {
+        uploads: {
+          mapValue: {
+            fields: {
+              count: { integerValue: "20" },
+              windowStartedAt: { timestampValue: new Date().toISOString() },
+            },
+          },
+        },
+      },
+    };
+
+    expect((await put(form(png(770, 300)))).status).toBe(429);
+    expect(storageCalls()).toHaveLength(0);
+    expect(firestoreWrites()).toHaveLength(0);
+  });
+
+  it("starts a new hour's count once the window has passed", async () => {
+    storedRecord = {
+      fields: {
+        uploads: {
+          mapValue: {
+            fields: {
+              count: { integerValue: "20" },
+              windowStartedAt: {
+                timestampValue: new Date(
+                  Date.now() - 61 * 60 * 1000,
+                ).toISOString(),
+              },
+            },
+          },
+        },
+      },
+    };
+
+    expect((await put(form(png(770, 300)))).status).toBe(200);
+
+    const body = JSON.parse(String(firestoreWrites()[0].body)) as {
+      fields: {
+        uploads: { mapValue: { fields: { count: { integerValue: string } } } };
+      };
+    };
+    expect(body.fields.uploads.mapValue.fields.count.integerValue).toBe("1");
+  });
+
   it("refuses an SVG and a GIF named .png with 415", async () => {
     expect(
       (
@@ -202,7 +269,7 @@ describe("PUT /api/branding/logo", () => {
     const name = decodeURIComponent(
       new URL(upload.url).searchParams.get("name") ?? "",
     );
-    expect(name).toMatch(/^branding\/owner-uid\/[A-Za-z0-9_-]{22}\.png$/);
+    expect(name).toMatch(/^branding\/owneruid\/[A-Za-z0-9_-]{22}\.png$/);
     expect(upload.headers.get("content-type")).toBe("image/png");
     expect(upload.headers.get("authorization")).toBe("Firebase h.e30.s");
 
@@ -257,7 +324,7 @@ describe("DELETE /api/branding/logo", () => {
     expect(storageCalls()).toHaveLength(0);
 
     const [write] = firestoreWrites();
-    expect(write.url).toContain("users/owner-uid/branding/profile");
+    expect(write.url).toContain("users/owneruid/branding/profile");
     expect(write.url).toContain("updateMask.fieldPaths=logo");
     expect(
       Object.keys(

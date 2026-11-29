@@ -20,6 +20,7 @@ import {
   type BrandingLogo,
 } from "@/lib/template-engine";
 import type { AuthSession } from "@/types/auth";
+import { logoUrlFor } from "@/lib/branding/logo-paths";
 import type { AccountBranding } from "@/types/branding";
 
 /**
@@ -28,8 +29,55 @@ import type { AccountBranding } from "@/types/branding";
  */
 const brandingPath = (uid: string) => `users/${uid}/branding/profile`;
 
-/** The fields every logo write replaces, so a field left out is removed. */
-const logoMask = ["logo", "logoFile", "updatedAt"];
+/** The fields removing a logo replaces, so the two left out are removed. */
+const clearMask = ["logo", "logoFile", "updatedAt"];
+/** Saving a logo also records the upload in the rate-limit window. */
+const saveMask = [...clearMask, "uploads"];
+
+/** How long one upload window lasts, in milliseconds. */
+export const LOGO_UPLOAD_WINDOW_MS = 60 * 60 * 1000;
+/** How many logos one account may upload in one window. */
+export const LOGO_UPLOADS_PER_WINDOW = 20;
+
+/** Uploads counted in the current window. */
+export type LogoUploadWindow = { count: number; windowStartedAt: number };
+
+/**
+ * The window the next upload falls into: the stored one while it is under an
+ * hour old, otherwise a fresh one starting now.
+ */
+export const nextUploadWindow = (
+  stored: LogoUploadWindow | undefined,
+  now: number,
+): LogoUploadWindow =>
+  stored && now - stored.windowStartedAt < LOGO_UPLOAD_WINDOW_MS
+    ? stored
+    : { count: 0, windowStartedAt: now };
+
+/**
+ * Reads how many logos the signed-in user uploaded in the current window.
+ *
+ * @returns The stored window, or `undefined` when there is none or it can't
+ *   be read (treated as no uploads yet).
+ * @throws When the Firestore request fails.
+ */
+export const getLogoUploadWindow = async (
+  session: AuthSession,
+): Promise<LogoUploadWindow | undefined> => {
+  const document = await getFirestoreDocument(
+    brandingPath(session.user.uid),
+    session.idToken,
+  );
+  const fields = readMap(document?.fields?.uploads);
+  const count = readInteger(fields.count);
+  const windowStartedAt = Date.parse(
+    readTimestamp(fields.windowStartedAt) ?? "",
+  );
+
+  return count !== undefined && Number.isFinite(windowStartedAt)
+    ? { count, windowStartedAt }
+    : undefined;
+};
 
 /**
  * A logo as a Firestore map value. Reused wherever a logo is copied, so a
@@ -47,9 +95,10 @@ export const toBrandingLogoValue = (logo: BrandingLogo): FirestoreValue =>
 /**
  * Reads a stored logo map back into a logo.
  *
- * @returns The logo, or `undefined` when the field is absent or doesn't match
- *   the logo schema. A malformed logo is dropped rather than drawn, so a bad
- *   record can never put an unexpected URL into a document.
+ * @returns The logo, or `undefined` when the field is absent, doesn't match
+ *   the logo schema, or its URL isn't the one its path gives. The schema only
+ *   allows a `/logos/...` URL and a path in a user's own logo folder, so a
+ *   malformed record can never put another site's image into a document.
  */
 export const parseBrandingLogo = (
   value: FirestoreValue | undefined,
@@ -65,7 +114,9 @@ export const parseBrandingLogo = (
     width: readInteger(fields.width),
   });
 
-  return parsed.success ? parsed.data : undefined;
+  return parsed.success && parsed.data.url === logoUrlFor(parsed.data.path)
+    ? parsed.data
+    : undefined;
 };
 
 const parseLogoFile = (
@@ -117,8 +168,8 @@ export const getBranding = async (
 /**
  * Records a newly uploaded logo as the one new documents get.
  *
- * Writes only the logo fields, so any other branding a later change adds is
- * untouched. The stored file itself is never changed: an earlier logo stays
+ * Writes only the logo fields and the upload count, so any other branding a
+ * later change adds is untouched. The stored file itself is never changed: an earlier logo stays
  * in Storage for the documents that already show it.
  *
  * @returns The branding as it now stands.
@@ -129,7 +180,13 @@ export const saveLogo = async (
   {
     logo,
     logoFile,
-  }: { logo: BrandingLogo; logoFile: NonNullable<Branding["logoFile"]> },
+    uploads,
+  }: {
+    logo: BrandingLogo;
+    logoFile: NonNullable<Branding["logoFile"]>;
+    /** The window this upload counts in, from {@link nextUploadWindow}. */
+    uploads: LogoUploadWindow;
+  },
 ): Promise<AccountBranding> => {
   const now = new Date();
 
@@ -143,9 +200,13 @@ export const saveLogo = async (
         uploadedAt: toTimestampValue(new Date(logoFile.uploadedAt)),
       }),
       updatedAt: toTimestampValue(now),
+      uploads: toMapValue({
+        count: toIntegerValue(uploads.count + 1),
+        windowStartedAt: toTimestampValue(new Date(uploads.windowStartedAt)),
+      }),
     },
     session.idToken,
-    logoMask,
+    saveMask,
   );
 
   return { logo, logoFile, updatedAt: now.getTime() };
@@ -170,7 +231,7 @@ export const clearLogo = async (
     brandingPath(session.user.uid),
     { updatedAt: toTimestampValue(now) },
     session.idToken,
-    logoMask,
+    clearMask,
   );
 
   return { updatedAt: now.getTime() };

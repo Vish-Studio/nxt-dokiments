@@ -17,7 +17,13 @@ import {
   assertBrandingEnabled,
   assertStorageConfigured,
 } from "@/lib/branding/server-guard";
-import { clearLogo, saveLogo } from "@/lib/firebase/server-branding";
+import {
+  clearLogo,
+  getLogoUploadWindow,
+  LOGO_UPLOADS_PER_WINDOW,
+  nextUploadWindow,
+  saveLogo,
+} from "@/lib/firebase/server-branding";
 import { uploadStorageObject } from "@/lib/firebase/server-storage";
 
 /**
@@ -57,6 +63,9 @@ const refuse = (refusal: LogoRefusal) =>
  * record write after a successful upload leaves an unused file behind, which
  * is harmless. The file name is never logged.
  *
+ * An account may upload 20 logos an hour. Files are never deleted (documents
+ * may show them), so the limit is what stops a script filling Storage.
+ *
  * @returns `{ branding: AccountBranding }` with status `200`.
  * @returns `{ error: string }` with status `400` when the body isn't multipart or has no file.
  * @returns `{ error: string }` with status `401` when no session is present.
@@ -64,6 +73,9 @@ const refuse = (refusal: LogoRefusal) =>
  * @returns `{ error, refusal }` with status `413` for a file over 1 MB.
  * @returns `{ error, refusal }` with status `415` for an SVG or another type that isn't PNG, JPEG or WebP.
  * @returns `{ error, refusal }` with status `422` for a side over 2,000 px or a file that isn't a readable image.
+ * @returns `{ error: string }` with status `403` when the Storage rules refuse the upload.
+ * @returns `{ error: string }` with status `429` after 20 uploads in the current hour.
+ * @returns `{ error: string }` with status `500` when Storage or the record write fails unexpectedly.
  * @returns `{ error: string }` with status `503` when Storage isn't configured or can't be reached.
  */
 export const PUT = withSession(async (request, _context, session) => {
@@ -72,8 +84,22 @@ export const PUT = withSession(async (request, _context, session) => {
 
   const declaredLength = Number(request.headers.get("content-length"));
 
+  // Refuse before reading the body when the request alone is too big. The
+  // size reported is the request's, which is within 64 KB of the file's.
   if (declaredLength > LOGO_MAX_BYTES + MULTIPART_OVERHEAD_BYTES) {
     return refuse({ reason: "tooLarge", size: declaredLength });
+  }
+
+  const uploads = nextUploadWindow(
+    await getLogoUploadWindow(session),
+    Date.now(),
+  );
+
+  if (uploads.count >= LOGO_UPLOADS_PER_WINDOW) {
+    throw new ApiError(
+      429,
+      "You've changed your logo many times in the last hour. Try again later.",
+    );
   }
 
   let file: FormDataEntryValue | null;
@@ -107,6 +133,7 @@ export const PUT = withSession(async (request, _context, session) => {
   const branding = await saveLogo(session, {
     logo: { contentType, height, path, url: logoUrlFor(path), width },
     logoFile: { name, sizeBytes: bytes.byteLength, uploadedAt: Date.now() },
+    uploads,
   });
 
   return Response.json({ branding });

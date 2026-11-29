@@ -127,13 +127,37 @@ describe("BrandingSchema", () => {
     ).toBe(false);
   });
 
+  it("only accepts a logo path in a logo folder and a /logos URL", () => {
+    const logo = {
+      contentType: "image/png",
+      height: 10,
+      path: "branding/u1/AbCdEfGhIjKlMnOpQrSt_-.png",
+      url: "/logos/u1/AbCdEfGhIjKlMnOpQrSt_-.png",
+      width: 10,
+    };
+
+    expect(BrandingSchema.safeParse({ logo, updatedAt: 0 }).success).toBe(true);
+    expect(
+      BrandingSchema.safeParse({
+        logo: { ...logo, url: "https://example.com/logo.png" },
+        updatedAt: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      BrandingSchema.safeParse({
+        logo: { ...logo, path: "uploads/u1/logo.png" },
+        updatedAt: 0,
+      }).success,
+    ).toBe(false);
+  });
+
   it("rejects an SVG logo", () => {
     const result = BrandingSchema.safeParse({
       logo: {
         contentType: "image/svg+xml",
         height: 10,
-        path: "p",
-        url: "/u",
+        path: "branding/u1/AbCdEfGhIjKlMnOpQrSt_-.svg",
+        url: "/logos/u1/AbCdEfGhIjKlMnOpQrSt_-.svg",
         width: 10,
       },
       updatedAt: 0,

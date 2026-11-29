@@ -29,6 +29,7 @@ const notFound = () => new Response("Not found.", { status: 404 });
  * @returns The image with status `200`.
  * @returns Status `404` for a malformed path (checked before Storage is
  *   asked), a logo that doesn't exist, or when Storage isn't configured.
+ * @returns `{ error: string }` with status `500` when Storage fails unexpectedly.
  * @returns `{ error: string }` with status `503` when Storage can't be reached.
  */
 export const GET = async (_request: Request, { params }: Context) => {
