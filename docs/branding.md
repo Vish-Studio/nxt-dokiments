@@ -10,7 +10,7 @@ time).
 | Where | What |
 | --- | --- |
 | Cloud Storage `branding/{uid}/{fileId}.{ext}` | The logo file. `fileId` is 16 random bytes in base64url (22 characters); `ext` is `png`, `jpg` or `webp`, taken from the file's own bytes |
-| Firestore `users/{uid}/branding/profile` | The account's branding record: `logo` (the logo new documents get), `logoFile` (file name, size and upload date, shown in Settings only) and `updatedAt` |
+| Firestore `users/{uid}/branding/profile` | The account's branding record: `logo` (the logo new documents get), `logoFile` (file name, size and upload date, shown in Settings only), `uploads` (the upload count for the current hour) and `updatedAt` |
 
 `logo` has the shape of `BrandingLogo` in `src/lib/template-engine/schema/branding.ts`:
 `contentType`, `width` and `height` in pixels, the Storage `path`, and the
@@ -21,9 +21,11 @@ published schema has it, and the rules check the two agree.
 **Files never change.** Every upload is a new object; the Storage rules refuse
 overwriting or deleting one. Replacing a logo records the new file, and
 removing it clears `logo` from the record; neither touches an existing file,
-so a document that shows a logo can never lose it. Files that no document or
-record uses any more are never cleaned up: they are small (at most 1 MB), and
-knowing a file is unused would mean reading every document.
+so a document that shows a logo can never lose it. Every replace therefore
+leaves the old file behind, and files that no document or record uses any
+more are never cleaned up: knowing a file is unused would mean reading every
+document. An account may upload **20 logos an hour** (the route answers `429`
+after that), which keeps that growth bounded.
 
 **1 MB means 1,048,576 bytes** everywhere: the checker, the upload route, the
 Storage rules and the messages users see.
@@ -45,14 +47,16 @@ lossy, lossless and extended headers) and refuses, in this order:
 The same module runs in the browser before anything is sent and in the
 upload route, so both refuse the same files, with the words from
 `src/lib/branding/logo-refusal.ts`. The declared type and the file name are
-never trusted. Image metadata (for example EXIF) is kept as uploaded.
+never trusted. Image metadata (for example EXIF) is kept as uploaded, an
+accepted trade-off for now: a logo exported from a design tool rarely carries
+anything personal, but a photo taken on a phone can include its location.
 
 ## Routes
 
 | Method | Path | Behaviour |
 | --- | --- | --- |
 | `GET` | `/api/branding` | The signed-in user's branding (`{ branding }`). `404` while the flag is off |
-| `PUT` | `/api/branding/logo` | `multipart/form-data` with one `file`. Checks it, stores it under a new random name, then records it. `200 { branding }`; refusals answer `{ error, refusal }` with the statuses above; `400` without a file; `503` without a Storage bucket |
+| `PUT` | `/api/branding/logo` | `multipart/form-data` with one `file`. Checks it, stores it under a new random name, then records it. `200 { branding }`; refusals answer `{ error, refusal }` with the statuses above; `400` without a file; `403` when the Storage rules refuse it; `429` after 20 uploads in the hour; `503` without a Storage bucket |
 | `DELETE` | `/api/branding/logo` | Clears the logo; idempotent; never deletes a file. `200 { branding }` |
 | `GET` | `/logos/{uid}/{fileId}.{ext}` | Serves a stored logo (see below) |
 
@@ -93,6 +97,15 @@ same-origin images, all show them.
 
 Tests: `tests/storage-rules/branding.rules.test.ts` and
 `tests/firestore-rules/branding.rules.test.ts`, run by `npm run test:rules`.
+
+## Taking a logo down
+
+The rules let nobody delete a logo file, and `/logos` responses are cached
+for a year. To remove one (for example an abusive image), delete the object
+in the Firebase console (Storage, `branding/{uid}/`), clear the account's
+`users/{uid}/branding/profile` record if it still points at it, then purge
+Vercel's cache for that `/logos/...` URL. Documents that showed it will render
+without a logo.
 
 ## Configuration and deploying
 

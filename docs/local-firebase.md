@@ -13,7 +13,7 @@ module, `src/lib/firebase/endpoints.ts`. Three standard variables redirect them:
 | --- | --- |
 | `FIRESTORE_EMULATOR_HOST` | Firestore reads and writes |
 | `FIREBASE_AUTH_EMULATOR_HOST` | Sign in, sign up, account lookup, token refresh |
-| `FIREBASE_STORAGE_EMULATOR_HOST` | Logo uploads and reads (`docs/branding.md`) |
+| `FIREBASE_STORAGE_EMULATOR_HOST` | Logo uploads and reads (`docs/branding.md`). Logos need a real emulator sign-in: under `DEV_AUTH_BYPASS` uploads fail and `/logos` answers 404 |
 
 They are **ignored on Vercel Production** (`VERCEL_ENV=production`), so a stray
 value can never redirect a live deployment. The seed scripts share the same
