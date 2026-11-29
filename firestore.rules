@@ -43,6 +43,16 @@ service cloud.firestore {
         && logo.url == '/logos/' + logo.path.split('/')[1] + '/' + logo.path.split('/')[2];
     }
 
+    // A document's frozen branding: absent (no logo), or exactly one valid
+    // logo from the owner's own folder. Shared copies and invites use it too.
+    function validDocumentBranding(data, ownerId) {
+      return !('branding' in data)
+        || (data.branding is map
+          && data.branding.keys().hasOnly(['logo'])
+          && data.branding.keys().hasAll(['logo'])
+          && validLogo(data.branding.logo, ownerId));
+    }
+
     // --- users/{uid} — profile document -----------------------------------------
 
     match /users/{uid} {
@@ -107,8 +117,17 @@ service cloud.firestore {
 
       // --- users/{uid}/documents/{docId} — user-created documents -----------------
 
+      //
+      // `branding` is the logo frozen when the document was created (server-documents.ts).
+      // It may only be set on create, from the owner's own logo folder, and never added,
+      // changed or removed afterwards, so replacing the account's logo never alters a
+      // finished document.
       match /documents/{docId} {
-        allow read, create, update, delete: if isOwner(uid);
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && validDocumentBranding(request.resource.data, uid);
+        allow update: if isOwner(uid)
+          && request.resource.data.get('branding', null) == resource.data.get('branding', null);
       }
 
       // --- users/{uid}/promoRedemptions/{promoId} — redeemed promo codes ----------
