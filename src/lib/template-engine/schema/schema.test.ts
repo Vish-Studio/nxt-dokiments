@@ -113,6 +113,20 @@ describe("ThemeDefinitionSchema", () => {
 });
 
 describe("BrandingSchema", () => {
+  it("accepts the uploaded file's facts and refuses a size over 1 MB", () => {
+    const logoFile = { name: "logo.png", sizeBytes: 20_000, uploadedAt: 1 };
+
+    expect(BrandingSchema.safeParse({ logoFile, updatedAt: 0 }).success).toBe(
+      true,
+    );
+    expect(
+      BrandingSchema.safeParse({
+        logoFile: { ...logoFile, sizeBytes: 1_048_577 },
+        updatedAt: 0,
+      }).success,
+    ).toBe(false);
+  });
+
   it("rejects an SVG logo", () => {
     const result = BrandingSchema.safeParse({
       logo: {

@@ -31,6 +31,21 @@ export const BrandingSnapshotSchema = z.object({
 
 /** A user's branding, stored at `users/{uid}/branding/profile`. */
 export const BrandingSchema = BrandingSnapshotSchema.extend({
+  /**
+   * Facts about the uploaded logo file, shown in Settings only. Kept off
+   * `BrandingLogo` on purpose: a document copies `logo`, and the original
+   * file name must never travel into documents or reach their recipients.
+   */
+  logoFile: z
+    .object({
+      /** The file name as uploaded, trimmed, at most 200 characters. */
+      name: z.string().min(1).max(200),
+      /** The file's size in bytes, at most 1,048,576. */
+      sizeBytes: z.int().min(1).max(1_048_576),
+      /** When it was uploaded, in epoch milliseconds. */
+      uploadedAt: z.int().min(0),
+    })
+    .optional(),
   /** Prefill defaults for the sender roles, ahead of the profile. */
   sender: z
     .object({
