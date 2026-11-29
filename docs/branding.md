@@ -180,6 +180,40 @@ the logo** and `logo_inline_failed` is tracked (with no URL); the export never
 fails because of the logo. `generateDocumentPdf` waits for every image to
 decode before it measures the page.
 
+## Settings: the Logo card
+
+Settings > Branding (second, after My profile; absent while the flag is off)
+holds one card, `LogoCard` (`src/components/dashboard/logo-card/`), driven by
+`BrandingSettings` (`src/components/dashboard/branding-settings/`).
+
+| State | What shows |
+| --- | --- |
+| Loading | A skeleton shaped like the has-logo layout, and a screen-reader status "Loading your logo…" |
+| Empty | A dashed drop zone with **Upload logo** (the drop is a desktop extra) and the accepted files line |
+| Uploading | The file name, a progress bar and a disabled "Uploading… 60%" |
+| Has logo | Light and dark ("Modern") header previews at the size the logo has on a document on this screen, the file facts ("770 × 300 px · 20 KB · added 29/11/26"), **Replace logo** and **Remove** |
+| Replacing | The old previews dimmed with a progress bar, the new file name, both buttons disabled |
+| Remove | A `ConfirmDialog` ("Remove your logo?"), "Removing…" while it runs |
+
+- A picked or dropped file is checked in the browser first (`checkLogoFile`),
+  so a refused file shows its alert at once and nothing is sent. The server
+  runs the same checks.
+- Successes are toasts: "Logo saved. New documents will show it.", "Logo
+  replaced. New documents will show the new one.", "Logo removed."
+- Refusals and failures are one inline `LogoAlert` under the drop zone or the
+  previews (words in `src/lib/branding/logo-refusal.ts`). A failed upload,
+  remove or load offers **Try again**, which repeats the same request (the
+  same file for an upload). Picking another file clears the alert. Too many
+  uploads in an hour (`429`) gets its own alert.
+- The help note under the card says, in every state, that only documents
+  created from now on get the logo.
+- `logoCardState` (`src/lib/branding/logo-card-state.ts`) works out what the
+  card shows from the query and mutations; it is never stored.
+- Uploads go through `apiUpload` (`src/lib/http/api-upload.ts`), which uses
+  `XMLHttpRequest` to report progress, with the same CSRF handling as
+  `apiFetch`. Hooks: `useBrandingQuery`, `useUploadLogoMutation` (with
+  `progress`) and `useRemoveLogoMutation` in `src/hooks/queries/use-branding.ts`.
+
 ## Taking a logo down
 
 The rules let nobody delete a logo file, and `/logos` responses are cached
