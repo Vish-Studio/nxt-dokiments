@@ -68,3 +68,65 @@ export const logoUploadFailedCopy: LogoRefusalCopy = {
   detail: "Check your connection and try again. Nothing was changed.",
   title: "Your logo couldn't be uploaded.",
 };
+
+/** The words for an upload refused because the account uploaded too many logos this hour. */
+export const logoRateLimitedCopy: LogoRefusalCopy = {
+  detail: "Try again later. Nothing was changed.",
+  title: "You've changed your logo many times in the last hour.",
+};
+
+/** The words for a remove that failed; the logo is still in place. */
+export const logoRemoveFailedCopy: LogoRefusalCopy = {
+  detail: "Check your connection and try again. It is still on new documents.",
+  title: "Your logo couldn't be removed.",
+};
+
+const refusalReasons = new Set<LogoRefusal["reason"]>([
+  "svg",
+  "tooLarge",
+  "tooManyPixels",
+  "type",
+  "unreadable",
+]);
+
+/**
+ * Reads the refusal the upload route sends with a `413`, `415` or `422`
+ * (`{ error, refusal }`). Anything unexpected reads as `unreadable`, so the
+ * card always has words for it and never shows server text.
+ *
+ * @example
+ * parseLogoRefusal({ refusal: { reason: "svg" } }); // { reason: "svg" }
+ */
+export const parseLogoRefusal = (body: unknown): LogoRefusal => {
+  const refusal = (body as { refusal?: Record<string, unknown> } | null)
+    ?.refusal;
+  const reason = refusal?.reason as LogoRefusal["reason"] | undefined;
+
+  if (!refusal || !reason || !refusalReasons.has(reason)) {
+    return { reason: "unreadable" };
+  }
+  if (reason === "tooLarge") {
+    return typeof refusal.size === "number"
+      ? { reason, size: refusal.size }
+      : { reason: "unreadable" };
+  }
+  if (reason === "tooManyPixels") {
+    return typeof refusal.width === "number" &&
+      typeof refusal.height === "number"
+      ? { height: refusal.height, reason, width: refusal.width }
+      : { reason: "unreadable" };
+  }
+  if (reason === "type") {
+    return typeof refusal.label === "string"
+      ? {
+          label: refusal.label as Extract<
+            LogoRefusal,
+            { reason: "type" }
+          >["label"],
+          reason,
+        }
+      : { reason };
+  }
+
+  return { reason };
+};

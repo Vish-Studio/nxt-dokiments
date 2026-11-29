@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatMegabytes,
   logoRefusalCopy,
+  parseLogoRefusal,
   logoUploadFailedCopy,
 } from "./logo-refusal";
 
@@ -45,5 +46,34 @@ describe("formatMegabytes", () => {
   it("prints megabytes of 1,048,576 bytes to one decimal place", () => {
     expect(formatMegabytes(1_048_577)).toBe("1.0");
     expect(formatMegabytes(10_485_760)).toBe("10.0");
+  });
+});
+
+describe("parseLogoRefusal", () => {
+  it("reads each refusal the upload route sends", () => {
+    expect(parseLogoRefusal({ refusal: { reason: "svg" } })).toEqual({
+      reason: "svg",
+    });
+    expect(
+      parseLogoRefusal({ refusal: { reason: "tooLarge", size: 2_516_582 } }),
+    ).toEqual({ reason: "tooLarge", size: 2_516_582 });
+    expect(
+      parseLogoRefusal({
+        refusal: { height: 1200, reason: "tooManyPixels", width: 3200 },
+      }),
+    ).toEqual({ height: 1200, reason: "tooManyPixels", width: 3200 });
+    expect(
+      parseLogoRefusal({ refusal: { label: "GIF", reason: "type" } }),
+    ).toEqual({ label: "GIF", reason: "type" });
+  });
+
+  it("reads anything unexpected as unreadable", () => {
+    expect(parseLogoRefusal(null)).toEqual({ reason: "unreadable" });
+    expect(parseLogoRefusal({ refusal: { reason: "evil" } })).toEqual({
+      reason: "unreadable",
+    });
+    expect(parseLogoRefusal({ refusal: { reason: "tooLarge" } })).toEqual({
+      reason: "unreadable",
+    });
   });
 });
