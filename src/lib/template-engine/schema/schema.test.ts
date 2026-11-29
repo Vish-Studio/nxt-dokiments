@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+
+import { cvDefinition, invoiceDefinition } from "../testing/definitions";
+import { BrandingSchema } from "./branding";
+import { TemplateDefinitionSchema } from "./definition";
+import { EngineSnapshotSchema } from "./snapshot";
+import { ThemeDefinitionSchema } from "./theme";
+
+describe("TemplateDefinitionSchema", () => {
+  it("accepts the standard and sidebar fixtures", () => {
+    expect(TemplateDefinitionSchema.safeParse(invoiceDefinition).success).toBe(
+      true,
+    );
+    expect(TemplateDefinitionSchema.safeParse(cvDefinition).success).toBe(true);
+  });
+
+  it("rejects a field key that is not camelCase", () => {
+    const definition = structuredClone(invoiceDefinition);
+    definition.fields[0].key = "Invoice-Title";
+
+    expect(TemplateDefinitionSchema.safeParse(definition).success).toBe(false);
+  });
+
+  it("rejects an unknown role", () => {
+    const definition = structuredClone(invoiceDefinition) as unknown as {
+      fields: { role?: string }[];
+    };
+    definition.fields[0].role = "client.nickname";
+
+    expect(TemplateDefinitionSchema.safeParse(definition).success).toBe(false);
+  });
+
+  it("rejects a sidebar block in the standard body", () => {
+    const definition = structuredClone(invoiceDefinition) as unknown as {
+      layout: { body: unknown[] };
+    };
+    definition.layout.body.push({
+      field: "notes",
+      heading: "About",
+      id: "about",
+      placeholder: "",
+      type: "about",
+    });
+
+    expect(TemplateDefinitionSchema.safeParse(definition).success).toBe(false);
+  });
+
+  it("rejects columns nested inside columns", () => {
+    const inner = {
+      columns: [{ blocks: [] }, { blocks: [] }],
+      id: "inner",
+      ratio: "1:1",
+      type: "columns",
+    };
+    const definition = structuredClone(invoiceDefinition) as unknown as {
+      layout: { body: unknown[] };
+    };
+    definition.layout.body.push({
+      columns: [{ blocks: [inner] }, { blocks: [] }],
+      id: "outer",
+      ratio: "1:1",
+      type: "columns",
+    });
+
+    expect(TemplateDefinitionSchema.safeParse(definition).success).toBe(false);
+  });
+
+  it("requires exactly two columns", () => {
+    const definition = structuredClone(invoiceDefinition) as unknown as {
+      layout: { body: unknown[] };
+    };
+    definition.layout.body.push({
+      columns: [{ blocks: [] }],
+      id: "one",
+      ratio: "1:1",
+      type: "columns",
+    });
+
+    expect(TemplateDefinitionSchema.safeParse(definition).success).toBe(false);
+  });
+});
+
+describe("ThemeDefinitionSchema", () => {
+  const theme = {
+    base: "modern",
+    brandable: ["accent", "logo"],
+    description: "Bold headers and accent blocks.",
+    id: "modern",
+    name: "Modern",
+    sortOrder: 1,
+    tier: "silver",
+  };
+
+  it("accepts a theme without overrides", () => {
+    expect(ThemeDefinitionSchema.safeParse(theme).success).toBe(true);
+  });
+
+  it("rejects a theme ID with a hyphen, which would make catalog IDs ambiguous", () => {
+    expect(
+      ThemeDefinitionSchema.safeParse({ ...theme, id: "dark-modern" }).success,
+    ).toBe(false);
+  });
+
+  it("rejects an override colour that is not #rrggbb", () => {
+    expect(
+      ThemeDefinitionSchema.safeParse({
+        ...theme,
+        overrides: { accent: "gold" },
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("BrandingSchema", () => {
+  it("rejects an SVG logo", () => {
+    const result = BrandingSchema.safeParse({
+      logo: {
+        contentType: "image/svg+xml",
+        height: 10,
+        path: "p",
+        url: "/u",
+        width: 10,
+      },
+      updatedAt: 0,
+    });
+
+    expect(result.success).toBe(false);
+  });
+});
+
+describe("JSON Schema", () => {
+  it("converts every stored schema, so other services can validate against them", () => {
+    for (const schema of [
+      TemplateDefinitionSchema,
+      ThemeDefinitionSchema,
+      BrandingSchema,
+      EngineSnapshotSchema,
+    ]) {
+      expect(() => z.toJSONSchema(schema)).not.toThrow();
+    }
+  });
+});
