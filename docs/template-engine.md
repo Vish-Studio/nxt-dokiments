@@ -10,8 +10,7 @@ Today the engine sits behind `TemplateDocument`: with
 `NEXT_PUBLIC_TEMPLATE_ENGINE_RENDERER=true`, every document, preview,
 thumbnail, shared copy and PDF export renders through it, with markup
 identical to the old renderer. The catalog itself still comes from
-`src/lib/market-place/` and is converted on the fly. Later phases move the
-catalog into data and let admins author templates.
+`src/lib/market-place/` and is converted on the fly.
 
 ## How a document is drawn
 

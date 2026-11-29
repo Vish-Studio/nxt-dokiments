@@ -78,8 +78,8 @@ export const SidebarFrame = ({
           />
         );
       default:
-        // `field` and `text` blocks in the sidebar arrive with the authoring
-        // phase; page breaks only affect the PDF.
+        // The sidebar does not draw `field` or `text` blocks yet, and page
+        // breaks only affect the PDF.
         return null;
     }
   };
