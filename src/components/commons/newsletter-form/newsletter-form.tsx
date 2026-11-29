@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/commons/button/button";
 import { Input } from "@/components/commons/input/input";
+import { apiFetch } from "@/lib/http/api-fetch";
 import { writeNewsletterStatus } from "@/lib/newsletter";
 import { cn } from "@/lib/utils";
 
@@ -30,15 +31,19 @@ export const NewsletterForm = ({
 
     try {
       const email = new FormData(event.currentTarget).get("email");
-      const response = await fetch("/api/newsletter", {
+      const response = await apiFetch("/api/newsletter", {
         body: JSON.stringify({ email }),
         headers: { "Content-Type": "application/json" },
         method: "POST",
       });
-      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      const body = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
 
       if (!response.ok) {
-        throw new Error(body?.error ?? "Unable to subscribe right now. Please try again.");
+        throw new Error(
+          body?.error ?? "Unable to subscribe right now. Please try again.",
+        );
       }
 
       writeNewsletterStatus("subscribed");
@@ -71,7 +76,13 @@ export const NewsletterForm = ({
   }
 
   return (
-    <form className={cn("newsletter-form grid gap-3 sm:grid-cols-[1fr_auto]", className)} onSubmit={handleSubmit}>
+    <form
+      className={cn(
+        "newsletter-form grid gap-3 sm:grid-cols-[1fr_auto]",
+        className,
+      )}
+      onSubmit={handleSubmit}
+    >
       <Input
         aria-label="Email address"
         autoComplete="email"
@@ -88,7 +99,13 @@ export const NewsletterForm = ({
       />
       <Button
         disabled={isSubmitting}
-        icon={<PaperPlaneTiltIcon aria-hidden size={17} weight="bold" />}
+        icon={
+          <PaperPlaneTiltIcon
+            aria-hidden
+            size={17}
+            weight="bold"
+          />
+        }
         iconPosition="left"
         type="submit"
         variant="accent"
@@ -96,7 +113,10 @@ export const NewsletterForm = ({
         {isSubmitting ? "Subscribing…" : "Subscribe"}
       </Button>
       {error ? (
-        <p aria-live="polite" className="sm:col-span-2 text-sm font-medium text-error">
+        <p
+          aria-live="polite"
+          className="sm:col-span-2 text-sm font-medium text-error"
+        >
           {error}
         </p>
       ) : null}

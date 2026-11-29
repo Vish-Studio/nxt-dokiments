@@ -1,11 +1,30 @@
 # Push notifications
 
 Web Push lets Dokiments alert a user on a device even when the app is closed.
-This document covers the **groundwork**: subscribing a device, storing it,
-sending to it, and showing it in the service worker. No real application event
-pushes yet; the only push today is the **Send test notification** button.
-Pushing share and signature events is the follow-up. The bell
-([notifications.md](notifications.md)) is unchanged.
+It covers subscribing a device, storing it, sending to it, and showing it in the
+service worker, plus two real events: a **document shared with you** and a
+**document you shared was signed**. Both mirror the bell
+([notifications.md](notifications.md)) with the same wording and destination.
+Template announcements and app updates are not pushed.
+
+## What gets pushed
+
+| Event | Goes to | Wording and link |
+| --- | --- | --- |
+| A document is shared with you (`document-shared`) | The recipient, if they already have an account with that **verified** address | "<sender> shared a document" → `/my-documents?tab=shared` |
+| A recipient signs (`document-signed`) | The document's owner | "<signer email> signed a document" → `/my-documents/shared/<id>` |
+
+- Sent from the share and sign routes in `after()`, so they never slow or fail
+  the request, and independently of the email (its cooldown and daily cap do not
+  hold a push back).
+- **One per event, like the bell.** Refreshing a live share (`created: false`)
+  does not push again. `tag` is the bell's own notification id, so a retried
+  request replaces rather than stacks.
+- **A recipient with no account yet gets no push**, only the email and, after they
+  sign up, the bell. An account registered with that address but never verified
+  gets nothing either: sign-up does not verify email, so otherwise anyone could
+  register a stranger's address and read a preview of the document.
+- A user who has opted out has no subscription, so nothing is sent.
 
 ## Switching it on
 
@@ -16,9 +35,34 @@ Pushing share and signature events is the follow-up. The bell
 | `VAPID_PRIVATE_KEY` | Server only | Signs every push. Never commit or log it. |
 | `VAPID_SUBJECT` | Server only | Contact (`mailto:` or `https:`) for the push services. Optional. |
 
-Generate the key pair once per environment with `npm run push:keys`. **Changing the public key invalidates every
-existing subscription**; users must turn notifications on again. With the flag
-on but a key missing, the routes answer `503`.
+Generate the key pair once per environment with `npm run push:setup`. It adds
+the public and private keys to `.env.local` without changing other settings;
+it refuses to replace existing keys or complete an incomplete pair. The
+print-only `npm run push:keys` command remains available for manual setup.
+**Changing the public key invalidates every existing subscription**; users
+must turn notifications on again. With the flag on but a key missing, the
+routes answer `503`.
+
+Pushing to other users also needs a service account, see below.
+
+### Service account (pushes to other users)
+
+| Variable | Scope | Purpose |
+| --- | --- | --- |
+| `FIREBASE_SERVICE_ACCOUNT` | Server only | A service account key (the JSON file, raw or base64) so the server can read another user's push subscriptions and look up an account by email. |
+
+1. Google Cloud Console → IAM → Service accounts → create one for the project.
+   Grant it only **Cloud Datastore User** and **Firebase Authentication Viewer**.
+2. Create a JSON key and set the file's contents as `FIREBASE_SERVICE_ACCOUNT`.
+   Base64 (`base64 -i key.json`) is safest on hosts that mangle newlines. Never
+   commit the key or log it; delete the downloaded file.
+3. Use a separate account per environment (nonprod and production).
+
+Without it, share and sign pushes are skipped (the request and email are
+unaffected), and the logs say nothing is sent. The test notification still works,
+because it only reaches the caller's own devices. Against the emulators nothing
+is needed: they accept the emulator's own admin token. That shortcut is disabled on
+Vercel Production, like the emulator hosts themselves.
 
 ## Testing locally
 
@@ -29,8 +73,9 @@ emulator loads `firestore.rules` from `firebase.json`.
 
 ### With the emulators (recommended)
 
-1. Generate keys with `npm run push:keys` and add the four variables from step 2
-   below to `.env.local`.
+1. Run `npm run push:setup` to add the public and private VAPID keys to
+   `.env.local`. Set `NEXT_PUBLIC_PUSH_NOTIFICATIONS_ENABLED=true` and
+   `VAPID_SUBJECT=mailto:you@example.com` there as well.
 2. In a terminal, run `npm run emulators` and leave it running. The first time
    (or after wiping `.emulator-data/`), run `npm run emulators:seed` in another.
 3. Build and start the app against them. The flag and public key are inlined at
@@ -53,12 +98,11 @@ emulator loads `firestore.rules` from `firebase.json`.
 Use a production build: the service worker is most reliable there, and
 `localhost` counts as a secure context, so no HTTPS is needed.
 
-1. Generate keys: `npm run push:keys`.
-2. Add to `.env.local`:
+1. Run `npm run push:setup` to add the public and private VAPID keys to
+   `.env.local`.
+2. Set the feature flag and contact address in `.env.local`:
    ```
    NEXT_PUBLIC_PUSH_NOTIFICATIONS_ENABLED=true
-   NEXT_PUBLIC_VAPID_PUBLIC_KEY=<public key>
-   VAPID_PRIVATE_KEY=<private key>
    VAPID_SUBJECT=mailto:you@example.com
    ```
 3. Rebuild and start. The flag and public key are inlined at build time, so a
@@ -93,7 +137,10 @@ Tips:
 
 A phone can't reach `localhost`, and iOS only allows service workers and push on
 HTTPS, so the app is served through a Cloudflare quick tunnel (no account
-needed; the `cloudflared` dev dependency downloads its own binary).
+needed; the `cloudflared` dev dependency downloads its own binary). The tunnel
+uses HTTP/2 instead of the default QUIC, because QUIC needs UDP, which many VPNs
+and public networks block; if you see `failed to dial to edge with quic`, you
+are on such a network and this is already handled.
 
 1. Do steps 1–2 of "With the emulators" above: keys in `.env.local`, emulators
    running and seeded. (Or use a real Firebase project and skip the emulators.)
@@ -177,9 +224,12 @@ an older one with the same tag instead of stacking.
 - **Subscriptions belong to the browser, not the account.** Signing out removes
   this device's subscription first (`signOutAndRedirect`), so the next person on
   a shared device does not receive the previous user's notifications.
-- **A push can only be sent to the signed-in user's own devices** today:
-  subscriptions are readable only by their owner, and the server acts with the
-  caller's token. Notifying _another_ user (a recipient of a share) needs a
-  decision on how the server may read their subscriptions; that is part of the
-  follow-up.
+- **Pushing to _another_ user needs admin access.** Subscriptions are readable
+  only by their owner under `firestore.rules`, and every request normally acts
+  with the caller's own token. For the owner when a recipient signs, or a
+  recipient when an owner shares, the server instead reads subscriptions with a
+  Google service account (`src/lib/firebase/server-admin.ts`), which **bypasses
+  `firestore.rules`**. It is confined to `sendPushToUid` and the verified-email
+  lookup; keep it that way, and decide _whether_ to notify a user before calling
+  it. Against the emulators it needs no key.
 - Notifications are per device. Opting out on one phone does not affect another.

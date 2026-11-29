@@ -2,17 +2,16 @@
 
 import {
   BuildingsIcon,
-  EyeIcon,
   FileTextIcon,
   MagnifyingGlassIcon,
   IdentificationCardIcon,
   PlusIcon,
-  ShareNetworkIcon,
+  StackIcon,
+  StorefrontIcon,
   TrashIcon,
   UserIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
@@ -26,27 +25,33 @@ import {
 import { Button } from "@/components/commons/button/button";
 import CollectionToolbar from "@/components/commons/collection-toolbar/collection-toolbar";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog/confirm-dialog";
+import { DocumentPaper } from "@/components/commons/document-paper/document-paper";
 import { EmptyState } from "@/components/commons/empty-state/empty-state";
 import { FloatingActionButton } from "@/components/commons/floating-action-button/floating-action-button";
 import { Input } from "@/components/commons/input/input";
-import { LoadingStatus } from "@/components/commons/loading-status/loading-status";
 import { SidePanel } from "@/components/commons/side-panel/side-panel";
-import { TemplateCardSkeletonGrid } from "@/components/commons/template-card-skeleton/template-card-skeleton";
-import { TemplateCard } from "@/components/commons/template-card/template-card";
+import { LinkButton } from "@/components/commons/link-button/link-button";
 import { TemplateDocument } from "@/components/commons/template-document/template-document";
 import { TemplateForm } from "@/components/commons/template-form/template-form";
 import { TemplatePreviewDialog } from "@/components/commons/template-preview-dialog/template-preview-dialog";
-import { ClientPicker } from "@/components/dashboard/client-picker/client-picker";
+import {
+  ClientDetailsChooser,
+  type ClientMode,
+} from "@/components/dashboard/client-details-chooser/client-details-chooser";
 import { CompanyDocumentGroups } from "@/components/dashboard/company-document-groups/company-document-groups";
 import { CompanyDocumentGroupsSkeleton } from "@/components/dashboard/company-document-groups/company-document-groups-skeleton";
 import { DashboardListSkeleton } from "@/components/dashboard/dashboard-list-skeleton/dashboard-list-skeleton";
 import { DocumentExportDialog } from "@/components/dashboard/document-export-dialog/document-export-dialog";
+import { DocumentEditorActions } from "@/components/dashboard/document-editor-actions/document-editor-actions";
 import { DocumentSavedModal } from "@/components/dashboard/document-saved-modal/document-saved-modal";
 import {
   DocumentList,
   documentListColumns,
   documentSkeletonRow,
 } from "@/components/dashboard/document-list/document-list";
+import { TemplatePicker } from "@/components/dashboard/template-picker/template-picker";
+import { TemplatePickerSkeleton } from "@/components/dashboard/template-picker/template-picker-skeleton";
+import { SaveClientDialog } from "@/components/dashboard/save-client-dialog/save-client-dialog";
 import { ShareDialog } from "@/components/dashboard/share-dialog/share-dialog";
 import { SharedCopyStatus } from "@/components/dashboard/shared-copy-status/shared-copy-status";
 import { ResponsiveHeaderControls } from "@/components/dashboard/responsive-header-controls/responsive-header-controls";
@@ -57,7 +62,10 @@ import {
   useDuplicateDocumentMutation,
   useUpdateDocumentMutation,
 } from "@/hooks/queries/use-documents";
-import { useClientsQuery } from "@/hooks/queries/use-clients";
+import {
+  useClientsQuery,
+  useCreateClientMutation,
+} from "@/hooks/queries/use-clients";
 import { useSavedTemplatesQuery } from "@/hooks/queries/use-saved-templates";
 import { usePageHeader } from "@/hooks/use-page-header";
 import { useScrollContentToTopOnMobile } from "@/hooks/use-scroll-content-to-top-on-mobile";
@@ -70,10 +78,17 @@ import {
   entryStatusLabels,
   getDocumentCompanyName,
   getEntryStatus,
+  isEntryStatus,
   getSharedCompanyName,
   groupEntriesByCompany,
   sortCompanyGroups,
 } from "@/lib/documents/company-groups";
+import { getTemplateLastUsed } from "@/lib/documents/template-picker";
+import {
+  clientFromDocument,
+  documentClientName,
+  findSavedClient,
+} from "@/lib/documents/client-from-document";
 import { buildDuplicateDraft } from "@/lib/documents/duplicate-draft";
 import { getDocumentDetails } from "@/lib/documents/document-details";
 import { getEmptyDocumentFields } from "@/lib/documents/empty-fields";
@@ -120,6 +135,13 @@ import { iconSize, navIconWeight } from "@/lib/icons";
 
 type Mode = "list" | "picker" | "editor";
 
+/**
+ * Marks the history entry pushed when the picker or editor opens, so the
+ * top-bar back arrow knows it can go back through it instead of stacking a
+ * second list entry.
+ */
+const subPageHistoryKey = "dokimentsSubPage";
+
 const EMPTY_DOCUMENTS: UserDocument[] = [];
 const EMPTY_SHARED_DOCUMENTS: SharedDocument[] = [];
 const EMPTY_CLIENTS: Client[] = [];
@@ -162,7 +184,6 @@ const ListTabLink = ({
   return null;
 };
 
-
 /** "1 document" / "3 documents"; pass `plural` for irregular words. */
 const pluralize = (count: number, word: string, plural = `${word}s`) =>
   `${count} ${count === 1 ? word : plural}`;
@@ -190,6 +211,18 @@ export const DocumentsView = () => {
     enabled: documentSharingEnabled,
   });
   const showToast = useToastStore((state) => state.showToast);
+  const { mutate: createClient } = useCreateClientMutation();
+  // Client details: the user's Saved/New choice, or null for the default
+  // (Saved when they have clients, otherwise New). Reset per document.
+  const [clientModeChoice, setClientModeChoice] = useState<ClientMode | null>(
+    null,
+  );
+  // "Save this client?", open while Next on Client details waits for an answer.
+  const [saveClientPrompt, setSaveClientPrompt] = useState<{
+    proceed: () => void;
+  } | null>(null);
+  // The client name already asked about, so Next doesn't ask twice for them.
+  const [askedClientName, setAskedClientName] = useState("");
   const { isPending: isResending, mutate: resendShare } =
     useShareDocumentMutation();
   const { isPending: isRevoking, mutate: revokeShare } =
@@ -215,8 +248,6 @@ export const DocumentsView = () => {
   const [exportDocument, setExportDocument] = useState<UserDocument | null>(
     null,
   );
-  const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] =
-    useState(false);
   // A document whose row menu asked to delete it, awaiting confirmation.
   const [deleteTarget, setDeleteTarget] = useState<UserDocument | null>(null);
   const [isSaveConfirmationOpen, setIsSaveConfirmationOpen] = useState(false);
@@ -260,6 +291,30 @@ export const DocumentsView = () => {
     () => saved.map((item) => item.template),
     [saved],
   );
+
+  // Orders each picker group by what the user reached for last.
+  const templateLastUsed = useMemo(
+    () => getTemplateLastUsed(documents),
+    [documents],
+  );
+
+  // The picker's "For: …" chip: the client-book record when the company page
+  // passed one, else the bare company name.
+  const pickerContextLabel = pendingPrefill
+    ? (() => {
+        const client = pendingPrefill.clientId
+          ? clients.find(
+              (candidate) => candidate.id === pendingPrefill.clientId,
+            )
+          : undefined;
+        return (
+          client?.companyName?.trim() ||
+          client?.name?.trim() ||
+          pendingPrefill.companyName?.trim() ||
+          undefined
+        );
+      })()
+    : undefined;
 
   const sharedCopyIds = useMemo(
     () =>
@@ -441,38 +496,36 @@ export const DocumentsView = () => {
                 defaultValue: "all",
                 options: [
                   { label: "Any status", value: "all" },
-                  ...(["awaiting", "signed", "not-shared"] as const).map(
-                    (value) => ({ label: entryStatusLabels[value], value }),
-                  ),
+                  ...(
+                    ["awaiting", "viewed", "signed", "not-shared"] as const
+                  ).map((value) => ({
+                    label: entryStatusLabels[value],
+                    value,
+                  })),
                   ...(documentSharingEnabled
                     ? [{ label: entryStatusLabels.received, value: "received" }]
                     : []),
                 ],
                 onChange: (value: string) =>
-                  setStatus(
-                    value === "awaiting" ||
-                      value === "signed" ||
-                      value === "not-shared" ||
-                      value === "received"
-                      ? value
-                      : "all",
-                  ),
+                  setStatus(isEntryStatus(value) ? value : "all"),
               },
             ]
           : []),
         ...(listTab === "cvs"
           ? []
-          : [{
-          id: "type",
-          label: "Type",
-          value: documentType,
-          defaultValue: "all",
-          options: [
-            { label: "Any type", value: "all" },
-            ...documentTypeOptions,
-          ],
-          onChange: setDocumentType,
-        }]),
+          : [
+              {
+                id: "type",
+                label: "Type",
+                value: documentType,
+                defaultValue: "all",
+                options: [
+                  { label: "Any type", value: "all" },
+                  ...documentTypeOptions,
+                ],
+                onChange: setDocumentType,
+              },
+            ]),
       ]}
       onReset={resetControls}
       onCollectionChange={scrollContentToTop}
@@ -482,12 +535,12 @@ export const DocumentsView = () => {
         showSharedTab
           ? undefined
           : isCompaniesTab
-          ? companyGroups.length > 0
-            ? `${pluralize(namedCompanyCount, "company", "companies")} · ${pluralize(companyDocumentCount, "document")}`
-            : undefined
-          : listTab === "cvs"
-            ? pluralize(visibleDocuments.length, "CV")
-            : pluralize(visibleDocuments.length, "document")
+            ? companyGroups.length > 0
+              ? `${pluralize(namedCompanyCount, "company", "companies")} · ${pluralize(companyDocumentCount, "document")}`
+              : undefined
+            : listTab === "cvs"
+              ? pluralize(visibleDocuments.length, "CV")
+              : pluralize(visibleDocuments.length, "document")
       }
       search={search}
       searchLabel="Search documents"
@@ -528,16 +581,49 @@ export const DocumentsView = () => {
 
   const goToList = () => {
     setMode("list");
+    setClientModeChoice(null);
+    setAskedClientName("");
     setPendingPrefill(null);
     setActiveTemplate(null);
     setActiveDocumentId(null);
     setDuplicateSource(null);
-    setIsDeleteConfirmationOpen(false);
     setIsSaveConfirmationOpen(false);
     setIsEmptyFieldsHighlighted(false);
     setIsEmptyFieldsDialogOpen(false);
     setIsEditorExportOpen(false);
     setIsEditorPreviewOpen(false);
+  };
+
+  // The picker and editor are sub-pages without a URL of their own. One
+  // history entry is pushed on the way in, so the browser back button and the
+  // phone back gesture return to the list instead of leaving My Documents.
+  const isSubPage = mode !== "list";
+  const onHistoryBack = useEffectEvent(() => goToList());
+  useEffect(() => {
+    if (!isSubPage) return;
+
+    if (!window.history.state?.[subPageHistoryKey]) {
+      // Keeps Next's own state (the router tree) so its popstate handler can
+      // restore this same route rather than reload it.
+      window.history.pushState(
+        { ...window.history.state, [subPageHistoryKey]: true },
+        "",
+      );
+    }
+
+    const handlePopState = () => onHistoryBack();
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [isSubPage]);
+
+  // The top bar's back arrow. Goes back through the pushed entry when there is
+  // one, so a later Back doesn't land on the same list a second time.
+  const leaveSubPage = () => {
+    if (window.history.state?.[subPageHistoryKey]) {
+      window.history.back();
+    } else {
+      goToList();
+    }
   };
 
   // The client details for a document started from a company page: the
@@ -574,7 +660,8 @@ export const DocumentsView = () => {
       });
       setSharedContent("");
       setPendingPrefill(null);
-      setIsDeleteConfirmationOpen(false);
+      setClientModeChoice(null);
+      setAskedClientName("");
       setIsSaveConfirmationOpen(false);
       setIsEmptyFieldsHighlighted(false);
       setIsEmptyFieldsDialogOpen(false);
@@ -702,7 +789,8 @@ export const DocumentsView = () => {
     setDuplicateSource(null);
     setDraftName(document.name);
     setDraftValues(valuesWithSignedSender(document));
-    setIsDeleteConfirmationOpen(false);
+    setClientModeChoice(null);
+    setAskedClientName("");
     setIsSaveConfirmationOpen(false);
     setIsEmptyFieldsHighlighted(false);
     setIsEmptyFieldsDialogOpen(false);
@@ -730,7 +818,11 @@ export const DocumentsView = () => {
 
     const nextUrl = new URL(window.location.href);
     nextUrl.searchParams.delete("edit");
-    window.history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
+    window.history.replaceState(
+      null,
+      "",
+      `${nextUrl.pathname}${nextUrl.search}`,
+    );
     // Deferred like the other deep links: no setState in the effect body.
     window.setTimeout(() => openEditTarget(editTarget), 0);
   }, [editTarget]);
@@ -751,7 +843,6 @@ export const DocumentsView = () => {
     setDuplicateSource(document);
     setDraftName(draft.name);
     setDraftValues(draft.values);
-    setIsDeleteConfirmationOpen(false);
     setIsSaveConfirmationOpen(false);
     setIsEmptyFieldsHighlighted(false);
     setIsEmptyFieldsDialogOpen(false);
@@ -851,17 +942,6 @@ export const DocumentsView = () => {
     router.replace("/my-documents");
   };
 
-  const handleDeleteConfirm = () => {
-    if (!activeDocumentId) {
-      return;
-    }
-
-    handleRemove(activeDocumentId);
-    setIsDeleteConfirmationOpen(false);
-    goToList();
-    router.replace("/my-documents");
-  };
-
   const handleUsePreviewTemplate = () => {
     const template = previewTemplate;
 
@@ -903,10 +983,10 @@ export const DocumentsView = () => {
     mode === "list"
       ? null
       : {
-          back: { label: "My Documents", onClick: goToList },
+          back: { label: "My Documents", onClick: leaveSubPage },
           title:
             mode === "picker"
-              ? "Choose a template"
+              ? "New document"
               : activeDocumentId
                 ? "Edit document"
                 : duplicateSource
@@ -914,6 +994,55 @@ export const DocumentsView = () => {
                   : "New document",
         },
   );
+
+  const clientMode: ClientMode =
+    clientModeChoice ?? (clients.length > 0 ? "saved" : "new");
+
+  // Next on "Client details" with a new client typed in asks once whether to
+  // save them to My Clients. Anyone already saved, or an empty block, moves on.
+  const handleBeforeNext = (sectionId: string, proceed: () => void) => {
+    const name = documentClientName(draftValues);
+    if (
+      sectionId !== "to" ||
+      clientMode !== "new" ||
+      !name ||
+      name === askedClientName ||
+      findSavedClient(clients, draftValues)
+    ) {
+      proceed();
+      return;
+    }
+    setAskedClientName(name);
+    setSaveClientPrompt({ proceed });
+  };
+
+  const saveClientFromDraft = () => {
+    const result = clientFromDocument(draftValues);
+    const prompt = saveClientPrompt;
+    setSaveClientPrompt(null);
+    prompt?.proceed();
+    if (!result.ok) return;
+
+    const name = result.input.companyName;
+    createClient(result.input, {
+      onError: () =>
+        showToast({
+          message: `Couldn't save ${name} to My Clients. This document keeps their details.`,
+          tone: "error",
+        }),
+      onSuccess: () =>
+        showToast({
+          message: `${name} saved to My Clients.`,
+          tone: "success",
+        }),
+    });
+  };
+
+  const skipSaveClient = () => {
+    const prompt = saveClientPrompt;
+    setSaveClientPrompt(null);
+    prompt?.proceed();
+  };
 
   // --- Editor ---------------------------------------------------------------
   const editorTemplate = activeTemplate;
@@ -992,8 +1121,10 @@ export const DocumentsView = () => {
       />
     ) : null;
 
+    // Fills the page height, so the action bar (mt-auto) sits at the bottom
+    // even when every section is collapsed.
     return (
-      <div className="w-full pt-6">
+      <div className="flex w-full flex-1 flex-col pt-6">
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <div className="rounded-box border border-steel-mist bg-base-100 p-6">
             <div className="border-b border-steel-mist pb-4">
@@ -1019,9 +1150,12 @@ export const DocumentsView = () => {
                     value={draftName}
                   />
                 }
+                onBeforeNext={handleBeforeNext}
                 recipientPicker={
-                  <ClientPicker
+                  <ClientDetailsChooser
                     fields={editorTemplate.fields}
+                    mode={clientMode}
+                    onModeChange={setClientModeChoice}
                     onSelect={(client) => {
                       setDraftValues((previous) => ({
                         ...previous,
@@ -1046,79 +1180,74 @@ export const DocumentsView = () => {
               />
               {isEditorSignable ? null : sharedCopyStatus}
             </div>
-
-            <div className="mt-6 flex items-center gap-3">
-              <Button
-                disabled={
-                  !activeDocumentId && (isCreatePending || isDuplicatePending)
-                }
-                onClick={() => handleSave()}
-                type="button"
-                variant="accent"
-              >
-                {activeDocumentId
-                  ? "Save changes"
-                  : duplicateSource
-                    ? isDuplicatePending
-                      ? "Duplicating…"
-                      : "Duplicate document"
-                    : isCreatePending
-                      ? "Creating…"
-                      : "Create document"}
-              </Button>
-              {activeDocumentId && documentSharingEnabled ? (
-                <Button
-                  icon={
-                    <ShareNetworkIcon
-                      aria-hidden
-                      size={16}
-                      weight="bold"
-                    />
-                  }
-                  iconPosition="left"
-                  onClick={() =>
-                    setShareTarget({
-                      id: activeDocumentId,
-                      name: draftValues.title?.trim() || draftName,
-                      recipientEmail: draftValues.toEmail,
-                      senderSignature: editorSenderSignature,
-                      signable: isEditorSignable,
-                    })
-                  }
-                  variant="outline"
-                >
-                  Share
-                </Button>
-              ) : null}
-              {activeDocumentId ? (
-                <Button
-                  icon={
-                    <TrashIcon
-                      aria-hidden
-                      size={16}
-                      weight="bold"
-                    />
-                  }
-                  iconPosition="left"
-                  onClick={() => setIsDeleteConfirmationOpen(true)}
-                  variant="danger"
-                >
-                  Delete
-                </Button>
-              ) : null}
-            </div>
           </div>
 
-          <div className="hidden lg:sticky lg:top-2 lg:block">
-            <TemplateDocument
-              density="compact"
-              highlightedFields={highlightedFields}
-              showPlaceholders
-              template={editorTemplate}
-              values={draftValues}
-            />
+          {/* The live page on a grey desk, so it reads as the paper being filled. */}
+          <div className="hidden rounded-box bg-base-200 p-6 lg:sticky lg:top-2 lg:block">
+            <DocumentPaper>
+              <TemplateDocument
+                density="compact"
+                highlightedFields={highlightedFields}
+                showPlaceholders
+                template={editorTemplate}
+                values={draftValues}
+              />
+            </DocumentPaper>
           </div>
         </div>
+
+        <DocumentEditorActions
+          className="mt-auto pt-6"
+          onDownload={() => setIsEditorExportOpen(true)}
+          onPreview={() => setIsEditorPreviewOpen(true)}
+          onSave={() => handleSave()}
+          onShare={
+            activeDocumentId && documentSharingEnabled
+              ? () =>
+                  setShareTarget({
+                    id: activeDocumentId,
+                    name: draftValues.title?.trim() || draftName,
+                    recipientEmail: draftValues.toEmail,
+                    senderSignature: editorSenderSignature,
+                    signable: isEditorSignable,
+                  })
+              : undefined
+          }
+          saveDisabled={
+            !activeDocumentId && (isCreatePending || isDuplicatePending)
+          }
+          saveLabel={
+            activeDocumentId
+              ? "Save changes"
+              : duplicateSource
+                ? isDuplicatePending
+                  ? "Duplicating…"
+                  : "Duplicate document"
+                : isCreatePending
+                  ? "Creating…"
+                  : "Create document"
+          }
+        />
+
+        <SaveClientDialog
+          client={{
+            address: (
+              draftValues.toAddress ??
+              draftValues.partyTwoAddress ??
+              ""
+            ).trim(),
+            email: draftValues.toEmail?.trim(),
+            name: documentClientName(draftValues),
+            phone: draftValues.toPhone?.trim(),
+          }}
+          missing={(() => {
+            const result = clientFromDocument(draftValues);
+            return result.ok ? [] : result.missing;
+          })()}
+          onSave={saveClientFromDraft}
+          onSkip={skipSaveClient}
+          open={Boolean(saveClientPrompt)}
+        />
 
         <ShareDialog
           document={shareTarget ?? { id: "", name: "" }}
@@ -1134,31 +1263,18 @@ export const DocumentsView = () => {
           title="Document preview"
           tone="purple"
         >
-          <div className="min-h-full bg-app-panel p-3 sm:p-5">
-            <TemplateDocument
-              density="compact"
-              highlightedFields={highlightedFields}
-              showPlaceholders
-              template={editorTemplate}
-              values={draftValues}
-            />
+          <div className="min-h-full bg-base-200 p-4 sm:p-6">
+            <DocumentPaper>
+              <TemplateDocument
+                density="compact"
+                highlightedFields={highlightedFields}
+                showPlaceholders
+                template={editorTemplate}
+                values={draftValues}
+              />
+            </DocumentPaper>
           </div>
         </SidePanel>
-
-        {isEditorPreviewOpen || isEditorExportOpen ? null : (
-          <FloatingActionButton
-            className="lg:hidden"
-            icon={
-              <EyeIcon
-                aria-hidden
-                size={20}
-                weight="bold"
-              />
-            }
-            label="Preview document"
-            onClick={() => setIsEditorPreviewOpen(true)}
-          />
-        )}
 
         <ConfirmDialog
           cancelLabel="Fix document"
@@ -1217,17 +1333,6 @@ export const DocumentsView = () => {
           template={editorTemplate}
           values={draftValues}
         />
-
-        <ConfirmDialog
-          confirmLabel="Delete document"
-          confirmVariant="danger"
-          icon={TrashIcon}
-          description={`Delete "${draftValues.title?.trim() || draftName || "this document"}"? This action cannot be undone.`}
-          onClose={() => setIsDeleteConfirmationOpen(false)}
-          onConfirm={handleDeleteConfirm}
-          open={isDeleteConfirmationOpen}
-          title="Delete document?"
-        />
       </div>
     );
   }
@@ -1235,48 +1340,47 @@ export const DocumentsView = () => {
   // --- Template picker ------------------------------------------------------
   if (mode === "picker") {
     return (
-      <div className="w-full pt-6">
-        <div className="border-b border-steel-mist pb-4">
-          <h3 className="font-title text-lg font-bold text-nox-noir">
-            Choose a template
-          </h3>
-          <p className="mt-1 text-sm leading-6 text-nox-noir/60">
-            Start a new document from one of your saved templates.
-          </p>
-        </div>
-
+      <div className="flex w-full flex-col pt-6">
         {isSavedLoading ? (
-          <div className="mt-6 w-full">
-            <LoadingStatus message="Loading your templates…" />
-            <TemplateCardSkeletonGrid />
-          </div>
+          <TemplatePickerSkeleton />
         ) : ownedTemplates.length === 0 ? (
-          <div className="mt-6 grid place-items-center rounded-box border border-dashed border-steel-mist bg-base-100 p-10 text-center">
-            <p className="font-title text-base font-bold text-nox-noir">
-              No templates yet
-            </p>
-            <p className="mt-1 max-w-sm text-sm text-nox-noir/60">
-              Save a template from the marketplace, then come back to create a
-              document from it.
-            </p>
-            <Link
-              className="btn btn-sm btn-primary mt-5 font-title font-semibold tracking-normal"
-              href="/marketplace"
-            >
-              Browse marketplace
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {ownedTemplates.map((template) => (
-              <TemplateCard
-                key={template.id}
-                onPreview={() => setPreviewTemplate(template)}
-                saved
-                template={template}
+          <EmptyState
+            action={
+              <LinkButton
+                href="/marketplace"
+                icon={
+                  <StorefrontIcon
+                    aria-hidden
+                    size={iconSize.control}
+                    weight="bold"
+                  />
+                }
+                iconPosition="left"
+                size="sm"
+                variant="accent"
+              >
+                Browse marketplace
+              </LinkButton>
+            }
+            description="Save a template from the marketplace, then come back to create a document from it."
+            icon={
+              <StackIcon
+                aria-hidden
+                size={iconSize.feature}
+                weight="bold"
               />
-            ))}
-          </div>
+            }
+            title="No templates yet"
+          />
+        ) : (
+          <TemplatePicker
+            contextLabel={pickerContextLabel}
+            lastUsed={templateLastUsed}
+            onClearContext={() => setPendingPrefill(null)}
+            onPreview={setPreviewTemplate}
+            onUse={startNewDocument}
+            templates={ownedTemplates}
+          />
         )}
 
         <TemplatePreviewDialog
@@ -1294,14 +1398,19 @@ export const DocumentsView = () => {
 
   // --- Document list --------------------------------------------------------
 
+  // Grows with its content (no `min-h-0`): the pinned tabs can only stick
+  // while their parent is still on screen, so it must span every card.
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col gap-2 pt-6">
+    <div className="flex w-full flex-1 flex-col gap-2 pt-6">
       <Suspense fallback={null}>
         <ListTabLink onOpen={openListTab} />
       </Suspense>
+      {/* Phones: pinned right under the sticky page header, so the tabs stay
+          while only the cards scroll. Its panel-coloured band hides the cards
+          passing underneath. */}
       <TabMenu
         ariaLabel="Document lists"
-        className="mb-1"
+        className="mb-1 max-lg:sticky max-lg:top-[var(--mobile-page-header-height,4rem)] max-lg:z-40 max-lg:-mx-4 max-lg:bg-app-panel max-lg:px-4 max-lg:pt-3 max-lg:pb-2"
         fitOnPhones
         items={[
           {
@@ -1359,9 +1468,7 @@ export const DocumentsView = () => {
                       weight={navIconWeight(isActive)}
                     />
                   ),
-                  badge: (
-                    <span className="text-xs opacity-70">{cvCount}</span>
-                  ),
+                  badge: <span className="text-xs opacity-70">{cvCount}</span>,
                   id: "cvs",
                   label: "CVs",
                 },
@@ -1370,9 +1477,7 @@ export const DocumentsView = () => {
         ]}
         onChange={(id) =>
           selectListTab(
-            id === "shared" || id === "mine" || id === "cvs"
-              ? id
-              : "companies",
+            id === "shared" || id === "mine" || id === "cvs" ? id : "companies",
           )
         }
         value={listTab}

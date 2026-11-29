@@ -10,6 +10,7 @@ const flag = vi.hoisted(() => {
 
 const email = vi.hoisted(() => ({
   notify: vi.fn(),
+  push: vi.fn(),
   scheduled: [] as (() => unknown)[],
 }));
 
@@ -20,6 +21,10 @@ vi.mock("next/server", async (importOriginal) => ({
 
 vi.mock("@/lib/sharing/notify-document-signed", () => ({
   notifyDocumentSigned: email.notify,
+}));
+
+vi.mock("@/lib/sharing/push-document-signed", () => ({
+  pushDocumentSigned: email.push,
 }));
 
 vi.mock("@/lib/sharing/feature-flag", () => ({
@@ -190,6 +195,7 @@ beforeEach(() => {
   patches = [];
   email.scheduled.length = 0;
   email.notify.mockReset();
+  email.push.mockReset();
 });
 
 afterEach(() => {
@@ -233,6 +239,19 @@ describe("POST /api/documents/shared/:id/sign", () => {
     expect(session.user.uid).toBe("bob-uid");
     expect(document.locked).toBe(true);
     expect(document.signatures["bob-uid"].value).toBe("Bob Smith");
+  });
+
+  it("pushes to the owner in the background once the document is signed", async () => {
+    installFetch(sharedDocument());
+
+    await post({ signature: "Bob Smith" });
+    expect(email.push).not.toHaveBeenCalled();
+    await Promise.all(email.scheduled.map((callback) => callback()));
+
+    expect(email.push).toHaveBeenCalledTimes(1);
+    const [session, document] = email.push.mock.calls[0];
+    expect(session.user.uid).toBe("bob-uid");
+    expect(document.locked).toBe(true);
   });
 
   it("still signs when the email helper fails", async () => {

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 
 /** What the public invite endpoint shows about the document. */
@@ -36,7 +37,7 @@ export class InviteMismatchError extends Error {
 }
 
 const fetchInvite = async (token: string): Promise<InviteLookupResult> => {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/shared-invites/${encodeURIComponent(token)}`,
   );
 
@@ -67,7 +68,7 @@ export const useAcceptInviteMutation = (token: string) => {
 
   return useMutation({
     mutationFn: async (): Promise<string> => {
-      const response = await fetch(
+      const response = await apiFetch(
         `/api/shared-invites/${encodeURIComponent(token)}/accept`,
         { method: "POST" },
       );

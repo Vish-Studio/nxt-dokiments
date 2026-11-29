@@ -1,6 +1,6 @@
 {
   "name": "nxt-dokiments",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,6 +10,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "capture:marketing": "node scripts/capture-marketing-screens.mjs",
+    "compose:banners": "node scripts/compose-marketplace-banners.mjs",
+    "icons:generate": "node scripts/generate-app-icons.mjs",
     "seed:templates": "tsc -p tsconfig.seed.json && node --env-file=.env.local .scratch-seed/scripts/seed-templates.js",
     "backfill:template-created-at": "tsc -p tsconfig.seed.json && node --env-file=.env.local .scratch-seed/scripts/backfill-template-created-at.js",
     "test:rules": "npx firebase-tools@15 emulators:exec --only firestore --project demo-dokiments-rules \"vitest run --config vitest.rules.config.ts\"",
@@ -17,7 +19,8 @@
     "dev:emulated": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIREBASE_PROJECT_ID=demo-dokiments FIREBASE_API_KEY=emulator next dev",
     "emulators:seed": "tsc -p tsconfig.seed.json && FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIREBASE_PROJECT_ID=demo-dokiments FIREBASE_API_KEY=emulator SEED_ADMIN_EMAIL=admin@dokiments.local SEED_ADMIN_PASSWORD=localadmin123 sh -c 'node .scratch-seed/scripts/seed-emulator-admin.js && node .scratch-seed/scripts/seed-templates.js'",
     "push:keys": "web-push generate-vapid-keys",
-    "tunnel": "cloudflared tunnel --url http://localhost:3000",
+    "push:setup": "node scripts/setup-push-keys.mjs",
+    "tunnel": "cloudflared tunnel --protocol http2 --url http://localhost:3000",
     "start:phone": "node scripts/start-phone.mjs",
     "pre-pr-check": "npm run lint && npm run build && npx vitest run"
   },
@@ -38,6 +41,8 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-hook-form": "^7.79.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "resend": "^6.35.0",
     "serwist": "^9.5.12",
     "web-push": "^4.0.0",

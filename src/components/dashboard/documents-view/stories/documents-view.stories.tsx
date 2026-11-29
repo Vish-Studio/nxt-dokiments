@@ -44,13 +44,27 @@ const northlineClient: Client = {
  * `DocumentsView`'s queries and mutations all resolve against in-memory fixture
  * data, dispatching on request URL/method.
  */
+/** Clients a story's "Save client" sent to `POST /api/clients`, newest last. */
+const createdClients: Array<Record<string, string>> = [];
+
 const mockDocumentsApi = (
   initialDocuments: UserDocument[],
   clients: Client[] = [northlineClient],
 ) => {
   let documents = initialDocuments;
+  createdClients.length = 0;
 
   window.fetch = (async (url: string, init?: RequestInit) => {
+    if (url.includes("/api/clients") && init?.method === "POST") {
+      const input = JSON.parse((init.body as string) ?? "{}");
+      createdClients.push(input);
+      return new Response(
+        JSON.stringify({
+          client: { ...input, createdAt: 1, id: "client_new", updatedAt: 1 },
+        }),
+        { status: 201 },
+      );
+    }
     // Must precede the /api/documents handling below: the editor renders
     // `ClientPicker`, so this request fires as soon as the editor mounts.
     if (url.includes("/api/clients")) {
@@ -209,7 +223,7 @@ const openRowAction = async (
     await canvas.findByRole("button", { name: `More actions for ${title}` }),
   );
   await userEvent.click(
-    await within(canvasElement.ownerDocument.body).findByRole("button", {
+    await within(canvasElement.ownerDocument.body).findByRole("menuitem", {
       name: action,
     }),
   );
@@ -293,7 +307,11 @@ export const WithDocuments: Story = {
     await expect(canvas.getByText("18/06/26")).toBeVisible();
     // The row shows who it is for, not the template style.
     await expect(canvas.queryByText("Classic designs")).toBeNull();
-    await expect(canvas.getAllByText("Not shared")[0]).toBeVisible();
+    await expect(
+      canvas
+        .getAllByText("Not shared")
+        .some((element) => element.checkVisibility()),
+    ).toBe(true);
     await userEvent.click(
       canvas.getByRole("button", {
         name: "Open preview for Lumina Events Invoice",
@@ -338,7 +356,14 @@ export const EditDocument: Story = {
       back: { label: "My Documents" },
       title: "Edit document",
     });
-    await expect(canvas.getByRole("button", { name: "Delete" })).toBeVisible();
+    // The bottom bar: actions on the draft, never Delete (that's in the row menu).
+    const bar = canvas.getByRole("toolbar", { name: "Document actions" });
+    await expect(
+      within(bar).getByRole("button", { name: "Download PDF" }),
+    ).toBeInTheDocument();
+    await expect(
+      within(bar).queryByRole("button", { name: /Delete/ }),
+    ).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
     // The sample invoice has empty fields, so save goes through the warning.
     await userEvent.click(
@@ -351,7 +376,7 @@ export const EditDocument: Story = {
     ).toBeVisible();
     await userEvent.click(
       within(canvasElement.ownerDocument.body).getByRole("button", {
-        name: "Done",
+        name: "Back to documents",
       }),
     );
     await expect(
@@ -371,7 +396,7 @@ export const DuplicateDocument: Story = {
           name: "More actions for Lumina Events Invoice",
         }),
       );
-      await userEvent.click(canvas.getByRole("button", { name: "Duplicate" }));
+      await userEvent.click(canvas.getByRole("menuitem", { name: "Duplicate" }));
       await expect(
         await canvas.findByDisplayValue("Copy of March Invoice"),
       ).toBeVisible();
@@ -409,33 +434,13 @@ export const DuplicateDocument: Story = {
     ).toBeVisible();
     await userEvent.click(
       within(canvasElement.ownerDocument.body).getByRole("button", {
-        name: "Done",
+        name: "Back to documents",
       }),
     );
     await expect(
       await canvas.findByText("Copy of Lumina Events Invoice"),
     ).toBeVisible();
     await expect(canvas.getByText("Lumina Events Invoice")).toBeVisible();
-  },
-};
-
-export const DeleteDocument: Story = {
-  decorators: WithDocuments.decorators,
-  play: async ({ canvasElement }) => {
-    await showAllDocuments(canvasElement);
-    const canvas = within(canvasElement);
-    await openRowAction(canvasElement, "Lumina Events Invoice", "Edit");
-    await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
-    await expect(
-      canvas.getByRole("dialog", { name: "Delete document?" }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Delete document" }),
-    ).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
-    await expect(
-      canvas.getByRole("heading", { name: "Edit document" }),
-    ).toBeVisible();
   },
 };
 
@@ -533,12 +538,17 @@ export const SavedNextStepDownload: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: "Save anyway" }),
     );
-    const saved = await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+    const saved = await within(canvasElement.ownerDocument.body).findByRole(
+      "dialog",
+      {
         name: "Document saved",
-      });
+      },
+    );
     // "Share" is offered only when document sharing is switched on (CI runs
     // with it off, like `.env.example`).
-    const share = within(saved).queryByRole("button", { name: "Share" });
+    const share = within(saved).queryByRole("button", {
+      name: "Share",
+    });
     if (documentSharingEnabled) await expect(share).toBeVisible();
     else await expect(share).toBeNull();
 
@@ -558,22 +568,6 @@ export const SavedNextStepDownload: Story = {
     await expect(
       canvas.getByRole("heading", { name: "Edit document" }),
     ).toBeInTheDocument();
-  },
-};
-
-export const DeleteConfirmation: Story = {
-  decorators: WithDocuments.decorators,
-  play: async ({ canvasElement }) => {
-    await showAllDocuments(canvasElement);
-    const canvas = within(canvasElement);
-    await openRowAction(canvasElement, "Lumina Events Invoice", "Edit");
-    await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
-    const dialog = canvas.getByRole("dialog", { name: "Delete document?" });
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAttribute("data-layout", "centered");
-    await expect(dialog).toHaveAccessibleDescription(
-      'Delete "Lumina Events Invoice"? This action cannot be undone.',
-    );
   },
 };
 
@@ -619,9 +613,8 @@ export const MobileEditorPreview: Story = {
   play: async ({ canvasElement }) => {
     await openEditorOnPhone(canvasElement);
     const canvas = within(canvasElement);
-    const previewButton = canvas.getByRole("button", {
-      name: "Preview document",
-    });
+    // The round eye button beside the editor's bottom bar.
+    const previewButton = canvas.getByRole("button", { name: "Preview" });
     await expect(previewButton).toBeVisible();
     await userEvent.click(previewButton);
     await expect(
@@ -634,8 +627,8 @@ export const MobileEditorPreview: Story = {
 };
 
 /**
- * Walks the full new-document path — New document → template preview → Use
- * document — then prefills the recipient block from a saved client.
+ * Walks the full new-document path — New document → pick a template row →
+ * editor — then prefills the recipient block from a saved client.
  *
  * Uses `classic-invoice` because invoices are one of the four billing types that
  * carry `recipientContactFields`, so this also covers `toEmail`/`toPhone`/`toBrn`
@@ -655,14 +648,10 @@ export const PrefillFromClient: Story = {
     await userEvent.click(
       (await canvas.findAllByRole("button", { name: /new document/i }))[0],
     );
-    await userEvent.click(
-      await canvas.findByRole("button", {
-        name: "Preview Invoice, saved",
-      }),
-    );
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Use document" }),
-    );
+    // Enter on a picker row starts the document on every screen size (a click
+    // only selects it on desktop).
+    (await canvas.findAllByRole("button", { name: /^Invoice, / }))[0].focus();
+    await userEvent.keyboard("{Enter}");
 
     // The form is an accordion that opens on Document details; open the sections under test.
     await userEvent.click(
@@ -681,7 +670,7 @@ export const PrefillFromClient: Story = {
       canvas.getByRole("button", { name: /^Client details/ }),
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: "Prefill from client (optional)" }),
+      canvas.getByRole("button", { name: "Choose a client" }),
     );
     await userEvent.click(
       canvas.getByRole("menuitemradio", {
@@ -689,10 +678,10 @@ export const PrefillFromClient: Story = {
       }),
     );
 
-    // companyName wins over the contact name for `toName`. Asserted via the "To"
+    // companyName wins over the contact name for `toName`. Asserted via the "Client name"
     // label rather than `findByDisplayValue`, so this remains specific to the
     // recipient field rather than the picker trigger.
-    await expect(await canvas.findByLabelText("To")).toHaveValue(
+    await expect(await canvas.findByLabelText("Client name")).toHaveValue(
       "Northline Studio",
     );
     await expect(
@@ -729,7 +718,9 @@ export const NewDocumentDeepLink: Story = {
     const canvas = within(canvasElement);
 
     await expect(
-      await canvas.findByRole("heading", { name: "Choose a template" }),
+      await canvas.findByRole("heading", {
+        name: "Choose your available templates",
+      }),
     ).toBeVisible();
     // The picker replaced the list rather than stacking on top of it.
     await expect(
@@ -755,25 +746,88 @@ export const PrefillWithNoClients: Story = {
     await userEvent.click(
       (await canvas.findAllByRole("button", { name: /new document/i }))[0],
     );
-    await userEvent.click(
-      await canvas.findByRole("button", {
-        name: "Preview Invoice, saved",
-      }),
-    );
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Use document" }),
-    );
+    // Enter on a picker row starts the document on every screen size (a click
+    // only selects it on desktop).
+    (await canvas.findAllByRole("button", { name: /^Invoice, / }))[0].focus();
+    await userEvent.keyboard("{Enter}");
     // The client picker lives in the collapsed Client details accordion section.
     await userEvent.click(
       await canvas.findByRole("button", { name: /^Client details/ }),
     );
 
+    // No saved clients: the section starts on "New client", with a tip that
+    // says what to type and that Next will offer to save them.
     await expect(
-      await canvas.findByRole("link", { name: "My clients" }),
+      await canvas.findByRole("tab", { name: "New client" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(
+      canvas.getByText(/When you press Next, you can save them/),
     ).toBeVisible();
     await expect(
-      canvas.queryByLabelText("Prefill from client (optional)"),
+      canvas.queryByRole("button", { name: "Choose a client" }),
     ).not.toBeInTheDocument();
+  },
+};
+
+/**
+ * A new client typed into Client details: Next asks once whether to save them
+ * to My Clients. "Save client" posts them, then the next section (Items)
+ * opens; a second Next doesn't ask again.
+ */
+export const SaveNewClientOnNext: Story = {
+  decorators: [
+    (Story) => {
+      seedUser();
+      mockDocumentsApi([], []);
+      return <Story />;
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+
+    await userEvent.click(
+      (await canvas.findAllByRole("button", { name: /new document/i }))[0],
+    );
+    (await canvas.findAllByRole("button", { name: /^Invoice, / }))[0].focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /^Client details/ }),
+    );
+
+    await userEvent.type(
+      await canvas.findByLabelText("Client name"),
+      "Blue Harbour",
+    );
+    await userEvent.type(canvas.getByLabelText("Email"), "ravi@blueharbour.mu");
+    await userEvent.type(canvas.getByLabelText("Phone number"), "57120044");
+
+    const section = canvas
+      .getByRole("button", { name: /^Client details/ })
+      .closest("fieldset") as HTMLElement;
+    await expect(within(section).getByText("Items")).toBeVisible();
+    await userEvent.click(
+      within(section).getByRole("button", { name: "Next" }),
+    );
+
+    const dialog = await page.findByRole("dialog", {
+      name: "Save this client?",
+    });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Save client" }),
+    );
+
+    await expect(
+      await page.findByText("Blue Harbour saved to My Clients."),
+    ).toBeVisible();
+    await expect(createdClients.at(-1)).toMatchObject({
+      companyName: "Blue Harbour",
+      email: "ravi@blueharbour.mu",
+      phone: "57120044",
+    });
+    await expect(
+      canvas.getByRole("button", { name: /^Items/ }),
+    ).toHaveAttribute("aria-expanded", "true");
   },
 };
 
@@ -796,16 +850,42 @@ const companyDocument = (
 
 /** Documents for three companies (one in the client book) and one with no client. */
 const byCompanyFixture: UserDocument[] = [
-  companyDocument("nl-1", "classic-invoice", "2026-06-18T09:30:00", { title: "June retainer invoice", toName: "Northline Studio", total: "1250" }),
-  companyDocument("nl-2", "classic-quotation", "2026-06-02T14:10:00", { title: "Brand refresh quotation", toName: "Northline Studio" }),
-  companyDocument("nl-3", "classic-contract", "2026-05-12T11:00:00", { title: "Design services contract", toName: "Maya Chen" }),
-  companyDocument("nl-4", "classic-invoice", "2026-04-28T08:45:00", { title: "April retainer invoice", toName: "Northline Studio" }),
-  companyDocument("lu-1", "classic-invoice", "2026-06-10T10:00:00", { title: "Lumina Events invoice", toName: "Lumina Events" }),
-  companyDocument("lu-2", "classic-nda", "2026-03-03T16:20:00", { partyTwo: "Lumina Events", title: "Event planning NDA" }),
-  companyDocument("ha-1", "classic-proposal", "2026-05-20T12:00:00", { title: "Harbour fit-out proposal", toName: "Harbour Cafe" }),
-  companyDocument("no-1", "classic-proposal", "2026-06-15T09:00:00", { title: "Website proposal draft" }),
+  companyDocument("nl-1", "classic-invoice", "2026-06-18T09:30:00", {
+    title: "June retainer invoice",
+    toName: "Northline Studio",
+    total: "1250",
+  }),
+  companyDocument("nl-2", "classic-quotation", "2026-06-02T14:10:00", {
+    title: "Brand refresh quotation",
+    toName: "Northline Studio",
+  }),
+  companyDocument("nl-3", "classic-contract", "2026-05-12T11:00:00", {
+    title: "Design services contract",
+    toName: "Maya Chen",
+  }),
+  companyDocument("nl-4", "classic-invoice", "2026-04-28T08:45:00", {
+    title: "April retainer invoice",
+    toName: "Northline Studio",
+  }),
+  companyDocument("lu-1", "classic-invoice", "2026-06-10T10:00:00", {
+    title: "Lumina Events invoice",
+    toName: "Lumina Events",
+  }),
+  companyDocument("lu-2", "classic-nda", "2026-03-03T16:20:00", {
+    partyTwo: "Lumina Events",
+    title: "Event planning NDA",
+  }),
+  companyDocument("ha-1", "classic-proposal", "2026-05-20T12:00:00", {
+    title: "Harbour fit-out proposal",
+    toName: "Harbour Cafe",
+  }),
+  companyDocument("no-1", "classic-proposal", "2026-06-15T09:00:00", {
+    title: "Website proposal draft",
+  }),
   // A CV: lives in its own tab, never under a company.
-  companyDocument("cv-1", "classic-cv", "2026-06-12T09:00:00", { title: "Product designer CV" }),
+  companyDocument("cv-1", "classic-cv", "2026-06-12T09:00:00", {
+    title: "Product designer CV",
+  }),
 ];
 
 /**
@@ -844,11 +924,10 @@ export const ByCompany: Story = {
       "href",
       "/my-documents/companies/client-client_northline_01",
     );
+    // The company card has no "+"; new documents start from the toolbar.
     await expect(
-      within(northline).getByRole("link", {
-        name: "New document for Northline Studio",
-      }),
-    ).toHaveAttribute("href", "/my-documents?new=1&client=client_northline_01");
+      within(northline).queryByRole("link", { name: /^New document for/ }),
+    ).toBeNull();
 
     // Collapse and reopen a company.
     const toggle = within(northline).getByRole("button", {
@@ -860,7 +939,12 @@ export const ByCompany: Story = {
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
 
     // Amounts at a glance; CVs stay out of the company groups.
-    await expect(within(northline).getByText("1,250.00")).toBeVisible();
+    // Phone and desktop rows both carry the amount; one is shown per size.
+    await expect(
+      within(northline)
+        .getAllByText("1,250.00")
+        .some((element) => element.checkVisibility()),
+    ).toBe(true);
     await expect(canvas.queryByText("Product designer CV")).toBeNull();
 
     // Each row has a vertical menu.
@@ -912,9 +996,10 @@ export const ByCompanyPreviewDetails: Story = {
     await userEvent.click(body.getByRole("tab", { name: "Template" }));
     const template = body.getByRole("tabpanel", { name: "Template details" });
     await expect(within(template).getByText("Invoice")).toBeVisible();
-    await expect(
-      body.getByRole("tab", { name: "Template" }),
-    ).toHaveAttribute("aria-selected", "true");
+    await expect(body.getByRole("tab", { name: "Template" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   },
 };
 
@@ -933,7 +1018,9 @@ export const CvsTab: Story = {
 
     // And "My documents" leaves the CV out.
     await userEvent.click(canvas.getByRole("tab", { name: /My documents/ }));
-    await expect(await canvas.findByText("June retainer invoice")).toBeVisible();
+    await expect(
+      await canvas.findByText("June retainer invoice"),
+    ).toBeVisible();
     await expect(canvas.queryByText("Product designer CV")).toBeNull();
   },
 };
@@ -949,13 +1036,14 @@ export const ByCompanyStatusFilter: Story = {
       .filter((element) => element.checkVisibility());
     await userEvent.click(statusChip);
     await userEvent.click(
-      await within(canvasElement.ownerDocument.body).findByRole("menuitemradio", {
-        name: "Signed",
-      }),
+      await within(canvasElement.ownerDocument.body).findByRole(
+        "menuitemradio",
+        {
+          name: "Signed",
+        },
+      ),
     );
-    await expect(
-      await canvas.findByText("No documents match"),
-    ).toBeVisible();
+    await expect(await canvas.findByText("No documents match")).toBeVisible();
     await expect(
       canvas
         .getAllByRole("button", { name: "Reset filters" })
@@ -1001,12 +1089,54 @@ export const DeleteFromRowMenu: Story = {
     await showAllDocuments(canvasElement);
     await openRowAction(canvasElement, "Lumina Events Invoice", "Delete");
     const page = within(canvasElement.ownerDocument.body);
-    const dialog = await page.findByRole("dialog", { name: "Delete document?" });
+    const dialog = await page.findByRole("dialog", {
+      name: "Delete document?",
+    });
     await expect(dialog).toHaveTextContent('Delete "Lumina Events Invoice"?');
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await expect(page.queryByRole("dialog", { name: "Delete document?" })).toBeNull();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    await expect(
+      page.queryByRole("dialog", { name: "Delete document?" }),
+    ).toBeNull();
     await expect(
       within(canvasElement).getByText("Lumina Events Invoice"),
     ).toBeVisible();
+  },
+};
+
+/**
+ * The picker pushes one history entry, so the browser back button and the
+ * phone back gesture return to the document list instead of leaving My
+ * Documents.
+ */
+export const BackFromPickerReturnsToList: Story = {
+  decorators: [
+    (Story) => {
+      seedUser();
+      mockDocumentsApi([]);
+      return <Story />;
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(
+      (await canvas.findAllByRole("button", { name: /new document/i }))[0],
+    );
+    await expect(
+      await canvas.findByRole("heading", {
+        name: "Choose your available templates",
+      }),
+    ).toBeInTheDocument();
+
+    window.history.back();
+
+    await expect(await canvas.findByText(/no documents yet/i)).toBeVisible();
+    await expect(
+      canvas.queryByRole("heading", {
+        name: "Choose your available templates",
+      }),
+    ).not.toBeInTheDocument();
   },
 };

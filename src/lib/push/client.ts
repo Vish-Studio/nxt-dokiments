@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/http/api-fetch";
 import type { PushSubscriptionInput } from "@/types/push";
 
 /**
@@ -112,7 +113,7 @@ export const dropPushSubscription = async (): Promise<void> => {
 
     if (!subscription) return;
 
-    await fetch("/api/push/subscriptions", {
+    await apiFetch("/api/push/subscriptions", {
       body: JSON.stringify({ endpoint: subscription.endpoint }),
       headers: { "Content-Type": "application/json" },
       method: "DELETE",
