@@ -85,17 +85,21 @@ export const savePushSubscription = async (
 };
 
 /**
- * Lists the signed-in user's subscribed devices.
+ * Lists a user's subscribed devices, authorised with `token`.
+ *
+ * Pass the caller's own ID token for their own devices, or an admin token (see
+ * `server-admin.ts`) for another user's. Only the push sender uses the latter.
  *
  * @returns Valid subscriptions only, in server order. Empty when none.
  * @throws When Firestore rejects the read.
  */
-export const listPushSubscriptions = async (
-  session: AuthSession,
+export const listPushSubscriptionsFor = async (
+  uid: string,
+  token: string,
 ): Promise<StoredPushSubscription[]> => {
   const documents = await listFirestoreCollection(
-    subscriptionsPath(session.user.uid),
-    session.idToken,
+    subscriptionsPath(uid),
+    token,
   );
 
   return documents.flatMap((document) => {
@@ -105,14 +109,34 @@ export const listPushSubscriptions = async (
 };
 
 /**
- * Removes one device's subscription. Succeeds when it was already gone, so an
- * opt-out and a push-service cleanup racing each other both end cleanly.
+ * Lists the signed-in user's subscribed devices.
+ *
+ * @returns Valid subscriptions only, in server order. Empty when none.
+ * @throws When Firestore rejects the read.
  */
-export const deletePushSubscription = async (
+export const listPushSubscriptions = (
   session: AuthSession,
+): Promise<StoredPushSubscription[]> =>
+  listPushSubscriptionsFor(session.user.uid, session.idToken);
+
+/**
+ * Removes one device's subscription, authorised with `token`. Succeeds when it
+ * was already gone, so an opt-out and a push-service cleanup racing each other
+ * both end cleanly.
+ */
+export const deletePushSubscriptionFor = (
+  uid: string,
+  token: string,
   endpoint: string,
 ): Promise<void> =>
   deleteFirestoreDocument(
-    `${subscriptionsPath(session.user.uid)}/${pushSubscriptionId(endpoint)}`,
-    session.idToken,
+    `${subscriptionsPath(uid)}/${pushSubscriptionId(endpoint)}`,
+    token,
   );
+
+/** Removes one of the signed-in user's devices. See {@link deletePushSubscriptionFor}. */
+export const deletePushSubscription = (
+  session: AuthSession,
+  endpoint: string,
+): Promise<void> =>
+  deletePushSubscriptionFor(session.user.uid, session.idToken, endpoint);

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import { UnauthorizedError } from "@/lib/query/unauthorized-error";
 import type {
@@ -8,7 +9,7 @@ import type {
 } from "@/types/notification";
 
 const fetchNotifications = async (): Promise<AppNotification[]> => {
-  const response = await fetch("/api/notifications");
+  const response = await apiFetch("/api/notifications");
 
   if (response.status === 401) {
     throw new UnauthorizedError();
@@ -35,7 +36,9 @@ export const useServerNotificationsQuery = () =>
   });
 
 const postMarkRead = async (): Promise<void> => {
-  const response = await fetch("/api/notifications/read", { method: "POST" });
+  const response = await apiFetch("/api/notifications/read", {
+    method: "POST",
+  });
 
   if (!response.ok) {
     throw new Error("Unable to mark notifications as read.");

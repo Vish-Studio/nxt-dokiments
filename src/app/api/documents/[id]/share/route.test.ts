@@ -10,6 +10,7 @@ const flag = vi.hoisted(() => {
 
 const email = vi.hoisted(() => ({
   notify: vi.fn(async () => ({ sent: true })),
+  push: vi.fn(async () => ({ pushed: true, sent: 1 })),
   scheduled: [] as (() => unknown)[],
 }));
 
@@ -20,6 +21,10 @@ vi.mock("next/server", async (importOriginal) => ({
 
 vi.mock("@/lib/sharing/notify-document-shared", () => ({
   notifyDocumentShared: email.notify,
+}));
+
+vi.mock("@/lib/sharing/push-document-shared", () => ({
+  pushDocumentShared: email.push,
 }));
 
 vi.mock("@/lib/sharing/feature-flag", () => ({
@@ -256,6 +261,7 @@ const post = async (body: unknown, { signedIn = true } = {}) =>
 
 beforeEach(() => {
   email.notify.mockClear();
+  email.push.mockClear();
   email.scheduled.length = 0;
   flag.enabled = true;
   commits = [];
@@ -607,6 +613,26 @@ describe("POST /api/documents/:id/share notification", () => {
         sharedDocumentId: "owner-uid_doc_1",
         sharedAt: expect.any(Number),
         signable: true,
+      }),
+    );
+  });
+
+  it("pushes to the recipient after the response, independently of the email", async () => {
+    email.notify.mockRejectedValueOnce(new Error("email down"));
+
+    await post({ email: "Bob@Example.com" });
+    expect(email.push).not.toHaveBeenCalled();
+    await Promise.allSettled(email.scheduled.map((callback) => callback()));
+
+    expect(email.push).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user: expect.objectContaining({ uid: "owner-uid" }),
+      }),
+      expect.objectContaining({
+        created: true,
+        documentName: "NDA",
+        recipientEmail: "bob@example.com",
+        sharedDocumentId: "owner-uid_doc_1",
       }),
     );
   });
