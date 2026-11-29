@@ -68,8 +68,8 @@ export const ProfileHeaderBlockSchema = z.object({
 const PartiesBlockSchema = z.object({
   ...blockBase,
   /**
-   * One or two columns. A column is drawn only when at least one of its
-   * fields exists in the definition; its first field is the bold line.
+   * One to four columns, two per row. Its first listed field is the bold
+   * line; every field it lists must exist in the definition.
    */
   columns: z
     .array(
@@ -79,7 +79,7 @@ const PartiesBlockSchema = z.object({
       }),
     )
     .min(1)
-    .max(2),
+    .max(4),
   type: z.literal("parties"),
 });
 
