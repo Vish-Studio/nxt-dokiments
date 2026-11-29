@@ -23,6 +23,17 @@ describe("logoCardState", () => {
     ).toEqual({ alert: null, view: "loading" });
   });
 
+  it("shows the load failure when the first load fails", () => {
+    expect(
+      logoCardState({
+        alert: null,
+        branding: undefined,
+        isLoadError: true,
+        isUploading: false,
+      }),
+    ).toEqual({ alert: { kind: "loadFailed" }, view: "loading" });
+  });
+
   it("shows the drop zone without a logo and the previews with one", () => {
     expect(
       logoCardState({ alert: null, branding: noLogo, isUploading: false }).view,

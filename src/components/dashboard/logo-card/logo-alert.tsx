@@ -1,4 +1,5 @@
 import { ArrowClockwiseIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import type { Ref } from "react";
 
 import { Button } from "@/components/commons/button/button";
 import type { LogoCardAlert } from "@/lib/branding/logo-card-state";
@@ -9,6 +10,8 @@ export interface LogoAlertProps {
   alert: LogoCardAlert;
   /** Shows **Try again**; pass it for a failed upload or remove. */
   onRetry?: () => void;
+  /** The Try again button, so the card can move focus to it. */
+  retryRef?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -16,7 +19,7 @@ export interface LogoAlertProps {
  * bold line saying what is wrong, then how to fix it. The icon carries the
  * red; the text stays nox-noir. One shows at a time.
  */
-export const LogoAlert = ({ alert, onRetry }: LogoAlertProps) => {
+export const LogoAlert = ({ alert, onRetry, retryRef }: LogoAlertProps) => {
   const { detail, title } = logoAlertCopy(alert);
 
   return (
@@ -45,6 +48,7 @@ export const LogoAlert = ({ alert, onRetry }: LogoAlertProps) => {
             }
             iconPosition="left"
             onClick={onRetry}
+            ref={retryRef}
             size="sm"
             variant="outline"
           >

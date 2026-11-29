@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { LogoCardAlert } from "@/lib/branding/logo-card-state";
-import { parseLogoRefusal } from "@/lib/branding/logo-refusal";
+import { logoUploadAlert } from "@/lib/branding/logo-refusal";
 import { apiFetch } from "@/lib/http/api-fetch";
 import { apiUpload } from "@/lib/http/api-upload";
 import { queryKeys } from "@/lib/query/keys";
@@ -87,25 +87,16 @@ export const useUploadLogoMutation = () => {
       }
 
       if (response.status === 401) throw new UnauthorizedError();
-      if ([413, 415, 422].includes(response.status)) {
-        throw new LogoRequestError({
-          kind: "refusal",
-          refusal: parseLogoRefusal(await response.json()),
-        });
-      }
-      if (response.status === 429) {
-        throw new LogoRequestError({ kind: "rateLimited" });
-      }
-      if (!response.ok) throw new LogoRequestError({ kind: "uploadFailed" });
 
-      return ((await response.json()) as { branding: AccountBranding })
-        .branding;
+      const answer = await response.json();
+      const alert = logoUploadAlert(response.status, answer);
+      if (alert) throw new LogoRequestError(alert);
+
+      return (answer as { branding: AccountBranding }).branding;
     },
     onSuccess: (branding) => {
+      // The response is the whole record, so there is nothing to refetch.
       queryClient.setQueryData(queryKeys.branding.all(), branding);
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.branding.all(),
-      });
     },
   });
 
@@ -139,9 +130,6 @@ export const useRemoveLogoMutation = () => {
     },
     onSuccess: (branding) => {
       queryClient.setQueryData(queryKeys.branding.all(), branding);
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.branding.all(),
-      });
     },
   });
 };

@@ -40,4 +40,5 @@ export const TallLogo: Story = {
 
 export const OnPhone: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
+  parameters: { layout: "fullscreen" },
 };

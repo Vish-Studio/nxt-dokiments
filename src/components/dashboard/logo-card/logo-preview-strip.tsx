@@ -3,6 +3,11 @@ import { cn } from "@/lib/utils";
 import type { DocumentLogoSource } from "@/types/branding";
 
 export interface LogoPreviewStripProps {
+  /**
+   * Dims the logo while a replacement uploads. Only the logo: the caption
+   * and title keep their contrast.
+   */
+  isDimmed?: boolean;
   logo: DocumentLogoSource;
   /** `light` for the white headers, `dark` for Modern's black band. */
   tone: "dark" | "light";
@@ -30,11 +35,17 @@ const toneClasses: Record<
  * A mini document header showing the logo at the size it has on a document
  * on this screen, exactly as uploaded. Not a document, so no paper shadow.
  */
-export const LogoPreviewStrip = ({ logo, tone }: LogoPreviewStripProps) => {
+export const LogoPreviewStrip = ({
+  isDimmed = false,
+  logo,
+  tone,
+}: LogoPreviewStripProps) => {
   const classes = toneClasses[tone];
 
   return (
-    <figure className="logo-preview-strip grid gap-2">
+    // min-w-0 and one column, so the strip shrinks with a narrow card (320 px
+    // phones, 200% zoom) instead of overflowing it.
+    <figure className="logo-preview-strip grid min-w-0 grid-cols-1 gap-2">
       <figcaption className="font-title text-xs font-semibold uppercase tracking-wide text-nox-noir/60">
         {classes.caption}
       </figcaption>
@@ -62,11 +73,19 @@ export const LogoPreviewStrip = ({ logo, tone }: LogoPreviewStripProps) => {
             INV-2026-014
           </p>
         </div>
-        <DocumentLogo
-          alt="Your logo"
-          logo={logo}
-          variant="standard"
-        />
+        <span
+          className={cn(
+            "flex shrink-0",
+            isDimmed &&
+              "opacity-50 transition-opacity motion-reduce:transition-none",
+          )}
+        >
+          <DocumentLogo
+            alt="Your logo"
+            logo={logo}
+            variant="standard"
+          />
+        </span>
       </div>
     </figure>
   );

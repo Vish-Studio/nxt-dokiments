@@ -108,7 +108,7 @@ export const Uploading: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Uploading… 60%" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   },
 };
 
@@ -183,8 +183,10 @@ export const Replacing: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Uploading… 60%" }),
-    ).toBeDisabled();
-    await expect(canvas.getByRole("button", { name: "Remove" })).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
+    await expect(
+      canvas.getByRole("button", { name: "Remove" }),
+    ).toHaveAttribute("aria-disabled", "true");
     await expect(
       canvas.getByRole("progressbar", { name: "Uploading new logo" }),
     ).toBeVisible();

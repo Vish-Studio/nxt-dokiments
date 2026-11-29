@@ -1,7 +1,7 @@
 "use client";
 
 import { ImageSquareIcon, TrashIcon } from "@phosphor-icons/react";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog/confirm-dialog";
 import { SettingsCard } from "@/components/dashboard/settings-card/settings-card";
@@ -15,7 +15,6 @@ import {
   LOGO_MAX_BYTES,
   type LogoRefusal,
 } from "@/lib/branding/logo-file";
-import { cn } from "@/lib/utils";
 import type { AccountBranding } from "@/types/branding";
 
 import { LogoAlert } from "./logo-alert";
@@ -76,6 +75,12 @@ export const LogoCard = ({
   view,
 }: LogoCardProps) => {
   const input = useRef<HTMLInputElement>(null);
+  const uploadButton = useRef<HTMLButtonElement>(null);
+  const replaceButton = useRef<HTMLButtonElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  // Set once the user has focused anything in the card or its dialog, so
+  // focus is only ever moved in answer to what they did, never on load.
+  const hasFocused = useRef(false);
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
   const logo = branding?.logo;
   const isBusy = view === "uploading" || view === "replacing";
@@ -102,113 +107,159 @@ export const LogoCard = ({
     if (!isBusy) input.current?.click();
   };
   const retryable =
-    alert?.kind === "uploadFailed" || alert?.kind === "removeFailed";
+    alert?.kind === "loadFailed" ||
+    alert?.kind === "removeFailed" ||
+    alert?.kind === "uploadFailed";
+
+  // When an action removes the control that had focus (Upload logo once the
+  // previews show, Remove once the logo is gone, Try again once it retries),
+  // focus would fall to the page. Put it on the card's next control instead.
+  // A frame later, so a closing dialog has restored focus first.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const active = document.activeElement;
+
+      if (!hasFocused.current) return;
+      // The hidden file input never keeps focus: it is not a control.
+      if (
+        active &&
+        active !== document.body &&
+        active !== input.current &&
+        active.isConnected
+      ) {
+        return;
+      }
+
+      (
+        retryButton.current ??
+        uploadButton.current ??
+        replaceButton.current
+      )?.focus();
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [alert?.kind, isConfirmingRemove, view]);
 
   return (
-    <SettingsCard
-      description="Shown at the top right of every new document, its PDF and the copy you share."
-      icon={ImageSquareIcon}
-      title="Logo"
-      tone="pink"
+    <div
+      className="logo-card-root contents"
+      onFocus={() => {
+        hasFocused.current = true;
+      }}
     >
-      <div className="logo-card grid gap-4">
-        <input
-          accept="image/png,image/jpeg,image/webp"
-          aria-hidden
-          className="sr-only"
-          data-testid="logo-file-input"
-          onChange={handleChange}
-          ref={input}
-          tabIndex={-1}
-          type="file"
-        />
-
-        {view === "loading" ? <LogoCardSkeleton /> : null}
-
-        {view === "empty" || view === "uploading" ? (
-          <LogoDropZone
-            fileName={uploadingFileName}
-            isUploading={view === "uploading"}
-            onChoose={choose}
-            onFile={(file) => void handleFile(file)}
-            progress={progress}
+      <SettingsCard
+        description="Shown at the top right of every new document, its PDF and the copy you share."
+        icon={ImageSquareIcon}
+        title="Logo"
+        tone="pink"
+      >
+        <div className="logo-card grid gap-4">
+          <input
+            accept="image/png,image/jpeg,image/webp"
+            aria-hidden
+            className="sr-only"
+            data-testid="logo-file-input"
+            onChange={handleChange}
+            ref={input}
+            tabIndex={-1}
+            type="file"
           />
-        ) : null}
 
-        {(view === "hasLogo" || view === "replacing") && logo ? (
-          <div
-            aria-busy={view === "replacing" || undefined}
-            className="grid gap-3"
-          >
-            <div
-              className={cn(
-                "grid gap-3 sm:grid-cols-2",
-                view === "replacing" &&
-                  "opacity-50 transition-opacity motion-reduce:transition-none",
-              )}
-            >
-              <LogoPreviewStrip
-                logo={logo}
-                tone="light"
-              />
-              <LogoPreviewStrip
-                logo={logo}
-                tone="dark"
-              />
+          {view === "loading" && !alert ? <LogoCardSkeleton /> : null}
+
+          {view === "empty" || view === "uploading" ? (
+            <LogoDropZone
+              buttonRef={uploadButton}
+              fileName={uploadingFileName}
+              isUploading={view === "uploading"}
+              onChoose={choose}
+              onFile={(file) => void handleFile(file)}
+              progress={progress}
+            />
+          ) : null}
+
+          {(view === "hasLogo" || view === "replacing") && logo ? (
+            <div className="grid gap-3">
+              <div
+                aria-busy={view === "replacing" || undefined}
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+              >
+                <LogoPreviewStrip
+                  isDimmed={view === "replacing"}
+                  logo={logo}
+                  tone="light"
+                />
+                <LogoPreviewStrip
+                  isDimmed={view === "replacing"}
+                  logo={logo}
+                  tone="dark"
+                />
+              </div>
+              {view === "replacing" ? (
+                <progress
+                  aria-label="Uploading new logo"
+                  className="progress progress-primary h-1.5 w-full"
+                  max={100}
+                  value={progress}
+                />
+              ) : null}
             </div>
-            {view === "replacing" ? (
-              <progress
-                aria-label="Uploading new logo"
-                className="progress progress-primary h-1.5 w-full"
-                max={100}
-                value={progress}
-              />
-            ) : null}
-          </div>
-        ) : null}
+          ) : null}
 
-        {alert ? (
-          <LogoAlert
-            alert={alert}
-            onRetry={retryable ? onRetry : undefined}
-          />
-        ) : null}
+          {alert ? (
+            <LogoAlert
+              alert={alert}
+              onRetry={retryable ? onRetry : undefined}
+              retryRef={retryButton}
+            />
+          ) : null}
 
-        {(view === "hasLogo" || view === "replacing") && logo ? (
-          <LogoFileRow
-            facts={formatLogoFacts(logo, branding?.logoFile)}
-            fileName={
-              view === "replacing"
-                ? (uploadingFileName ?? "")
-                : (branding?.logoFile?.name ?? "Your logo")
-            }
-            isReplacing={view === "replacing"}
-            onRemove={() => setIsConfirmingRemove(true)}
-            onReplace={choose}
-            progress={progress}
-          />
-        ) : null}
+          {(view === "hasLogo" || view === "replacing") && logo ? (
+            <LogoFileRow
+              facts={formatLogoFacts(logo, branding?.logoFile)}
+              fileName={
+                view === "replacing"
+                  ? (uploadingFileName ?? "")
+                  : (branding?.logoFile?.name ?? "Your logo")
+              }
+              isReplacing={view === "replacing"}
+              onRemove={() => setIsConfirmingRemove(true)}
+              onReplace={choose}
+              progress={progress}
+              replaceRef={replaceButton}
+            />
+          ) : null}
 
-        <LogoCardNote />
-      </div>
+          <LogoCardNote />
 
-      <ConfirmDialog
-        cancelLabel="Cancel"
-        confirmLabel={isRemoving ? "Removing…" : "Remove logo"}
-        confirmLoading={isRemoving}
-        confirmVariant="danger"
-        description="New documents won't have a logo. Documents you have already created keep theirs."
-        icon={TrashIcon}
-        onClose={() => {
-          if (!isRemoving) setIsConfirmingRemove(false);
-        }}
-        onConfirm={() => {
-          void onRemove().finally(() => setIsConfirmingRemove(false));
-        }}
-        open={isConfirmingRemove}
-        title="Remove your logo?"
-      />
-    </SettingsCard>
+          {/* Always rendered, so screen readers hear the upload start: the
+            busy regions above may not announce their own changes. */}
+          <p
+            className="sr-only"
+            role="status"
+          >
+            {isBusy ? `Uploading ${uploadingFileName ?? "your logo"}` : ""}
+          </p>
+        </div>
+
+        <ConfirmDialog
+          cancelLabel="Cancel"
+          confirmLabel={isRemoving ? "Removing…" : "Remove logo"}
+          confirmLoading={isRemoving}
+          confirmVariant="danger"
+          description="New documents won't have a logo. Documents you have already created keep theirs."
+          icon={TrashIcon}
+          onClose={() => {
+            if (!isRemoving) setIsConfirmingRemove(false);
+          }}
+          onConfirm={() => {
+            void onRemove().finally(() => setIsConfirmingRemove(false));
+          }}
+          open={isConfirmingRemove}
+          title="Remove your logo?"
+        />
+      </SettingsCard>
+    </div>
   );
 };
 

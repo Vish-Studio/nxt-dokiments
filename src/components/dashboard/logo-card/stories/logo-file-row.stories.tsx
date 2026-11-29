@@ -43,12 +43,15 @@ export const Replacing: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Uploading… 60%" }),
-    ).toBeDisabled();
-    await expect(canvas.getByRole("button", { name: "Remove" })).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
+    await expect(
+      canvas.getByRole("button", { name: "Remove" }),
+    ).toHaveAttribute("aria-disabled", "true");
     await expect(canvas.getByText("Uploading new logo… 60%")).toBeVisible();
   },
 };
 
 export const OnPhone: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
+  parameters: { layout: "fullscreen" },
 };

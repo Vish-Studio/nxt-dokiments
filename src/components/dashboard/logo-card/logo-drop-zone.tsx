@@ -1,13 +1,15 @@
 "use client";
 
 import { ImageSquareIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { useState, type DragEvent } from "react";
+import { useState, type DragEvent, type Ref } from "react";
 
 import { Button } from "@/components/commons/button/button";
 import { iconSize } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 export interface LogoDropZoneProps {
+  /** The Upload logo button, so the card can move focus to it. */
+  buttonRef?: Ref<HTMLButtonElement>;
   /** The file being uploaded, while {@link LogoDropZoneProps.isUploading}. */
   fileName?: string;
   /** The first upload is running: shows its progress and disables the button. */
@@ -29,6 +31,7 @@ const acceptedLine =
  * and its progress instead.
  */
 export const LogoDropZone = ({
+  buttonRef,
   fileName,
   isUploading = false,
   onChoose,
@@ -79,6 +82,12 @@ export const LogoDropZone = ({
             max={100}
             value={progress}
           />
+          <p
+            aria-hidden
+            className="mt-2 text-xs text-nox-noir/70 tabular-nums"
+          >
+            {progress}%
+          </p>
         </>
       ) : (
         <>
@@ -90,9 +99,11 @@ export const LogoDropZone = ({
           </p>
         </>
       )}
+      {/* aria-disabled rather than disabled while uploading, so a keyboard
+          user's focus stays on the button instead of falling to the page. */}
       <Button
-        className="mt-4 w-full sm:w-auto"
-        disabled={isUploading}
+        aria-disabled={isUploading || undefined}
+        className={cn("mt-4 w-full sm:w-auto", isUploading && "btn-disabled")}
         icon={
           isUploading ? undefined : (
             <UploadSimpleIcon
@@ -103,7 +114,8 @@ export const LogoDropZone = ({
           )
         }
         iconPosition="left"
-        onClick={onChoose}
+        onClick={isUploading ? undefined : onChoose}
+        ref={buttonRef}
         size="sm"
         variant="primary"
       >

@@ -62,7 +62,7 @@ export const Uploading: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("button", { name: "Uploading… 60%" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     await expect(
       canvas.getByRole("progressbar", { name: "Uploading logo" }),
     ).toHaveAttribute("value", "60");
@@ -72,4 +72,5 @@ export const Uploading: Story = {
 /** On a phone the drop lines are hidden and the button is full width. */
 export const OnPhone: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
+  parameters: { layout: "fullscreen" },
 };

@@ -74,4 +74,5 @@ export const RateLimited: Story = { args: { alert: { kind: "rateLimited" } } };
 export const OnPhone: Story = {
   args: { alert: { kind: "uploadFailed" }, onRetry: fn() },
   globals: { viewport: { value: "mobile1", isRotated: false } },
+  parameters: { layout: "fullscreen" },
 };
