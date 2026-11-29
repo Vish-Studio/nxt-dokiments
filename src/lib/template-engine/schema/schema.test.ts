@@ -31,6 +31,18 @@ describe("TemplateDefinitionSchema", () => {
     expect(TemplateDefinitionSchema.safeParse(definition).success).toBe(false);
   });
 
+  it("accepts a logo at the end of the CV header, never one that replaces the avatar", () => {
+    const definition = structuredClone(cvDefinition) as unknown as {
+      layout: { header: Record<string, unknown> };
+    };
+
+    definition.layout.header.logo = { align: "end" };
+    expect(TemplateDefinitionSchema.safeParse(definition).success).toBe(true);
+
+    definition.layout.header.logo = { replaceAvatar: true };
+    expect(TemplateDefinitionSchema.safeParse(definition).success).toBe(false);
+  });
+
   it("rejects a sidebar block in the standard body", () => {
     const definition = structuredClone(invoiceDefinition) as unknown as {
       layout: { body: unknown[] };

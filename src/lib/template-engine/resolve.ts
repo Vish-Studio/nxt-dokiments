@@ -16,6 +16,7 @@ import type {
   ResolvedField,
   ResolvedHeader,
   ResolvedLineItem,
+  ResolvedLogo,
   ResolvedPartyRow,
   ResolvedProfileHeader,
   ResolveOptions,
@@ -26,10 +27,15 @@ import type { LineItemRow } from "./schema/values";
 /** What `resolve()` needs to know about a document. */
 export type ResolveInput = {
   definition: TemplateDefinition;
+  /**
+   * The document's frozen logo, with its alternative text already worked out
+   * (the engine never reads sender names). Absent means no logo.
+   */
+  logo?: Omit<ResolvedLogo, "align">;
   options?: Partial<ResolveOptions>;
   /** The template's own name, for `templateName` labels. */
   templateName: string;
-  theme: Pick<ThemeDefinition, "base">;
+  theme: Pick<ThemeDefinition, "base" | "brandable">;
   /** The document type's name, for `typeName` labels. */
   typeName: string;
   /** Stored values, in any shape they were saved in. */
@@ -101,12 +107,28 @@ const nameFrom = (context: Context, source: HeaderBlock["eyebrow"]): string =>
       ? context.input.templateName
       : source.text;
 
+/**
+ * The logo a header shows: the input's logo, only when the header block opts
+ * in and the theme lets a logo be shown. Spread into the header so a header
+ * without a logo has no `logo` key at all.
+ */
+const headerLogo = (
+  context: Context,
+  block: HeaderBlock | ProfileHeaderBlock,
+): { logo?: ResolvedLogo } =>
+  context.input.logo &&
+  block.logo &&
+  context.input.theme.brandable.includes("logo")
+    ? { logo: { ...context.input.logo, align: block.logo.align } }
+    : {};
+
 const resolveHeader = (
   context: Context,
   block: HeaderBlock,
 ): ResolvedHeader => ({
   eyebrow: nameFrom(context, block.eyebrow),
   kind: "header",
+  ...headerLogo(context, block),
   // The title never shows a placeholder or a highlight.
   title:
     (block.titleField ? textOf(context, block.titleField) : "") ||
@@ -134,6 +156,7 @@ const resolveProfileHeader = (
       text: jobTitle || block.jobTitlePlaceholder,
     },
     kind: "profileHeader",
+    ...headerLogo(context, block),
     name: { isEmpty: !name, text: name || block.namePlaceholder },
   };
 };

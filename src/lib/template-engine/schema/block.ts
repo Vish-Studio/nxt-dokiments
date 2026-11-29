@@ -42,7 +42,10 @@ const NameSourceSchema = z.union([
 export const HeaderBlockSchema = z.object({
   ...blockBase,
   eyebrow: NameSourceSchema,
-  /** Shows the branding logo, when the user has one, beside the title. */
+  /**
+   * Shows the document's frozen logo, when it has one, on the `align` side
+   * of the header: `end` is the far right.
+   */
   logo: z.object({ align: z.enum(["end", "start"]) }).optional(),
   /** Shown when the title field is empty or absent. */
   titleFallback: NameSourceSchema,
@@ -58,8 +61,11 @@ export const ProfileHeaderBlockSchema = z.object({
   contactFields: z.array(FieldKeySchema).max(6),
   jobTitleField: FieldKeySchema,
   jobTitlePlaceholder: z.string().max(80),
-  /** Replaces the avatar placeholder with the branding logo, when there is one. */
-  logo: z.object({ replaceAvatar: z.literal(true) }).optional(),
+  /**
+   * Shows the document's logo, when it has one, at the far right of the
+   * header; the avatar placeholder stays on the left.
+   */
+  logo: z.object({ align: z.enum(["end"]) }).optional(),
   nameField: FieldKeySchema,
   namePlaceholder: z.string().max(80),
   type: z.literal("profileHeader"),
