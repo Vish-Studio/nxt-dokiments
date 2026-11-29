@@ -2,6 +2,7 @@ import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 
 import packageJson from "./package.json" with { type: "json" };
+import { javaApiRewrites } from "./src/lib/java-api/routing";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.100.*"],
@@ -22,6 +23,10 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Forwards /api/* to the Java API when API_ORIGIN is set, for flagged
+  // browsers only unless JAVA_API_FOR_EVERYONE is "true". Read at build time,
+  // so changing either needs a new deployment. See src/lib/java-api/routing.ts.
+  rewrites: async () => javaApiRewrites(process.env),
   images: {
     remotePatterns: [
       {
