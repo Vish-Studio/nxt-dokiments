@@ -45,7 +45,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Firestore rules tests
+      - name: Firebase rules tests
         run: npm run test:rules
 
       - name: Build
