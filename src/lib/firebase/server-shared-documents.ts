@@ -372,6 +372,8 @@ export type ShareDocumentResult = {
   created: boolean;
   /** Title of the shared copy, for the notification email. */
   documentName: string;
+  /** The document's own `title` value, when it has one. The bell prefers it to `documentName`. */
+  documentTitle?: string;
   recipient: ShareRecipient;
   /** Epoch milliseconds of this share; unique per explicit share or re-share. */
   sharedAt: number;
@@ -572,6 +574,7 @@ export const shareDocument = async (
   return {
     created: existing === null || !previous || regainsAccess,
     documentName: source.name,
+    documentTitle: source.values.title,
     recipient,
     sharedAt: now,
     sharedDocumentId,
