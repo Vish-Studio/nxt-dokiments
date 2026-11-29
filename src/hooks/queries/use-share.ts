@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import { UnauthorizedError } from "@/lib/query/unauthorized-error";
 import type { ShareLedgerEntry, ShareRecipientStatus } from "@/types/sharing";
@@ -35,7 +36,7 @@ const postShare = async ({
   email,
   senderSignature,
 }: ShareDocumentVariables): Promise<ShareDocumentResult> => {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/documents/${encodeURIComponent(documentId)}/share`,
     {
       body: JSON.stringify({ email, senderSignature }),
@@ -85,7 +86,7 @@ export const useShareDocumentMutation = () => {
 };
 
 const fetchShareRecipients = async (): Promise<ShareLedgerEntry[]> => {
-  const response = await fetch("/api/documents/share-recipients");
+  const response = await apiFetch("/api/documents/share-recipients");
 
   if (response.status === 401) {
     throw new UnauthorizedError();

@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 
 import { trackEvent } from "@/lib/analytics/track";
+import { apiFetch } from "@/lib/http/api-fetch";
 import type { FeedbackEntry, FeedbackInput } from "@/types/feedback";
 
 /** Error shape returned by the feedback API on a non-2xx response. */
@@ -25,7 +26,7 @@ export class FeedbackThrottledError extends Error {
 }
 
 const postFeedback = async (input: FeedbackInput): Promise<FeedbackEntry> => {
-  const response = await fetch("/api/feedback", {
+  const response = await apiFetch("/api/feedback", {
     body: JSON.stringify(input),
     headers: { "Content-Type": "application/json" },
     method: "POST",

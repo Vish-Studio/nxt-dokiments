@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { trackEvent } from "@/lib/analytics/track";
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import { UnauthorizedError } from "@/lib/query/unauthorized-error";
 import type { UserDocument } from "@/types/template";
@@ -9,7 +10,7 @@ const fetchDocuments = async (templateId?: string): Promise<UserDocument[]> => {
   const query = templateId
     ? `?templateId=${encodeURIComponent(templateId)}`
     : "";
-  const response = await fetch(`/api/documents${query}`);
+  const response = await apiFetch(`/api/documents${query}`);
 
   if (response.status === 401) {
     throw new UnauthorizedError();
@@ -33,7 +34,7 @@ export const useDocumentsQuery = (templateId?: string) =>
   });
 
 const fetchDocument = async (documentId: string): Promise<UserDocument> => {
-  const response = await fetch(`/api/documents/${documentId}`);
+  const response = await apiFetch(`/api/documents/${documentId}`);
 
   if (!response.ok) {
     throw new Error("Unable to load this document.");
@@ -63,7 +64,7 @@ export type CreateDocumentInput = {
 const postDocument = async (
   input: CreateDocumentInput,
 ): Promise<UserDocument> => {
-  const response = await fetch("/api/documents", {
+  const response = await apiFetch("/api/documents", {
     body: JSON.stringify(input),
     headers: { "Content-Type": "application/json" },
     method: "POST",
@@ -121,7 +122,7 @@ const postDuplicateDocument = async ({
   name,
   values,
 }: DuplicateDocumentVariables): Promise<UserDocument> => {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/documents/${encodeURIComponent(documentId)}/duplicate`,
     {
       body: JSON.stringify({ name, values }),
@@ -174,7 +175,7 @@ const patchDocument = async (
   documentId: string,
   patch: UpdateDocumentInput,
 ): Promise<UserDocument> => {
-  const response = await fetch(`/api/documents/${documentId}`, {
+  const response = await apiFetch(`/api/documents/${documentId}`, {
     body: JSON.stringify(patch),
     headers: { "Content-Type": "application/json" },
     method: "PATCH",
@@ -263,7 +264,7 @@ export const useUpdateDocumentMutation = () => {
 };
 
 const deleteDocumentRequest = async (documentId: string): Promise<void> => {
-  const response = await fetch(`/api/documents/${documentId}`, {
+  const response = await apiFetch(`/api/documents/${documentId}`, {
     method: "DELETE",
   });
 

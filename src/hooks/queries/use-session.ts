@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import type { AuthUser } from "@/types/auth";
 
@@ -14,7 +15,7 @@ import type { AuthUser } from "@/types/auth";
  * @throws When the request fails for a reason other than "not signed in".
  */
 const fetchSession = async (): Promise<AuthUser | null> => {
-  const response = await fetch("/api/auth/me");
+  const response = await apiFetch("/api/auth/me");
 
   if (response.status === 401) {
     return null;
