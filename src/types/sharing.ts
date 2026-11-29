@@ -1,3 +1,4 @@
+import type { DocumentBranding } from "@/types/branding";
 import type { TemplateSnapshot } from "@/types/template";
 
 /**
@@ -76,6 +77,8 @@ export type ShareView = {
  * read it; the owner's original in `users/{uid}/documents` is left untouched.
  */
 export type SharedDocument = {
+  /** The source document's frozen logo, copied with it; see `DocumentBranding`. */
+  branding?: DocumentBranding;
   createdAt: number;
   id: string;
   /** Once true nobody — including the owner — can change the document. */
@@ -134,6 +137,8 @@ export type ShareLedgerEntry = {
  * not let an unauthenticated visitor read `sharedDocuments`.
  */
 export type SharedInvite = {
+  /** The shared copy's logo, kept so the invite mirrors the copy. */
+  branding?: DocumentBranding;
   /** Epoch milliseconds after which the link no longer works (14 days). */
   expiresAt: number;
   /** Normalised address the invitation was sent to. */
