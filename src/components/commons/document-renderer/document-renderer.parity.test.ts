@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { TemplateDocument } from "@/components/commons/template-document/template-document";
+import { LegacyTemplateDocument } from "@/components/commons/template-document/template-document";
 import { writeCvList } from "@/lib/market-place/cv-lists";
 import { documentBlueprints } from "@/lib/market-place/documents";
 import { getSampleValues, marketplaceTemplates } from "@/lib/market-place";
@@ -120,7 +120,7 @@ const renderBoth = (
       ? allKeys(template)
       : undefined;
   const old = renderToStaticMarkup(
-    createElement(TemplateDocument, {
+    createElement(LegacyTemplateDocument, {
       density: options.density,
       fieldSlots,
       highlightedFields,
@@ -146,7 +146,7 @@ const renderBoth = (
   return { next: normalise(next), old: normalise(old) };
 };
 
-describe("DocumentRenderer parity with TemplateDocument", () => {
+describe("DocumentRenderer parity with the old TemplateDocument", () => {
   for (const variant of variants) {
     describe(variant.name, () => {
       it.each(
