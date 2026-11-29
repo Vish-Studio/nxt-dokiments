@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { getSampleValues, getTemplateById } from "@/lib/market-place";
+import { logoFixtures } from "@/lib/storybook/logo-fixtures";
 import type { MarketplaceTemplate } from "@/types/template";
 
 import { CvDocument } from "../cv-document";
@@ -14,7 +15,7 @@ const meta = {
   parameters: { layout: "centered" },
   decorators: [
     (Story) => (
-      <div className="w-[794px] bg-app-panel p-6">
+      <div className="w-[794px] max-w-full bg-app-panel p-6">
         <Story />
       </div>
     ),
@@ -104,4 +105,67 @@ export const SkillsOmitted: Story = {
       canvas.queryByRole("heading", { name: "Volunteering" }),
     ).not.toBeInTheDocument();
   },
+};
+
+/** In print the logo sits far right on the name's row, at every viewport width. */
+export const WithLogo: Story = {
+  args: { logo: logoFixtures.wide },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const logo = canvas.getByRole("img", { name: `${sample.fullName} logo` });
+    const name = canvas.getByRole("heading", { level: 2 });
+
+    await expect(logo.getBoundingClientRect().left).toBeGreaterThan(
+      name.getBoundingClientRect().right,
+    );
+  },
+};
+
+export const WithLogoModern: Story = {
+  args: {
+    logo: logoFixtures.square,
+    template: getTemplateById("modern-cv") as MarketplaceTemplate,
+  },
+};
+
+export const WithLogoBrutalist: Story = {
+  args: {
+    logo: logoFixtures.tall,
+    template: getTemplateById("brutalist-cv") as MarketplaceTemplate,
+  },
+};
+
+export const WithLogoMinimalist: Story = {
+  args: {
+    logo: logoFixtures.wide,
+    template: getTemplateById("minimalist-cv") as MarketplaceTemplate,
+  },
+};
+
+/** On a phone the logo gets its own row above the avatar and name. */
+export const WithLogoOnPhone: Story = {
+  args: { layout: "responsive", logo: logoFixtures.wide },
+  decorators: [
+    (Story) => (
+      <div className="w-full bg-app-panel p-3">
+        <Story />
+      </div>
+    ),
+  ],
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  // Full width, so the page fits the phone instead of the fixed wrapper.
+  parameters: { layout: "fullscreen" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const logo = canvas.getByRole("img", { name: `${sample.fullName} logo` });
+    const name = canvas.getByRole("heading", { level: 2 });
+
+    await expect(logo.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      name.getBoundingClientRect().top,
+    );
+  },
+};
+
+export const WithLogoCompact: Story = {
+  args: { density: "compact", layout: "responsive", logo: logoFixtures.wide },
 };

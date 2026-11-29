@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { LegacyTemplateDocument } from "@/components/commons/template-document/template-document";
+import { documentLogoAlt } from "@/lib/branding/document-logo-alt";
 import { writeCvList } from "@/lib/market-place/cv-lists";
 import { documentBlueprints } from "@/lib/market-place/documents";
 import { getSampleValues, marketplaceTemplates } from "@/lib/market-place";
@@ -14,12 +15,14 @@ import {
   fromLegacyTemplate,
   legacyTypeLabel,
 } from "@/lib/template-engine/legacy";
+import type { DocumentLogoSource } from "@/types/branding";
 import type { MarketplaceTemplate } from "@/types/template";
 
 import { DocumentRenderer } from "./document-renderer";
 
 type Variant = {
   fieldSlots?: Partial<Record<string, ReactNode>>;
+  logo?: DocumentLogoSource;
   name: string;
   options: Partial<ResolveOptions>;
   values: (template: MarketplaceTemplate) => Record<string, string>;
@@ -54,6 +57,17 @@ const structuredValues = (template: MarketplaceTemplate) => ({
   skills: writeCvList([{ level: "64.6", name: "Excel" }]),
   skillsDisplay: "list",
 });
+
+const wideLogo: DocumentLogoSource = {
+  height: 300,
+  url: "/logos/owneruid/AbCdEfGhIjKlMnOpQrSt_-.png",
+  width: 770,
+};
+const tallLogo: DocumentLogoSource = {
+  height: 900,
+  url: "/logos/owneruid/ZyXwVuTsRqPoNmLkJiHg_-.webp",
+  width: 400,
+};
 
 const variants: Variant[] = [
   {
@@ -93,6 +107,30 @@ const variants: Variant[] = [
     options: {},
     values: structuredValues,
   },
+  {
+    logo: wideLogo,
+    name: "a wide logo",
+    options: {},
+    values: (t) => getSampleValues(t.documentType),
+  },
+  {
+    logo: tallLogo,
+    name: "a tall logo, empty values",
+    options: {},
+    values: () => ({}),
+  },
+  {
+    logo: wideLogo,
+    name: "a logo, compact",
+    options: { density: "compact" },
+    values: (t) => getSampleValues(t.documentType),
+  },
+  {
+    logo: wideLogo,
+    name: "a logo, print",
+    options: { layout: "print" },
+    values: (t) => getSampleValues(t.documentType),
+  },
 ];
 
 /** Sorts the tokens inside every class attribute; their order never changes the result. */
@@ -114,6 +152,7 @@ const renderBoth = (
   values: Record<string, string>,
   options: Partial<ResolveOptions>,
   fieldSlots?: Variant["fieldSlots"],
+  logo?: DocumentLogoSource,
 ) => {
   const highlightedFields =
     options.showPlaceholders && values !== undefined
@@ -125,6 +164,7 @@ const renderBoth = (
       fieldSlots,
       highlightedFields,
       layout: options.layout,
+      logo,
       showPlaceholders: options.showPlaceholders,
       template,
       values,
@@ -133,6 +173,16 @@ const renderBoth = (
   const { definition } = fromLegacyTemplate(template, {});
   const resolved = resolve({
     definition,
+    ...(logo
+      ? {
+          logo: {
+            alt: documentLogoAlt(template.documentType, values),
+            height: logo.height,
+            src: logo.url,
+            width: logo.width,
+          },
+        }
+      : {}),
     options: { ...options, highlightedFields: highlightedFields ?? new Set() },
     templateName: template.name,
     theme: fromLegacyStyle(template.style),
@@ -159,7 +209,12 @@ describe("DocumentRenderer parity with the old TemplateDocument", () => {
           variant.values(template),
           variant.options,
           variant.fieldSlots,
+          variant.logo,
         );
+
+        if (variant.logo) {
+          expect(next).toContain('class="block document-logo');
+        }
 
         if (next !== old) {
           expect.fail(firstDifference(old, next));
