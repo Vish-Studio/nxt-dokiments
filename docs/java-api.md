@@ -32,9 +32,20 @@ Both APIs use a session cookie named `dokiments-session` with a different
 content, so switching signs you out once in each direction. Sign in again after
 switching.
 
-Until this app sends the CSRF header the Java API asks for (`X-XSRF-TOKEN`,
-from the `XSRF-TOKEN` cookie), the Java API refuses requests that change
-something with `403`: reading works, saving doesn't yet.
+## The CSRF token
+
+The Java API refuses a request that changes something (`POST`, `PUT`,
+`PATCH`, `DELETE`) unless the `X-XSRF-TOKEN` header repeats the readable
+`XSRF-TOKEN` cookie it sets. Another site can make a browser send the cookie
+but can't read it, which is what makes this a defence. Every browser call to
+`/api` goes through `apiFetch` (`src/lib/http/api-fetch.ts`), which adds the
+header whenever the cookie is there.
+
+A browser that has never received the cookie, such as a first visit straight
+to the sign-in page, sends its first change without it. The Java API answers
+`403` and sets the cookie on that same answer, so `apiFetch` sends that request
+again, once, with the new token. This app's own routes never set the cookie, so
+for them `apiFetch` behaves exactly like `fetch`.
 
 ## The route guard
 

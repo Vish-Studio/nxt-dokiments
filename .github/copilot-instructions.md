@@ -48,6 +48,7 @@ Import with the `@/` alias. Group imports as external, then `@/`, then relative,
 - Icons: Phosphor only (`@phosphor-icons/react`, `...Icon` names). Decorative icons get `aria-hidden`.
 - Forms: React Hook Form with the inputs from `components/commons/`, validated with zod.
 - Server state in TanStack Query hooks under `src/hooks/queries/`. Query keys come from `src/lib/query/keys.ts`.
+- The browser calls `/api/*` with `apiFetch` (`src/lib/http/api-fetch.ts`), never `fetch` directly. It adds the CSRF token the Java API requires on every request that changes something (`docs/java-api.md`).
 - Reuse shared pieces before building bespoke ones: `Toaster` via `useToastStore`, `SidePanel`, `StepIndicator`, `DashboardList`, `ConfirmDialog`.
 
 ## Server code and API routes
