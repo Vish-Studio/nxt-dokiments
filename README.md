@@ -177,6 +177,7 @@ scripts/           # One-off scripts (e.g. seed-templates.ts)
 - [`docs/api-templates-documents.md`](./docs/api-templates-documents.md) — templates, saved templates, documents, clients, promo codes
 - [`docs/api-feedback.md`](./docs/api-feedback.md) — in-app feedback API
 - [`docs/seed-templates.md`](./docs/seed-templates.md) — seeding the template catalog
+- [`docs/template-engine.md`](./docs/template-engine.md) — the templating engine, renderer, parity test and JSON Schema
 - [`docs/postman-collection.json`](./docs/postman-collection.json) — importable Postman collection for the API
 
 ## Testing
