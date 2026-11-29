@@ -1,9 +1,9 @@
 # Company logos
 
 Users add their company logo once, and documents they create show it. This
-page covers how logos are stored, checked and served. It is behind
-`NEXT_PUBLIC_BRANDING_ENABLED` (off unless exactly `"true"`, inlined at build
-time).
+page covers how logos are stored, checked and served, and how documents keep
+and draw them. It is behind `NEXT_PUBLIC_BRANDING_ENABLED` (off unless exactly
+`"true"`, inlined at build time).
 
 ## Data model
 
@@ -91,12 +91,94 @@ same-origin images, all show them.
   with a 22-character ID and an accepted type that matches the extension; no
   update or delete. `resource == null` on create is what refuses overwriting.
 - `firestore.rules`: `users/{uid}/branding/profile` is the owner's only, with
-  only `logo`, `logoFile` and `updatedAt`; `validLogo` checks the logo points
-  into the owner's own Storage folder and that its URL matches its path. There
-  is no delete.
+  only `logo`, `logoFile`, `uploads` and `updatedAt`; `validLogo` checks the
+  logo points into the owner's own Storage folder and that its URL matches its
+  path. There is no delete.
+- `firestore.rules`, documents: see [Logos on documents](#logos-on-documents).
 
-Tests: `tests/storage-rules/branding.rules.test.ts` and
-`tests/firestore-rules/branding.rules.test.ts`, run by `npm run test:rules`.
+Tests: `tests/storage-rules/branding.rules.test.ts`,
+`tests/firestore-rules/branding.rules.test.ts` and
+`tests/firestore-rules/documents.rules.test.ts`, plus the logo cases in the
+sharing and invite rules tests, run by `npm run test:rules`.
+
+## Logos on documents
+
+A document keeps the logo it was created with, as `branding: { logo }` (the
+`DocumentBranding` type, the same logo shape as above). Replacing or removing
+the account's logo never changes a document that already exists.
+
+- **New documents.** `POST /api/documents` reads the account's branding record
+  and freezes its logo onto the document, while the flag is on. The logo never
+  comes from the request. With no logo, or with the flag off, the document has
+  no `branding` field at all, exactly like documents made before logos
+  existed. A failed branding read fails the create (`500`), so a document is
+  never made silently without its logo.
+- **Duplicates** copy their source's `branding`, not the account's current
+  logo, whether or not the flag is on.
+- **Shared copies and invites** carry the source document's `branding`
+  (`sharedDocuments` and `sharedInvites`), so a recipient sees the logo the
+  sender's document has. The public invite preview never returns it.
+- **Immutable.** The rules accept `branding` only on create, only as exactly
+  one logo from the owner's own folder (`validDocumentBranding`), and refuse
+  any later write that adds, changes or removes it, on documents and on
+  shared copies. Recipients can't touch it. A re-share rewrites the whole
+  copy, so it writes the same `branding` again.
+- **Flag off.** Nothing new is frozen and nothing fetches the branding record,
+  but documents that already have a logo still draw it; `/logos` ignores the
+  flag.
+- **A malformed stored logo** (one that fails the logo schema) is dropped when
+  the document is read, so it is never drawn. For a shared copy, the next
+  re-share would then write no `branding` and the rules refuse it: loud, not
+  silent. Nothing writes such a logo.
+
+**Rolling back.** Once a shared copy with `branding` exists, removing
+`branding` from `sharedDocumentKeys()` would make every re-share of it fail.
+Turn the flag off instead of reverting the rules.
+
+### Drawing it
+
+`DocumentLogo` (`src/components/commons/document-logo/`) is the only element
+that draws a logo. Both renderers place it at the far right of the header:
+
+- **Standard documents:** the header becomes a row, the eyebrow and title in a
+  `min-w-0 flex-1` column (a long title wraps instead of running under the
+  logo), the logo beside it. The logo box is never taller than the text, so
+  the header never grows.
+- **CVs:** far right on the name's row from `sm` up and in print; on phones
+  and in compact previews it gets its own row above the avatar and name.
+- **Print** (the 794 px PDF node) uses only unprefixed classes, because
+  breakpoints follow the viewport, not the node: a PDF exported on a phone
+  still gets the desktop layout.
+- **Without a logo** the header markup is exactly what it was before:
+  `template-document.test.ts` locks the standard and CV headers against it,
+  and the parity test proves both renderers draw headers, with and without a
+  logo, the same.
+- The image keeps its own ratio and only scales down. It is drawn as
+  uploaded, with no plate, border or filter, on every style (dark logos stay
+  dark on Modern's black band).
+- **Alt text** is the sender's name plus " logo" (`documentLogoAlt`: `fromName`,
+  then `partyOne`, or `fullName` on a CV), else "Company logo".
+- A source that isn't a `/logos/...` URL or an inline PNG, JPEG or WebP is
+  never drawn, and an image that fails to load disappears, leaving the header
+  as it is without a logo.
+
+Templates never have a logo: only pass `logo` to `TemplateDocument`,
+`TemplateThumbnail` and `TemplatePreviewDialog` for the user's own documents.
+The editor previews a new draft with the account's current logo
+(`useBrandingQuery`, fetched only while the flag is on), an existing document
+with its own, and a duplicate with its source's (`editorLogo`). The server's
+choice at create time is what the document keeps.
+
+### PDF export
+
+html-to-image fetches every `<img>` it captures, and one failed fetch fails
+the whole export. So `DocumentExportDialog` first turns the logo into an
+inline `data:` URL (`inlineImage` in `src/lib/pdf/inline-image.ts`: same-origin
+`/logos/` only, PNG, JPEG or WebP responses only, and it must decode), and
+captures only once that has settled. If it fails, the PDF is made **without
+the logo** and `logo_inline_failed` is tracked (with no URL); the export never
+fails because of the logo. `generateDocumentPdf` waits for every image to
+decode before it measures the page.
 
 ## Taking a logo down
 
@@ -116,3 +198,7 @@ without a logo.
 - `NEXT_PUBLIC_BRANDING_ENABLED`, see the top of this page.
 - Deploy the Storage rules with `firebase deploy --only storage`, as well as
   the Firestore rules.
+- **Deploy the Firestore rules before turning `NEXT_PUBLIC_BRANDING_ENABLED`
+  on.** The earlier rules refuse a shared copy or invite that carries
+  `branding`, so sharing a document with a logo would fail until they are
+  live.
