@@ -1,3 +1,4 @@
+import type { LogoCardAlert } from "./logo-card-state";
 import type { LogoRefusal } from "./logo-file";
 
 /**
@@ -129,4 +130,23 @@ export const parseLogoRefusal = (body: unknown): LogoRefusal => {
   }
 
   return { reason };
+};
+
+/**
+ * The words for any alert the Logo card shows.
+ *
+ * @example
+ * logoAlertCopy({ kind: "uploadFailed" }).title; // "Your logo couldn't be uploaded."
+ */
+export const logoAlertCopy = (alert: LogoCardAlert): LogoRefusalCopy => {
+  switch (alert.kind) {
+    case "rateLimited":
+      return logoRateLimitedCopy;
+    case "refusal":
+      return logoRefusalCopy(alert.refusal);
+    case "removeFailed":
+      return logoRemoveFailedCopy;
+    case "uploadFailed":
+      return logoUploadFailedCopy;
+  }
 };
