@@ -6,6 +6,8 @@ import { partyFieldKeys, TemplateParties } from "./template-parties";
 import { CvDocument } from "@/components/commons/cv-document/cv-document";
 import { DocumentItems } from "@/components/commons/document-items/document-items";
 import { getTemplateDisplayName } from "@/lib/market-place/document-labels";
+import { templateEngineRendererEnabled } from "@/lib/template-engine-flag";
+import { EngineTemplateDocument } from "./engine-template-document";
 import { missingFieldClassName } from "./missing-field-class-name";
 
 export type TemplateDocumentProps = {
@@ -101,11 +103,28 @@ export const templateInsetClassName: Record<TemplateStyleId, string> = {
   modern: "px-6",
 };
 
-export const TemplateDocument = (props: TemplateDocumentProps) =>
+/**
+ * The document as the old renderer drew it. Kept, unchanged, as the
+ * reference the engine's parity test compares against and as the path used
+ * while `NEXT_PUBLIC_TEMPLATE_ENGINE_RENDERER` is off.
+ */
+export const LegacyTemplateDocument = (props: TemplateDocumentProps) =>
   props.template.documentType === "cv" ? (
     <CvDocument {...props} />
   ) : (
     <StandardDocument {...props} />
+  );
+
+/**
+ * A template or document, drawn as a page. Renders through the templating
+ * engine when `NEXT_PUBLIC_TEMPLATE_ENGINE_RENDERER` is on, through the old
+ * renderer otherwise; both produce the same markup.
+ */
+export const TemplateDocument = (props: TemplateDocumentProps) =>
+  templateEngineRendererEnabled ? (
+    <EngineTemplateDocument {...props} />
+  ) : (
+    <LegacyTemplateDocument {...props} />
   );
 
 const StandardDocument = ({

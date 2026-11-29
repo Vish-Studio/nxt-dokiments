@@ -13,6 +13,7 @@
     "compose:banners": "node scripts/compose-marketplace-banners.mjs",
     "icons:generate": "node scripts/generate-app-icons.mjs",
     "seed:templates": "tsc -p tsconfig.seed.json && node --env-file=.env.local .scratch-seed/scripts/seed-templates.js",
+    "engine:json-schema": "tsc -p tsconfig.seed.json && node .scratch-seed/scripts/engine-json-schema.js",
     "backfill:template-created-at": "tsc -p tsconfig.seed.json && node --env-file=.env.local .scratch-seed/scripts/backfill-template-created-at.js",
     "test:rules": "npx firebase-tools@15 emulators:exec --only firestore --project demo-dokiments-rules \"vitest run --config vitest.rules.config.ts\"",
     "emulators": "npx firebase-tools@15 emulators:start --only auth,firestore --project demo-dokiments --import .emulator-data --export-on-exit",
