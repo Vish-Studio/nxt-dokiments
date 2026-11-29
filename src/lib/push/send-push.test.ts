@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  adminConfigured: true,
+  adminToken: vi.fn(),
   deleteSubscription: vi.fn(),
   enabled: true,
   list: vi.fn(),
@@ -18,13 +20,18 @@ vi.mock("@/lib/push/feature-flag", () => ({
 }));
 
 vi.mock("@/lib/firebase/server-push-subscriptions", () => ({
-  deletePushSubscription: mocks.deleteSubscription,
-  listPushSubscriptions: mocks.list,
+  deletePushSubscriptionFor: mocks.deleteSubscription,
+  listPushSubscriptionsFor: mocks.list,
+}));
+
+vi.mock("@/lib/firebase/server-admin", () => ({
+  getAdminAccessToken: mocks.adminToken,
+  hasAdminConfig: () => mocks.adminConfigured,
 }));
 
 import type { AuthSession } from "@/types/auth";
 
-import { sendPushToUser } from "./send-push";
+import { sendPushToUid, sendPushToUser } from "./send-push";
 
 const session = {
   idToken: "token",
@@ -42,6 +49,8 @@ const device = (endpoint: string) => ({
 
 beforeEach(() => {
   mocks.enabled = true;
+  mocks.adminConfigured = true;
+  mocks.adminToken.mockReset().mockResolvedValue("admin-token");
   mocks.send.mockReset().mockResolvedValue({});
   mocks.list.mockReset().mockResolvedValue([]);
   mocks.deleteSubscription.mockReset().mockResolvedValue(undefined);
@@ -91,7 +100,8 @@ describe("sendPushToUser", () => {
 
     expect(result).toEqual({ ok: true, removed: 1, sent: 1 });
     expect(mocks.deleteSubscription).toHaveBeenCalledWith(
-      session,
+      "alice-uid",
+      "token",
       "https://gone",
     );
   });
@@ -134,6 +144,60 @@ describe("sendPushToUser", () => {
     mocks.list.mockRejectedValue(new Error("firestore down"));
 
     expect(await sendPushToUser(session, payload)).toEqual({
+      ok: false,
+      reason: "error",
+    });
+  });
+});
+
+describe("sendPushToUid", () => {
+  it("reads another user's devices with the admin token", async () => {
+    mocks.list.mockResolvedValue([device("https://owner-phone")]);
+
+    const result = await sendPushToUid("owner-uid", payload);
+
+    expect(result).toEqual({ ok: true, removed: 0, sent: 1 });
+    expect(mocks.list).toHaveBeenCalledWith("owner-uid", "admin-token");
+  });
+
+  it("cleans up a gone subscription with the admin token", async () => {
+    mocks.list.mockResolvedValue([device("https://gone")]);
+    mocks.send.mockRejectedValue(
+      Object.assign(new Error("gone"), { statusCode: 404 }),
+    );
+
+    await sendPushToUid("owner-uid", payload);
+
+    expect(mocks.deleteSubscription).toHaveBeenCalledWith(
+      "owner-uid",
+      "admin-token",
+      "https://gone",
+    );
+  });
+
+  it("does nothing without admin access", async () => {
+    mocks.adminConfigured = false;
+
+    expect(await sendPushToUid("owner-uid", payload)).toEqual({
+      ok: false,
+      reason: "disabled",
+    });
+    expect(mocks.list).not.toHaveBeenCalled();
+  });
+
+  it("does nothing while the feature is off", async () => {
+    mocks.enabled = false;
+
+    expect(await sendPushToUid("owner-uid", payload)).toEqual({
+      ok: false,
+      reason: "disabled",
+    });
+  });
+
+  it("never throws when the admin token cannot be obtained", async () => {
+    mocks.adminToken.mockRejectedValue(new Error("bad key"));
+
+    expect(await sendPushToUid("owner-uid", payload)).toEqual({
       ok: false,
       reason: "error",
     });
