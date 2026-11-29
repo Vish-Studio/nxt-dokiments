@@ -599,3 +599,76 @@ describe("users/{uid}/shareRecipients — sharing ledger", () => {
     );
   });
 });
+
+describe("sharedDocuments — logo", () => {
+  const FILE = "AbCdEfGhIjKlMnOpQrSt_-.png";
+  const OTHER_FILE = "ZyXwVuTsRqPoNmLkJiHg_-.png";
+  const logo = (owner = OWNER, file = FILE) => ({
+    contentType: "image/png",
+    height: 300,
+    path: `branding/${owner}/${file}`,
+    url: `/logos/${owner}/${file}`,
+    width: 770,
+  });
+
+  it("lets the owner share a copy carrying their own logo", async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(ownerDb(), "sharedDocuments/s1"),
+        sharedDoc({ branding: { logo: logo() } }),
+      ),
+    );
+  });
+
+  it("refuses a logo from another account's folder", async () => {
+    await assertFails(
+      setDoc(
+        doc(ownerDb(), "sharedDocuments/s1"),
+        sharedDoc({ branding: { logo: logo(STRANGER) } }),
+      ),
+    );
+  });
+
+  it("lets a re-share keep the logo, but never change, add or drop it", async () => {
+    await seed(sharedDoc({ branding: { logo: logo() } }));
+
+    await assertSucceeds(
+      setDoc(
+        doc(ownerDb(), "sharedDocuments/s1"),
+        sharedDoc({ branding: { logo: logo() }, name: "NDA v2" }),
+      ),
+    );
+    await assertFails(
+      updateDoc(doc(ownerDb(), "sharedDocuments/s1"), {
+        branding: { logo: logo(OWNER, OTHER_FILE) },
+      }),
+    );
+    await assertFails(
+      setDoc(doc(ownerDb(), "sharedDocuments/s1"), sharedDoc()),
+    );
+
+    await seed();
+    await assertFails(
+      updateDoc(doc(ownerDb(), "sharedDocuments/s1"), {
+        branding: { logo: logo() },
+      }),
+    );
+  });
+
+  it("lets a recipient view and sign a copy with a logo, but never touch the logo", async () => {
+    await seed(sharedDoc({ branding: { logo: logo() } }));
+
+    await assertFails(
+      updateDoc(doc(bobDb(), "sharedDocuments/s1"), {
+        branding: { logo: logo(OWNER, OTHER_FILE) },
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(bobDb(), "sharedDocuments/s1"), {
+        locked: true,
+        signatures: { [BOB]: signature() },
+        updatedAt: now(),
+      }),
+    );
+  });
+});

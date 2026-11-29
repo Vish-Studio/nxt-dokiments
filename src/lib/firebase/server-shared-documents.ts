@@ -24,7 +24,9 @@ import {
   type FirestoreValue,
 } from "@/lib/firebase/server-firestore";
 import {
+  brandingField,
   getDocument,
+  parseDocumentBranding,
   parseTemplateSnapshot,
   toTemplateSnapshotValue,
 } from "@/lib/firebase/server-documents";
@@ -218,12 +220,15 @@ const linkedUids = (
  * left out of both arrays.
  *
  * `templateSnapshot` is passed in already serialised, since the document module
- * that owns that format is the one that knows how to build it.
+ * that owns that format is the one that knows how to build it. `branding` is
+ * written whenever the copy has a logo: a re-share rewrites the whole copy,
+ * and the rules refuse a write that drops it.
  */
 export const toSharedDocumentFields = (
   document: Omit<SharedDocument, "id" | "templateSnapshot">,
   templateSnapshot?: FirestoreValue,
 ): FirestoreFields => ({
+  ...brandingField(document.branding),
   createdAt: toTimestampValue(new Date(document.createdAt)),
   locked: toBooleanValue(document.locked),
   name: toStringValue(document.name),
@@ -275,8 +280,10 @@ export const parseSharedDocument = (
   );
 
   const views = parseViews(fields?.views);
+  const branding = parseDocumentBranding(fields?.branding);
 
   return {
+    ...(branding ? { branding } : {}),
     createdAt: toMillis(fields?.createdAt),
     id: knownId ?? getDocumentId(document),
     locked: readBoolean(fields?.locked) ?? false,
@@ -500,6 +507,9 @@ export const shareDocument = async (
       {
         fields: toSharedDocumentFields(
           {
+            // The source's frozen logo; documents never change theirs, so a
+            // re-share writes the same one.
+            branding: source.branding,
             createdAt: existing?.createdAt ?? now,
             locked: false,
             name: source.name,
