@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { trackEvent } from "@/lib/analytics/track";
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import type { AuthProfileDetails, AuthUser } from "@/types/auth";
 
@@ -14,7 +15,7 @@ export type UpdateProfileInput = AuthProfileDetails & {
 const postUpdateProfile = async (
   input: UpdateProfileInput,
 ): Promise<AuthUser> => {
-  const response = await fetch("/api/auth/update-profile", {
+  const response = await apiFetch("/api/auth/update-profile", {
     body: JSON.stringify(input),
     headers: { "Content-Type": "application/json" },
     method: "POST",
@@ -70,7 +71,7 @@ export class ReauthRequiredError extends Error {
 }
 
 const postUpdatePassword = async (password: string): Promise<void> => {
-  const response = await fetch("/api/auth/update-password", {
+  const response = await apiFetch("/api/auth/update-password", {
     body: JSON.stringify({ password }),
     headers: { "Content-Type": "application/json" },
     method: "POST",
@@ -114,7 +115,7 @@ export const useUpdatePasswordMutation = () => {
 };
 
 const postForgotPassword = async (email: string): Promise<void> => {
-  const response = await fetch("/api/auth/forgot-password", {
+  const response = await apiFetch("/api/auth/forgot-password", {
     body: JSON.stringify({ email }),
     headers: { "Content-Type": "application/json" },
     method: "POST",
@@ -141,7 +142,7 @@ export const useForgotPasswordMutation = () =>
   });
 
 const postReauthenticate = async (password: string): Promise<void> => {
-  const response = await fetch("/api/auth/reauthenticate", {
+  const response = await apiFetch("/api/auth/reauthenticate", {
     body: JSON.stringify({ password }),
     headers: { "Content-Type": "application/json" },
     method: "POST",
@@ -166,7 +167,7 @@ export const useReauthenticateMutation = () =>
   });
 
 const postSendVerification = async (): Promise<void> => {
-  const response = await fetch("/api/auth/send-verification", {
+  const response = await apiFetch("/api/auth/send-verification", {
     method: "POST",
   });
 
@@ -193,7 +194,7 @@ export const useSendVerificationMutation = () =>
   });
 
 const postRefreshVerification = async (): Promise<AuthUser> => {
-  const response = await fetch("/api/auth/refresh-verification", {
+  const response = await apiFetch("/api/auth/refresh-verification", {
     method: "POST",
   });
 

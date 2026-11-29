@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { apiFetch } from "@/lib/http/api-fetch";
 import { dropPushSubscription } from "@/lib/push/client";
 import { pushNotificationsEnabled } from "@/lib/push/feature-flag";
 import { queryKeys } from "@/lib/query/keys";
@@ -34,7 +35,7 @@ export const signOutAndRedirect = async (
   if (pushNotificationsEnabled) await dropPushSubscription();
 
   try {
-    await fetch("/api/auth/sign-out", { method: "POST" });
+    await apiFetch("/api/auth/sign-out", { method: "POST" });
   } catch {
     // Offline or the request was cut short: fall through and sign out locally
     // anyway. Leaving the user on an authenticated-looking screen would be worse

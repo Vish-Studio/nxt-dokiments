@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { trackEvent } from "@/lib/analytics/track";
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import { UnauthorizedError } from "@/lib/query/unauthorized-error";
 import type { MarketplaceTemplate } from "@/types/template";
@@ -13,7 +14,7 @@ export type HydratedSavedTemplate = {
 };
 
 const fetchSavedTemplates = async (): Promise<HydratedSavedTemplate[]> => {
-  const response = await fetch("/api/saved-templates");
+  const response = await apiFetch("/api/saved-templates");
 
   if (response.status === 401) {
     throw new UnauthorizedError();
@@ -52,7 +53,7 @@ type SavedTemplatesApiError = { error: string };
 const postSaveTemplate = async (
   templateId: string,
 ): Promise<{ savedAt: number; templateId: string }> => {
-  const response = await fetch("/api/saved-templates", {
+  const response = await apiFetch("/api/saved-templates", {
     body: JSON.stringify({ templateId }),
     headers: { "Content-Type": "application/json" },
     method: "POST",
@@ -122,7 +123,7 @@ export const useSaveTemplateMutation = () => {
 };
 
 const deleteSavedTemplate = async (templateId: string): Promise<void> => {
-  const response = await fetch(`/api/saved-templates/${templateId}`, {
+  const response = await apiFetch(`/api/saved-templates/${templateId}`, {
     method: "DELETE",
   });
 
