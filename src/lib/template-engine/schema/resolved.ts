@@ -116,8 +116,28 @@ export type ResolvedBlock =
   | { id: string; kind: "pageBreak" }
   | { id: string; kind: "spacer"; size: "lg" | "md" | "sm" };
 
+/** A document's logo, ready to draw. */
+export type ResolvedLogo = {
+  /** The header side it sits on: `end` is the far right, `start` the left. */
+  align: "end" | "start";
+  /** Who the logo says sent the document, for screen readers. */
+  alt: string;
+  /** Pixels. */
+  height: number;
+  /** A same-origin `/logos/...` URL, or an inline image while a PDF is captured. */
+  src: string;
+  /** Pixels. */
+  width: number;
+};
+
 /** The standard frame's header. */
-export type ResolvedHeader = { eyebrow: string; kind: "header"; title: string };
+export type ResolvedHeader = {
+  eyebrow: string;
+  kind: "header";
+  /** The document's logo, when it has one and the header shows logos. */
+  logo?: ResolvedLogo;
+  title: string;
+};
 
 /** A contact line of the profile header. */
 export type ResolvedContact = {
@@ -131,6 +151,8 @@ export type ResolvedProfileHeader = {
   contacts: ResolvedContact[];
   jobTitle: { isEmpty: boolean; text: string };
   kind: "profileHeader";
+  /** The document's logo, when it has one and the header shows logos. */
+  logo?: ResolvedLogo;
   name: { isEmpty: boolean; text: string };
 };
 

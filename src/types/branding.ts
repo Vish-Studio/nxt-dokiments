@@ -1,4 +1,8 @@
-import type { Branding, BrandingLogo } from "@/lib/template-engine";
+import type {
+  Branding,
+  BrandingLogo,
+  BrandingSnapshot,
+} from "@/lib/template-engine";
 
 /**
  * A user's logo settings as the branding API returns them: the logo new
@@ -12,3 +16,12 @@ export type AccountBranding = Pick<Branding, "logo" | "logoFile"> & {
 
 /** What a renderer needs to draw a logo: its URL and its size in pixels. */
 export type DocumentLogoSource = Pick<BrandingLogo, "height" | "url" | "width">;
+
+/**
+ * The branding a document keeps: the logo it was created with. Frozen when
+ * the document is created and never changed afterwards, so replacing or
+ * removing the account's logo never alters a finished, shared or signed
+ * document. Absent means the document has no logo, which is the case for
+ * every document made before logos existed.
+ */
+export type DocumentBranding = Pick<BrandingSnapshot, "logo">;

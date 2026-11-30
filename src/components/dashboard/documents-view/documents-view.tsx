@@ -62,6 +62,7 @@ import {
   useDuplicateDocumentMutation,
   useUpdateDocumentMutation,
 } from "@/hooks/queries/use-documents";
+import { useBrandingQuery } from "@/hooks/queries/use-branding";
 import {
   useClientsQuery,
   useCreateClientMutation,
@@ -92,6 +93,8 @@ import {
 import { buildDuplicateDraft } from "@/lib/documents/duplicate-draft";
 import { getDocumentDetails } from "@/lib/documents/document-details";
 import { getEmptyDocumentFields } from "@/lib/documents/empty-fields";
+import { brandingEnabled } from "@/lib/branding/feature-flag";
+import { editorLogo } from "@/lib/branding/editor-logo";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
 import {
   senderSignatureOf,
@@ -358,6 +361,22 @@ export const DocumentsView = () => {
   const activeSharedCopy = activeDocumentId
     ? sharedByMe.find((shared) => shared.sourceDocumentId === activeDocumentId)
     : undefined;
+
+  // Only a new draft needs the account's current logo; a saved document and
+  // a duplicate show the logo they already have.
+  const isNewDraft = mode === "editor" && !activeDocumentId && !duplicateSource;
+  const { data: branding } = useBrandingQuery({
+    enabled: brandingEnabled && isNewDraft,
+  });
+  const editorLogoSource = editorLogo({
+    // A document still loading shows no logo until the list arrives.
+    activeDocument: activeDocumentId
+      ? (documents.find((document) => document.id === activeDocumentId) ?? {})
+      : null,
+    brandingEnabled,
+    currentLogo: branding?.logo,
+    duplicateSource,
+  });
 
   const documentTypeOptions = useMemo(
     () =>
@@ -1188,6 +1207,7 @@ export const DocumentsView = () => {
               <TemplateDocument
                 density="compact"
                 highlightedFields={highlightedFields}
+                logo={editorLogoSource}
                 showPlaceholders
                 template={editorTemplate}
                 values={draftValues}
@@ -1268,6 +1288,7 @@ export const DocumentsView = () => {
               <TemplateDocument
                 density="compact"
                 highlightedFields={highlightedFields}
+                logo={editorLogoSource}
                 showPlaceholders
                 template={editorTemplate}
                 values={draftValues}
@@ -1328,6 +1349,7 @@ export const DocumentsView = () => {
 
         <DocumentExportDialog
           documentName={draftValues.title?.trim() || draftName || "Document"}
+          logo={editorLogoSource}
           onClose={() => setIsEditorExportOpen(false)}
           open={isEditorExportOpen}
           template={editorTemplate}
@@ -1610,6 +1632,7 @@ export const DocumentsView = () => {
         documentName={
           previewDocument?.values.title?.trim() || previewDocument?.name
         }
+        logo={previewDocument?.branding?.logo}
         mode="document"
         onClose={() => setPreviewDocument(null)}
         onDelete={() => {
@@ -1657,6 +1680,7 @@ export const DocumentsView = () => {
           exportDocument?.name ||
           "Document"
         }
+        logo={exportDocument?.branding?.logo}
         onClose={() => setExportDocument(null)}
         open={Boolean(exportDocument)}
         template={exportDocument ? templateOf(exportDocument) : null}

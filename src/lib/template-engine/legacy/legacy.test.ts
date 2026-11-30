@@ -182,6 +182,17 @@ describe("fromLegacyTemplate", () => {
   });
 });
 
+describe("fromLegacyTemplate: logo", () => {
+  it.each(documentTypes)(
+    "puts the logo at the end of the %s header",
+    (type) => {
+      expect(convert(type).definition.layout.header.logo).toEqual({
+        align: "end",
+      });
+    },
+  );
+});
+
 describe("fromLegacyStyle", () => {
   it.each(templateStyles)("keeps $id as the theme's base", (style) => {
     const theme = fromLegacyStyle(style);

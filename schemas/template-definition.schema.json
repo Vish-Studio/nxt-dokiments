@@ -3530,13 +3530,15 @@
                 "logo": {
                   "type": "object",
                   "properties": {
-                    "replaceAvatar": {
-                      "type": "boolean",
-                      "const": true
+                    "align": {
+                      "type": "string",
+                      "enum": [
+                        "end"
+                      ]
                     }
                   },
                   "required": [
-                    "replaceAvatar"
+                    "align"
                   ],
                   "additionalProperties": false
                 },

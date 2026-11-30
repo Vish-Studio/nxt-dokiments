@@ -2,13 +2,16 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { getSampleValues, getTemplateById } from "@/lib/market-place";
+import { documentLogoAlt } from "@/lib/branding/document-logo-alt";
 import { writeCvList } from "@/lib/market-place/cv-lists";
+import { logoFixtures } from "@/lib/storybook/logo-fixtures";
 import { resolve, type ResolveOptions } from "@/lib/template-engine";
 import {
   fromLegacyStyle,
   fromLegacyTemplate,
   legacyTypeLabel,
 } from "@/lib/template-engine/legacy";
+import type { DocumentLogoSource } from "@/types/branding";
 import type { MarketplaceTemplate } from "@/types/template";
 
 import { DocumentRenderer } from "../document-renderer";
@@ -18,16 +21,28 @@ const resolved = (
   templateId: string,
   values?: Record<string, string>,
   options: Partial<ResolveOptions> = {},
+  logo?: DocumentLogoSource,
 ) => {
   const template = getTemplateById(templateId) as MarketplaceTemplate;
+  const documentValues = values ?? getSampleValues(template.documentType);
 
   return resolve({
     definition: fromLegacyTemplate(template, {}).definition,
+    ...(logo
+      ? {
+          logo: {
+            alt: documentLogoAlt(template.documentType, documentValues),
+            height: logo.height,
+            src: logo.url,
+            width: logo.width,
+          },
+        }
+      : {}),
     options,
     templateName: template.name,
     theme: fromLegacyStyle(template.style),
     typeName: legacyTypeLabel(template.documentType),
-    values: values ?? getSampleValues(template.documentType),
+    values: documentValues,
   });
 };
 
@@ -167,5 +182,54 @@ export const OnPhone: Story = {
 
 export const CvOnPhone: Story = {
   args: { resolved: resolved("minimalist-cv") },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** The document's logo, far right in the header, through the engine. */
+export const WithLogo: Story = {
+  args: {
+    resolved: resolved(
+      "classic-invoice",
+      { ...getSampleValues("invoice"), fromName: "Kestrel Studio" },
+      {},
+      logoFixtures.wide,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("img", { name: "Kestrel Studio logo" }),
+    ).toBeVisible();
+  },
+};
+
+export const WithLogoPrint: Story = {
+  args: {
+    resolved: resolved(
+      "modern-quotation",
+      undefined,
+      { layout: "print" },
+      logoFixtures.square,
+    ),
+  },
+};
+
+export const WithLogoOnPhone: Story = {
+  args: {
+    resolved: resolved("brutalist-invoice", undefined, {}, logoFixtures.wide),
+  },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+export const CvWithLogo: Story = {
+  args: {
+    resolved: resolved("minimalist-cv", undefined, {}, logoFixtures.wide),
+  },
+};
+
+/** On a phone the CV's logo gets its own row above the avatar and name. */
+export const CvWithLogoOnPhone: Story = {
+  args: {
+    resolved: resolved("classic-cv", undefined, {}, logoFixtures.tall),
+  },
   globals: { viewport: { value: "mobile1", isRotated: false } },
 };

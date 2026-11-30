@@ -188,6 +188,7 @@ export const SharedDocumentSheet = ({
             <DocumentPaper>
               <TemplateDocument
                 fieldSlots={fieldSlots}
+                logo={document.branding?.logo}
                 template={template}
                 values={values}
               />
@@ -241,6 +242,7 @@ export const SharedDocumentSheet = ({
                 <SignedSignature signature={signature} />
               ),
             }}
+            logo={document.branding?.logo}
             onClose={() => setIsExporting(false)}
             open={isExporting}
             template={template}

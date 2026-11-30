@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { DocumentLogo } from "@/components/commons/document-logo/document-logo";
 import type { ResolvedBlock, ResolvedDocument } from "@/lib/template-engine";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,30 @@ export const StandardFrame = ({
     slots,
   };
   const isCompact = resolved.options.density === "compact";
+  const isPrint = resolved.options.layout === "print";
+  const { logo } = resolved.header;
+  // Without a logo the header is exactly what it was before logos existed.
+  const logoElement = logo ? (
+    <DocumentLogo
+      alt={logo.alt}
+      density={resolved.options.density}
+      layout={resolved.options.layout}
+      logo={{ height: logo.height, url: logo.src, width: logo.width }}
+      variant="standard"
+    />
+  ) : null;
+
+  // The eyebrow and title, the same with or without a logo beside them.
+  const heading = (
+    <>
+      <p className={cn(classes.eyebrow, isCompact && "text-[11px]!")}>
+        {resolved.header.eyebrow}
+      </p>
+      <h2 className={cn(classes.title, isCompact && "text-xl!")}>
+        {resolved.header.title}
+      </h2>
+    </>
+  );
 
   const renderBlock = (block: ResolvedBlock) => {
     switch (block.kind) {
@@ -117,14 +142,24 @@ export const StandardFrame = ({
         className,
       )}
     >
-      <header className={cn(classes.header, isCompact && "px-5! py-4!")}>
-        <p className={cn(classes.eyebrow, isCompact && "text-[11px]!")}>
-          {resolved.header.eyebrow}
-        </p>
-        <h2 className={cn(classes.title, isCompact && "text-xl!")}>
-          {resolved.header.title}
-        </h2>
-      </header>
+      {logo ? (
+        <header
+          className={cn(
+            classes.header,
+            isCompact && "px-5! py-4!",
+            "flex items-center justify-between",
+            isPrint ? "gap-6" : isCompact ? "gap-4" : "gap-4 sm:gap-6",
+          )}
+        >
+          {logo.align === "start" ? logoElement : null}
+          <div className="min-w-0 flex-1">{heading}</div>
+          {logo.align === "end" ? logoElement : null}
+        </header>
+      ) : (
+        <header className={cn(classes.header, isCompact && "px-5! py-4!")}>
+          {heading}
+        </header>
+      )}
       <div className={cn(classes.body, isCompact && "p-5!")}>
         {resolved.body.map(renderBlock)}
       </div>

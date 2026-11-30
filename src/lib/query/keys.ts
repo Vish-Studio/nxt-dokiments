@@ -25,6 +25,11 @@ export const queryKeys = {
     all: () => ["saved-templates"] as const,
   },
 
+  branding: {
+    /** The signed-in user's logo settings. There is only ever one. */
+    all: () => ["branding"] as const,
+  },
+
   clients: {
     /** The signed-in user's client book. There is only ever one list — no filters. */
     all: () => ["clients"] as const,

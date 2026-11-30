@@ -19,6 +19,8 @@ import {
   type FirestoreFields,
 } from "@/lib/firebase/server-firestore";
 import {
+  brandingField,
+  parseDocumentBranding,
   parseTemplateSnapshot,
   toTemplateSnapshotValue,
 } from "@/lib/firebase/server-documents";
@@ -56,6 +58,7 @@ const toMillis = (value: Parameters<typeof readTimestamp>[0]) => {
  * preview never lags behind the document.
  */
 const toSnapshotFields = (shared: SharedDocument): FirestoreFields => ({
+  ...brandingField(shared.branding),
   name: toStringValue(shared.name),
   ownerEmail: toStringValue(shared.ownerEmail),
   ownerName: toStringValue(shared.ownerName),
@@ -73,8 +76,15 @@ const toSnapshotFields = (shared: SharedDocument): FirestoreFields => ({
   ),
 });
 
+const brandingOf = (document: FirestoreDocument) => {
+  const branding = parseDocumentBranding(document.fields?.branding);
+
+  return branding ? { branding } : {};
+};
+
 /** Deserialises a `sharedInvites/{tokenHash}` document. */
 export const readInvite = (document: FirestoreDocument): SharedInvite => ({
+  ...brandingOf(document),
   createdAt: toMillis(document.fields?.createdAt),
   email: readString(document.fields?.email) ?? "",
   expiresAt: toMillis(document.fields?.expiresAt),

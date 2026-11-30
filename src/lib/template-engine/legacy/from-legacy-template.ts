@@ -468,6 +468,7 @@ const standardLayout = (
     header: {
       eyebrow: name,
       id: "header",
+      logo: { align: "end" },
       titleFallback: name,
       ...(rawKeys.has("title") ? { titleField: "title" } : {}),
       type: "header",
@@ -543,6 +544,7 @@ const cvLayout = (): Layout => {
       id: "profile",
       jobTitleField: "jobTitle",
       jobTitlePlaceholder: "Job title",
+      logo: { align: "end" },
       nameField: "fullName",
       namePlaceholder: "Your full name",
       type: "profileHeader",

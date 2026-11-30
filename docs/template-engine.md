@@ -28,7 +28,8 @@ old template or snapshot
   line items are parsed, which CV lists are shown, fallbacks. It never
   computes totals; it shows stored values.
 - **The renderer only draws.** It holds no state or hooks, uses server-safe
-  icons, and so also renders as a server component.
+  icons, and so also renders as a server component. The one client piece
+  inside it is `DocumentLogo`, which owns the failed-to-load state of a logo.
 - **Old documents are never rewritten.** Their stored `templateSnapshot` is
   converted each time they are read (`fromTemplateSnapshot`).
 
@@ -67,9 +68,10 @@ the PDF footer.
 
 ## Parity
 
-`document-renderer.parity.test.ts` renders every catalog template (60) in 8
+`document-renderer.parity.test.ts` renders every catalog template (60) in 12
 variants (sample values, empty, editor preview, highlights, compact, print,
-a signing slot, structured line items and lists), plus old snapshots,
+a signing slot, structured line items and lists, and a logo: wide, tall,
+compact and print), plus old snapshots,
 through both the old `LegacyTemplateDocument` and the engine, with
 `renderToStaticMarkup`. The HTML must be identical after sorting the tokens
 inside each `class` attribute. A failure prints the first differing offset
@@ -77,6 +79,23 @@ with context on both sides.
 
 Copy class strings exactly, quirks included: `cn` (`src/lib/utils.ts`) only
 joins classes, so clashing classes stay side by side as they did before.
+
+## Logos
+
+A document's logo reaches the engine as `ResolveInput.logo` (`{ alt, height,
+src, width }`), with its alternative text already worked out by the app
+(`documentLogoAlt`), because the core never reads sender names. A header
+shows it only when all three hold: the input has a logo, the header block
+opts in with `logo: { align }`, and the theme's `brandable` includes
+`"logo"`. The resolved header then carries `logo` with its `align`; otherwise
+it has no `logo` key, so output without a logo is unchanged.
+
+- `HeaderBlock.logo.align` is `end` (far right) or `start`.
+- `ProfileHeaderBlock.logo.align` is `end` only: the CV logo sits at the far
+  right, beside the avatar placeholder, never in its place.
+- Converted headers (`fromLegacyTemplate`) opt in with `align: "end"`.
+
+How documents keep their logo, and how it is drawn, is in `docs/branding.md`.
 
 ## The flag
 

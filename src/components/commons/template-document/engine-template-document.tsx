@@ -1,4 +1,5 @@
 import { DocumentRenderer } from "@/components/commons/document-renderer/document-renderer";
+import { documentLogoAlt } from "@/lib/branding/document-logo-alt";
 import {
   resolve,
   type TemplateDefinition,
@@ -58,6 +59,7 @@ export const EngineTemplateDocument = ({
   fieldSlots,
   highlightedFields,
   layout,
+  logo,
   showPlaceholders,
   template,
   values = {},
@@ -65,6 +67,16 @@ export const EngineTemplateDocument = ({
   const { definition, theme } = convert(template);
   const resolved = resolve({
     definition,
+    ...(logo
+      ? {
+          logo: {
+            alt: documentLogoAlt(template.documentType, values),
+            height: logo.height,
+            src: logo.url,
+            width: logo.width,
+          },
+        }
+      : {}),
     options: {
       density,
       highlightedFields: highlightedFields ?? new Set(),

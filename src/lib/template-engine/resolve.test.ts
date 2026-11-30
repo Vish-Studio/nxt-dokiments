@@ -6,7 +6,7 @@ import { cvDefinition, invoiceDefinition } from "./testing/definitions";
 
 const base: Omit<ResolveInput, "definition" | "values"> = {
   templateName: "Standard Invoice",
-  theme: { base: "classic" },
+  theme: { base: "classic", brandable: ["accent", "logo"] },
   typeName: "Invoice",
 };
 
@@ -42,6 +42,67 @@ describe("resolve: header", () => {
       kind: "header",
       title: "Invoice",
     });
+  });
+});
+
+describe("resolve: logo", () => {
+  const logo = {
+    alt: "Acme Co. logo",
+    height: 120,
+    src: "/logos/owneruid/AbCdEfGhIjKlMnOpQrSt_-.png",
+    width: 320,
+  };
+  const withLogo = structuredClone(invoiceDefinition);
+  withLogo.layout.header.logo = { align: "end" };
+  const cvWithLogo = structuredClone(cvDefinition);
+  cvWithLogo.layout.header.logo = { align: "end" };
+  const header = (input: Partial<ResolveInput>) =>
+    resolve({
+      ...base,
+      definition: withLogo,
+      values: {},
+      ...input,
+    }).header;
+
+  it("adds the logo to a header that opts in, on a theme that shows logos", () => {
+    expect(header({ logo })).toMatchObject({
+      logo: { ...logo, align: "end" },
+    });
+    expect(
+      resolve({
+        ...base,
+        definition: cvWithLogo,
+        logo,
+        templateName: "Curriculum Vitae",
+        typeName: "CV",
+        values: {},
+      }).header,
+    ).toMatchObject({ kind: "profileHeader", logo: { align: "end" } });
+  });
+
+  it("leaves the logo out when the header, the theme or the document has none", () => {
+    expect(header({ definition: invoiceDefinition, logo })).not.toHaveProperty(
+      "logo",
+    );
+    expect(
+      header({ logo, theme: { base: "classic", brandable: ["accent"] } }),
+    ).not.toHaveProperty("logo");
+    expect(header({})).not.toHaveProperty("logo");
+  });
+
+  it("keeps the side the header asks for", () => {
+    const start = structuredClone(invoiceDefinition);
+    start.layout.header.logo = { align: "start" };
+
+    expect(header({ definition: start, logo })).toMatchObject({
+      logo: { align: "start" },
+    });
+  });
+
+  it("resolves a document without a logo exactly as before", () => {
+    expect(header({})).toEqual(
+      resolve({ ...base, definition: invoiceDefinition, values: {} }).header,
+    );
   });
 });
 
