@@ -113,6 +113,14 @@ Deploy the security rules once your Firestore project exists:
 firebase deploy --only firestore:rules
 ```
 
+Company logos also need Cloud Storage enabled on the project,
+`FIREBASE_STORAGE_BUCKET` set, and the Storage rules deployed (see
+[`docs/branding.md`](./docs/branding.md)):
+
+```bash
+firebase deploy --only storage
+```
+
 ### 3. Seed the template catalog
 
 The marketplace reads from Firestore, not from hardcoded data, so it needs
@@ -178,6 +186,7 @@ scripts/           # One-off scripts (e.g. seed-templates.ts)
 - [`docs/api-feedback.md`](./docs/api-feedback.md) — in-app feedback API
 - [`docs/seed-templates.md`](./docs/seed-templates.md) — seeding the template catalog
 - [`docs/template-engine.md`](./docs/template-engine.md) — the templating engine, renderer, parity test and JSON Schema
+- [`docs/branding.md`](./docs/branding.md) — company logos: storage, checks, routes and rules
 - [`docs/postman-collection.json`](./docs/postman-collection.json) — importable Postman collection for the API
 
 ## Testing

@@ -1,18 +1,19 @@
 # Local Firebase (emulators)
 
-Run Auth and Firestore on your machine instead of the cloud project. Nothing you
-do here touches real users or data, and your `firestore.rules` are enforced
-exactly as in the cloud.
+Run Auth, Firestore and Storage on your machine instead of the cloud project. Nothing you
+do here touches real users or data, and your `firestore.rules` and `storage.rules` are
+enforced exactly as in the cloud.
 
 ## How it works
 
 The app talks to Firebase only over REST, and the base URLs come from one
-module, `src/lib/firebase/endpoints.ts`. Two standard variables redirect them:
+module, `src/lib/firebase/endpoints.ts`. Three standard variables redirect them:
 
 | Variable | Redirects |
 | --- | --- |
 | `FIRESTORE_EMULATOR_HOST` | Firestore reads and writes |
 | `FIREBASE_AUTH_EMULATOR_HOST` | Sign in, sign up, account lookup, token refresh |
+| `FIREBASE_STORAGE_EMULATOR_HOST` | Logo uploads and reads (`docs/branding.md`). Logos need a real emulator sign-in: under `DEV_AUTH_BYPASS` uploads fail and `/logos` answers 404 |
 
 They are **ignored on Vercel Production** (`VERCEL_ENV=production`), so a stray
 value can never redirect a live deployment. The seed scripts share the same
@@ -27,7 +28,7 @@ needs it) and `firebase-tools`, which the script fetches with `npx`.
    ```bash
    npm run emulators
    ```
-   Auth is on `127.0.0.1:9099`, Firestore on `8080`, and the UI on
+   Auth is on `127.0.0.1:9099`, Firestore on `8080`, Storage on `9199`, and the UI on
    <http://127.0.0.1:4000>. Data is saved to `.emulator-data/` (git-ignored) when
    you stop them with Ctrl+C, and loaded again next time.
 2. Seed a superadmin and the template catalog (first run, or after wiping

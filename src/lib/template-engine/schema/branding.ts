@@ -5,10 +5,16 @@ export const BrandingLogoSchema = z.object({
   contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
   /** Pixels. */
   height: z.int().min(1).max(2_000),
-  /** Storage path, such as `branding/{uid}/{fileId}.png`. */
-  path: z.string().min(1).max(300),
-  /** Same-origin URL the renderer loads it from. */
-  url: z.string().min(1).max(300),
+  /** Storage path: `branding/{uid}/{22-character file ID}.{png|jpg|webp}`. */
+  path: z
+    .string()
+    .max(300)
+    .regex(/^branding\/[A-Za-z0-9]{1,128}\/[A-Za-z0-9_-]{22}\.(png|jpg|webp)$/),
+  /** Same-origin URL the renderer loads it from: `/logos/{uid}/{file}`, derived from `path`. */
+  url: z
+    .string()
+    .max(300)
+    .regex(/^\/logos\/[A-Za-z0-9]{1,128}\/[A-Za-z0-9_-]{22}\.(png|jpg|webp)$/),
   /** Pixels. */
   width: z.int().min(1).max(2_000),
 });
@@ -31,6 +37,33 @@ export const BrandingSnapshotSchema = z.object({
 
 /** A user's branding, stored at `users/{uid}/branding/profile`. */
 export const BrandingSchema = BrandingSnapshotSchema.extend({
+  /**
+   * Facts about the uploaded logo file, shown in Settings only. Kept off
+   * `BrandingLogo` on purpose: a document copies `logo`, and the original
+   * file name must never travel into documents or reach their recipients.
+   */
+  logoFile: z
+    .object({
+      /** The file name as uploaded, trimmed, at most 200 characters. */
+      name: z.string().min(1).max(200),
+      /** The file's size in bytes, at most 1,048,576. */
+      sizeBytes: z.int().min(1).max(1_048_576),
+      /** When it was uploaded, in epoch milliseconds. */
+      uploadedAt: z.int().min(0),
+    })
+    .optional(),
+  /**
+   * How many logos were uploaded in the current hour-long window, so the
+   * upload route can refuse a flood of uploads. Never shown to anyone.
+   */
+  uploads: z
+    .object({
+      /** Uploads since `windowStartedAt`. */
+      count: z.int().min(0),
+      /** When the current window began, in epoch milliseconds. */
+      windowStartedAt: z.int().min(0),
+    })
+    .optional(),
   /** Prefill defaults for the sender roles, ahead of the profile. */
   sender: z
     .object({

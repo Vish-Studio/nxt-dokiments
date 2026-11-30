@@ -28,6 +28,21 @@ service cloud.firestore {
       return signedIn() && currentUserRole() == 'superadmin';
     }
 
+    // A logo as stored on a branding record: the file's Storage path under its
+    // owner's folder, the same-origin URL derived from that path, an accepted
+    // image type and its size in pixels.
+    function validLogo(logo, ownerId) {
+      return logo is map
+        && logo.keys().hasOnly(['contentType', 'height', 'path', 'url', 'width'])
+        && logo.keys().hasAll(['contentType', 'height', 'path', 'url', 'width'])
+        && logo.contentType in ['image/jpeg', 'image/png', 'image/webp']
+        && logo.width is int && logo.width >= 1 && logo.width <= 2000
+        && logo.height is int && logo.height >= 1 && logo.height <= 2000
+        && logo.path is string
+        && logo.path.matches('^branding/' + ownerId + '/[A-Za-z0-9_-]{22}[.](png|jpg|webp)$')
+        && logo.url == '/logos/' + logo.path.split('/')[1] + '/' + logo.path.split('/')[2];
+    }
+
     // --- users/{uid} — profile document -----------------------------------------
 
     match /users/{uid} {
@@ -46,6 +61,40 @@ service cloud.firestore {
 
       // Only a superadmin may change a `role` (or anything else) on someone's profile.
       allow update: if isSuperadmin();
+
+      // --- users/{uid}/branding/profile — the logo new documents get -----------
+      //
+      // One record per account. Replacing or removing the logo rewrites it; the
+      // stored file is never touched, so documents that already show a logo keep
+      // it. There is no delete: removing the logo clears its fields instead.
+
+      match /branding/{recordId} {
+        allow read: if isOwner(uid) && recordId == 'profile';
+        allow create, update: if isOwner(uid)
+          && recordId == 'profile'
+          && request.resource.data.keys().hasOnly(['logo', 'logoFile', 'updatedAt', 'uploads'])
+          && request.resource.data.updatedAt is timestamp
+          && (!('logo' in request.resource.data) || validLogo(request.resource.data.logo, uid))
+          && (!('logoFile' in request.resource.data) || (
+            request.resource.data.logoFile is map
+            && request.resource.data.logoFile.keys().hasOnly(['name', 'sizeBytes', 'uploadedAt'])
+            && request.resource.data.logoFile.name is string
+            && request.resource.data.logoFile.name.size() >= 1
+            && request.resource.data.logoFile.name.size() <= 200
+            && request.resource.data.logoFile.sizeBytes is int
+            && request.resource.data.logoFile.sizeBytes >= 1
+            && request.resource.data.logoFile.sizeBytes <= 1048576
+            && request.resource.data.logoFile.uploadedAt is timestamp
+          ))
+          // The upload count the route uses to limit uploads per hour.
+          && (!('uploads' in request.resource.data) || (
+            request.resource.data.uploads is map
+            && request.resource.data.uploads.keys().hasOnly(['count', 'windowStartedAt'])
+            && request.resource.data.uploads.count is int
+            && request.resource.data.uploads.count >= 0
+            && request.resource.data.uploads.windowStartedAt is timestamp
+          ));
+      }
 
       // --- users/{uid}/savedTemplates/{templateId} — personal template library ---
       //

@@ -10,6 +10,8 @@ export type FirebaseEndpoints = {
   firestore: string;
   /** Identity Toolkit (sign in, sign up, account lookup) base, ending in `/v1`. */
   identity: string;
+  /** Cloud Storage for Firebase base, ending in `/v0` (logo files). */
+  storage: string;
   /** Secure Token Service (token refresh) base, ending in `/v1`. */
   token: string;
   /** `true` when at least one of the services points at an emulator. */
@@ -20,6 +22,7 @@ const CLOUD: FirebaseEndpoints = {
   emulating: false,
   firestore: "https://firestore.googleapis.com/v1",
   identity: "https://identitytoolkit.googleapis.com/v1",
+  storage: "https://firebasestorage.googleapis.com/v0",
   token: "https://securetoken.googleapis.com/v1",
 };
 
@@ -40,6 +43,7 @@ const normalizeHost = (value: string | undefined): string | undefined => {
  * - `FIREBASE_AUTH_EMULATOR_HOST` redirects sign in, sign up and token refresh.
  *   The Auth emulator serves each Google API under its original hostname as the
  *   first path segment, hence the `identitytoolkit.googleapis.com/` infix.
+ * - `FIREBASE_STORAGE_EMULATOR_HOST` redirects logo uploads and reads.
  *
  * These are the variable names the Firebase tooling itself uses, so
  * `firebase emulators:exec` sets them with no extra wiring. Each service is
@@ -63,8 +67,9 @@ export const resolveFirebaseEndpoints = (
 
   const firestoreHost = normalizeHost(env.FIRESTORE_EMULATOR_HOST);
   const authHost = normalizeHost(env.FIREBASE_AUTH_EMULATOR_HOST);
+  const storageHost = normalizeHost(env.FIREBASE_STORAGE_EMULATOR_HOST);
 
-  if (!firestoreHost && !authHost) return CLOUD;
+  if (!firestoreHost && !authHost && !storageHost) return CLOUD;
 
   return {
     emulating: true,
@@ -72,6 +77,7 @@ export const resolveFirebaseEndpoints = (
     identity: authHost
       ? `http://${authHost}/identitytoolkit.googleapis.com/v1`
       : CLOUD.identity,
+    storage: storageHost ? `http://${storageHost}/v0` : CLOUD.storage,
     token: authHost
       ? `http://${authHost}/securetoken.googleapis.com/v1`
       : CLOUD.token,
