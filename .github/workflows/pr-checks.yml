@@ -1,11 +1,10 @@
 name: PR Checks
 
+# Every pull request, whatever its base, so a stacked PR (one based on
+# another feature branch) is checked before review, not only once it is
+# retargeted to dev. Retargeting does not start a run by itself.
 on:
   pull_request:
-    branches:
-      - dev
-      - staging
-      - prod
 
 concurrency:
   group: pr-checks-${{ github.ref }}
