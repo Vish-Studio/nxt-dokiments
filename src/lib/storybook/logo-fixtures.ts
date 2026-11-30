@@ -1,4 +1,4 @@
-import type { DocumentLogoSource } from "@/types/branding";
+import type { AccountBranding, DocumentLogoSource } from "@/types/branding";
 
 /**
  * Logos for stories, as inline PNGs so no story needs the network or a
@@ -33,3 +33,22 @@ export const brokenLogo: DocumentLogoSource = {
   url: "/logos/missinguid/AbCdEfGhIjKlMnOpQrSt_-.png",
   width: 770,
 };
+
+/** An account's branding with one of the {@link logoFixtures}, as `GET /api/branding` returns it. */
+export const brandingFixture = (
+  kind: keyof typeof logoFixtures = "wide",
+): AccountBranding => ({
+  logo: {
+    contentType: "image/png",
+    height: logoFixtures[kind].height,
+    path: "branding/owneruid/AbCdEfGhIjKlMnOpQrSt_-.png",
+    url: logoFixtures[kind].url,
+    width: logoFixtures[kind].width,
+  },
+  logoFile: {
+    name: `kestrel-studio-${kind}.png`,
+    sizeBytes: 20_480,
+    uploadedAt: new Date(2026, 10, 29, 12).getTime(),
+  },
+  updatedAt: new Date(2026, 10, 29, 12).getTime(),
+});

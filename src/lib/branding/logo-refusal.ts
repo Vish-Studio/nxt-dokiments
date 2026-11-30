@@ -1,4 +1,5 @@
-import type { LogoRefusal } from "./logo-file";
+import type { LogoCardAlert } from "./logo-card-state";
+import type { LogoRefusal, OtherFileLabel } from "./logo-file";
 
 /**
  * What to tell the user about a refused logo: a bold first sentence saying
@@ -67,4 +68,121 @@ export const logoRefusalCopy = (refusal: LogoRefusal): LogoRefusalCopy =>
 export const logoUploadFailedCopy: LogoRefusalCopy = {
   detail: "Check your connection and try again. Nothing was changed.",
   title: "Your logo couldn't be uploaded.",
+};
+
+/** The words for an upload refused because the account uploaded too many logos this hour. */
+export const logoRateLimitedCopy: LogoRefusalCopy = {
+  detail: "Try again later. Nothing was changed.",
+  title: "You've changed your logo many times in the last hour.",
+};
+
+/** The words for logo settings that couldn't be loaded. */
+export const logoLoadFailedCopy: LogoRefusalCopy = {
+  detail: "Check your connection and try again.",
+  title: "Your logo couldn't be loaded.",
+};
+
+/** The words for a remove that failed; the logo is still in place. */
+export const logoRemoveFailedCopy: LogoRefusalCopy = {
+  detail: "Check your connection and try again. It is still on new documents.",
+  title: "Your logo couldn't be removed.",
+};
+
+const otherFileLabels = new Set<OtherFileLabel>([
+  "AVIF",
+  "BMP",
+  "GIF",
+  "HEIC",
+  "PDF",
+  "SVG",
+  "TIFF",
+]);
+
+const refusalReasons = new Set<LogoRefusal["reason"]>([
+  "svg",
+  "tooLarge",
+  "tooManyPixels",
+  "type",
+  "unreadable",
+]);
+
+/**
+ * Reads the refusal the upload route sends with a `413`, `415` or `422`
+ * (`{ error, refusal }`). Anything unexpected reads as `unreadable`, so the
+ * card always has words for it and never shows server text.
+ *
+ * @example
+ * parseLogoRefusal({ refusal: { reason: "svg" } }); // { reason: "svg" }
+ */
+export const parseLogoRefusal = (body: unknown): LogoRefusal => {
+  const refusal = (body as { refusal?: Record<string, unknown> } | null)
+    ?.refusal;
+  const reason = refusal?.reason as LogoRefusal["reason"] | undefined;
+
+  if (!refusal || !reason || !refusalReasons.has(reason)) {
+    return { reason: "unreadable" };
+  }
+  if (reason === "tooLarge") {
+    return typeof refusal.size === "number"
+      ? { reason, size: refusal.size }
+      : { reason: "unreadable" };
+  }
+  if (reason === "tooManyPixels") {
+    return typeof refusal.width === "number" &&
+      typeof refusal.height === "number"
+      ? { height: refusal.height, reason, width: refusal.width }
+      : { reason: "unreadable" };
+  }
+  if (reason === "type") {
+    // Only a label this app knows is shown; anything else reads as "this type".
+    return otherFileLabels.has(refusal.label as OtherFileLabel)
+      ? { label: refusal.label as OtherFileLabel, reason }
+      : { reason };
+  }
+
+  return { reason };
+};
+
+/**
+ * The words for any alert the Logo card shows.
+ *
+ * @example
+ * logoAlertCopy({ kind: "uploadFailed" }).title; // "Your logo couldn't be uploaded."
+ */
+export const logoAlertCopy = (alert: LogoCardAlert): LogoRefusalCopy => {
+  switch (alert.kind) {
+    case "loadFailed":
+      return logoLoadFailedCopy;
+    case "rateLimited":
+      return logoRateLimitedCopy;
+    case "refusal":
+      return logoRefusalCopy(alert.refusal);
+    case "removeFailed":
+      return logoRemoveFailedCopy;
+    case "uploadFailed":
+      return logoUploadFailedCopy;
+  }
+};
+
+/**
+ * The alert for a failed logo upload response, so the hook holds no mapping
+ * logic of its own.
+ *
+ * - `413`, `415`, `422`: the server's refusal (see {@link parseLogoRefusal}).
+ * - `429`: too many uploads this hour.
+ * - Any other non-2xx: the upload failed.
+ *
+ * @returns The alert, or `null` for a successful (2xx) response.
+ */
+export const logoUploadAlert = (
+  status: number,
+  body: unknown,
+): LogoCardAlert | null => {
+  if (status >= 200 && status < 300) return null;
+  if (status === 413 || status === 415 || status === 422) {
+    return { kind: "refusal", refusal: parseLogoRefusal(body) };
+  }
+  if (status === 429) return { kind: "rateLimited" };
+
+  return { kind: "uploadFailed" };
 };
