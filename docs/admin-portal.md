@@ -29,7 +29,7 @@ components.
 ## Shell
 
 `AppShell` takes `area="admin"`: the sidebar shows `adminNavigationSections`
-(Overview; People; Content; Engagement; Platform) with **Open app** at the foot,
+(Overview; People: Users, Plans, Invoices, Documents, Sharing; Content: Templates, Marketplace banner; Engagement; Platform) with **Open app** at the foot,
 and the customer banners (promo, launch, verify email, onboarding) are left out.
 Each admin page keeps the banner tone of the app area it looks after
 (`pageThemes` in `app-shell.tsx`). Sharing's row and pages disappear when
@@ -42,13 +42,15 @@ document sharing is switched off.
 | `/admin` Overview | Accounts, plans, feedback, sign-ups: real. Document mix and admin actions: sample | `/api/admin/users`, `/api/admin/feedback` |
 | `/admin/users`, `/admin/users/[uid]` | Real | `/api/admin/users`, `/api/admin/users/{uid}` |
 | `/admin/plans` | Counts and features real; change history sample | users + `getPlanFeatures` |
+| `/admin/invoices`, `/admin/invoices/[id]` | Real: subscribers, this month's status, runs, sending, every invoice (see Invoices) | `/api/admin/users`, `/api/admin/invoices`, `/api/admin/invoices/history` |
 | `/admin/templates` | Real (what customers see) | `/api/templates` |
 | `/admin/marketplace-banner`, `/admin/marketplace-banner/[id]` | Sample, editable in-session (see below) | `marketplace-banner/dummy-data.ts`, `admin-banner-store` |
 | `/admin/documents` | Sample | `documents/dummy-data.ts` |
-| `/admin/sharing`, `/admin/sharing/[id]` | Sample | `sharing/dummy-data.ts` |
-| `/admin/feedback` | Real; reply opens the admin's email app | `/api/admin/feedback` |
+| `/admin/sharing` | Sample totals only (see Privacy) | `sharing/dummy-data.ts` |
+| `/admin/sharing/[id]` | Sample support lookup: status only, after a recorded reason | `sharing/dummy-data.ts`, `admin-share-lookup-store` |
+| `/admin/feedback` | Real: totals, type tabs, search and sort over a `DashboardList`; the message opens beside the list (a `SidePanel` on phones), with Reply by email and Open account | `/api/admin/feedback` |
 | `/admin/newsletter` | Real, with CSV export | `/api/admin/newsletter` |
-| `/admin/promotions` | Campaigns real (`promo-codes.ts`); usage sample | `promotions/dummy-data.ts` |
+| `/admin/promotions`, `/admin/promotions/[id]` | Campaigns start from the real registry (`promo-codes.ts`), editable in-session; usage sample | `promotions/dummy-data.ts`, `admin-promotions-store` |
 | `/admin/notifications` | Push flag real; devices and sends sample | `notifications/dummy-data.ts` |
 | `/admin/system` | Real: flags, config checks (presence only), version, administrators | `/api/admin/system` |
 | `/admin/audit` | Sample | `audit/dummy-data.ts` |
@@ -80,6 +82,170 @@ optional Show from / Until dates into draft, scheduled, live or ended. Both
 pages share `useAdminBannerStore`, which starts from the sample slides and lasts
 for the browser session.
 
+## Invoices
+
+Invoice runs bill monthly subscribers: accounts on Silver ($12) or Gold ($29),
+priced by `monthlyPlanPrices` in `src/lib/admin/invoices/subscriber-invoice.ts`.
+There is no billing-interval field yet, so every paid account counts as monthly.
+
+There is no payment system either. A superadmin invoices subscribers every
+month, checks each payment by hand, marks the invoice paid in the portal, and
+changes the plan by hand on the account.
+
+**Pages.** `/admin/invoices` shows, top to bottom:
+- Stat tiles: subscribers, billed each month, next send, awaiting payment
+  (total of unpaid invoices; a count when an older one has no stored amount).
+- **Subscribers in {month}** (`AdminSubscriberBillingList`): every Silver and
+  Gold account with plan, price and this month's invoice status from
+  `subscriberMonthStatus` (`src/lib/admin/invoices/subscriber-billing.ts`):
+  *Paid*, *Unpaid* (sent, awaiting payment), *Scheduled* (a run sends it later this month), *To send* (its day
+  has come; the next daily send or Send now emails it), *Sending*, *Failed*,
+  *Undeliverable*, or *Not invoiced* (no published run covers the plan, or this
+  month's run went out before the account joined). A row opens the account.
+- **Invoice runs**, each opening the editor.
+- **All invoices** (`AdminInvoiceHistoryList`): every invoice ever sent,
+  newest first, with number, run, subscriber, period, amount, plan and
+  payment, from `GET /api/admin/invoices/history`. A sent invoice is *Unpaid*
+  with **Mark paid**, or *Paid* with the date, the reference and **Undo**;
+  others show their send status.
+
+**Marking paid.** **Mark paid** opens `AdminInvoicePaymentDialog`, which asks
+for an optional payment reference (up to 200 characters) and confirms. It calls
+`PUT /api/admin/invoices/{id}/sends/{issueDay}_{uid}/payment` with
+`{ paid: true, note }` (or `{ paid: false }` for **Undo**), which
+`setInvoicePayment` stores as `paidAt`, `paidBy` (the caller) and
+`paymentNote` on the send record. Only `sent` invoices can be marked (409
+otherwise). The rules allow a superadmin to change those three fields, and
+nothing else, on a `sent` record, with `paidBy` set to themself; Undo deletes
+them. Marking paid does not change the plan: do that on the account.
+
+The account page (`/admin/users/[uid]`) has a **Billing** card
+(`AdminUserBillingCard`: plan, price, this month's status, last invoice, and
+how many invoices await payment with their total) and the account's own
+**Invoices** list (`/api/admin/invoices/history?uid=`), with the same Mark paid
+action.
+
+`/admin/invoices/[id]` (`new` for a blank draft)
+is the editor (`AdminInvoiceRunEditor` loads, `AdminInvoiceRunForm` edits):
+
+1. **Who**: run name, and all monthly subscribers, Silver only or Gold only.
+2. **When**: every month on a day (1 to 28), once on a date, or send now.
+3. **Invoice**: the design (any marketplace invoice template), number prefix,
+   due period, then the app's own `TemplateForm`, so a superadmin fills the
+   invoice exactly like a user fills a document. Fields that differ per
+   subscriber (`perSubscriberKeys`: recipient, number, dates, subtotal, total)
+   show as `AdminLockedField`. Line items added here go under each
+   subscriber's plan line.
+
+The preview is the real `TemplateDocument` filled by `subscriberInvoiceValues`:
+the run's values, the recipient through the editor's `clientPrefillValues`
+(via `accountAsClient`), number `PREFIX-YYYYMM-XXXXXXXX`, and totals recomputed.
+
+**Storage.** `invoiceRuns/{runId}` (superadmin read, create, update; never
+delete) and `invoiceRuns/{runId}/sends/{issueDay}_{uid}`, one record per
+invoice emailed. Each record stores the invoice's number, `plan` and `amount`
+(total as emailed) when it is claimed; the rules keep those three fixed after.
+Records from before `plan` and `amount` existed show "—". The history route
+lists every run's `sends` in parallel: fine at today's size, a paged query past
+a few thousand records. Saving (`POST`/`PUT /api/admin/invoices[/id]`) never writes
+the send history (`lastIssueDay`, `lastSentAt`, `sentCount`), so an edit cannot
+make a month send twice. Rules tests: `tests/firestore-rules/invoices.rules.test.ts`.
+
+**Sending.** `sendInvoiceRun` (`src/lib/invoices/send-invoice-run.ts`) emails
+each subscriber `InvoiceEmail` (the invoice in the body; the PDF export only
+runs in the browser) through `sendEmail`. It never bills anyone twice:
+- **Claims.** `claimInvoiceSend` creates `sends/{issueDay}_{uid}` as `pending`
+  before the email (only one caller can create it). A `pending` record is never
+  resent: while fresh it belongs to the send in progress, and after 15 minutes
+  it counts as *needs review* (the email may have gone). A `failed` record is
+  retaken only through an `updateTime` precondition, up to 3 attempts, then it
+  needs review too. `blocked` and invalid addresses are settled `undeliverable`
+  and never retried. Settling a record another send already settled is ignored.
+- **Idempotency key.** Hashed from run, day and account, so even a retry of
+  the same email within Resend's 24 hours delivers once.
+- **Numbers.** `PREFIX-YYYYMM-XXXXXXXX`, the reference hashed from run and
+  account: stable across retries and renames, different between runs. A
+  retried claim reuses the number stored on its record.
+- **Days.** `dueIssueDay` compares months for monthly runs, so moving the day
+  of the month after a send cannot bill that month again; `PUT` refuses a
+  change of schedule kind once a run has sent. `lastIssueDay` only moves on
+  when nothing is left to retry.
+- **Time.** Each call stops between emails after 240 s (routes allow 300 s);
+  what is left goes out on the next call. Emails are 550 ms apart.
+  `sentCount` grows with an atomic increment.
+- Outside Production the email allow-list still applies (those addresses come
+  back `undeliverable`).
+
+- **Send now**: `POST /api/admin/invoices/{id}/send`, as the signed-in
+  superadmin, for a published send-now run not yet sent.
+- **Scheduled**: Vercel Cron calls `GET /api/cron/invoices` daily at 06:00 UTC
+  (`vercel.json`) with `CRON_SECRET`. It signs in as the billing account
+  (`BILLING_ACCOUNT_EMAIL`/`PASSWORD`, a superadmin, the same trust model as
+  `scripts/seed-templates.ts`) and sends every run `dueIssueDay` says is owed,
+  catching up a missed day.
+
+**To switch it on:** deploy the rules (`firebase deploy --only
+firestore:rules`), create the billing account, give it `role: "superadmin"`,
+and set `CRON_SECRET`, `BILLING_ACCOUNT_EMAIL` and `BILLING_ACCOUNT_PASSWORD`
+in Vercel Production. Fill the real company details in a run's From section.
+
+Not yet: changing a plan from the account page, an audit-log entry for Mark
+paid (the record keeps who and when), filters on the invoice list, PDF
+attachments, an audit-log entry per send, and a per-account billing interval. Invoicing our own customers is processing as the controller
+for the subscription contract (DPA 2017 s.28(1)(b)(i)).
+
+## Promotions
+
+`/admin/promotions` lists every campaign with its status (Draft, Scheduled,
+Live, Ended, from `getScheduleStatus` in `src/lib/admin/schedule.ts`, shared
+with the Marketplace banner), a **New campaign** button and **Edit** on each
+card. `/admin/promotions/[id]` (`new` for a blank draft) is the editor: Name,
+Code and the line under it; Offer and a redemption limit; optional Starts and
+Ends days; beside a preview of the real `PromoCodeCallout`. Publishing runs
+`validatePromoCampaign` (a code, once normalised the way sign-up compares it,
+may belong to one campaign only) and confirms. A live campaign offers Stop
+campaign and Save changes. The ID is made once from the first name
+(`makeCampaignId`) and never changes, because redemptions are stored under it.
+
+Edits live in `useAdminPromotionsStore` for the browser session: sign-up still
+matches codes against `src/lib/promo/promo-codes.ts`. To make it real, see
+`promotions/dummy-data.ts` (a `promoCampaigns` collection read by the redeem
+route, written by superadmins, with every write in the audit log).
+
+## Privacy (Data Protection Act 2017)
+
+The portal is designed to the Mauritius Data Protection Act 2017. The full
+review, with every page, is the "Privacy review" board on the design canvas.
+
+- **Two kinds of data.** Accounts (name, email, plan, sign-ins) are ours:
+  Dokiments is the controller and admins may use them to run the service,
+  within the s.21 principles. Documents, and the clients a user shares them
+  with, are the user's: Dokiments holds them as a processor (s.2) and may act
+  only on the user's instructions (s.31(4)). Using them otherwise makes us the
+  controller for that use (s.31(5)), and disclosing them without lawful excuse
+  is an offence (s.42).
+- **Sharing is totals only.** `/admin/sharing` never lists a document, owner
+  or recipient. Counts from 1 to 4 print "Fewer than 5"
+  (`formatReportedCount`, `src/lib/admin/sharing/share-privacy.ts`). There is
+  no export.
+- **One share only on request.** `/admin/sharing/[id]` shows a share's status,
+  dates and invite delivery after the admin records the support request it
+  answers (`AdminShareLookupForm`, `useAdminShareLookupStore`), even when
+  opened by URL. Recipients are numbered, and the title, contents, field values
+  and signatures are never shown. It is read-only.
+- **User detail** shows no document titles: documents are private to the
+  account.
+- `AdminPrivacyNotice` (teal) says on the page what is deliberately left out.
+
+Still to do before go-live (from the review): a real audit log that also
+records views, lookups and exports (s.22, s.33); exports limited to the needed
+columns, with a reason; Notifications and Promotions as totals, with per-person
+detail only on the user page; unsubscribed newsletter contacts reduced to a
+hashed suppression entry (s.27, s.40); retention periods for feedback and
+expired links; a named data protection officer (s.22(2)(e)); a breach plan
+(72 hours to the Commissioner, s.25); and briefing every superadmin (s.31(6)).
+This is a design review, not legal advice.
+
 ## Moving a sample area to Firestore
 
 Each `src/lib/admin/<area>/dummy-data.ts` exposes one getter and says, in its
@@ -91,19 +257,20 @@ add a hook to `use-admin.ts`, swap the view's getter for the hook inside
 `sampleDataAreas`.
 
 - **Audit log**: `auditLog/{id}`, append-only, written by every admin write route. Add it before any admin write (plan change, suspend).
+- **Promotions**: `promoCampaigns/{id}` (read by the redeem route, write superadmin); `findPromoCode` checks it, with the registry as fallback, plus dates, state and cap.
 - **Marketplace banner**: `siteContent/marketplaceBanner` (read signed in, write superadmin); `MarketplacePromoBanner` reads the live slides with today's code slides as fallback.
-- **Sharing**: a superadmin read on `sharedDocuments` exposes signatures and values; needs a security review first.
+- **Sharing**: never open `sharedDocuments` to superadmins. Write the totals into a server-side aggregate (`stats/sharing`) and add `/api/admin/sharing/{id}` that returns `ShareLookup` fields only, refuses a lookup without a reason, and writes it to the audit log.
 - **Documents, promo usage, push stats**: counters or aggregates written server-side; never open per-user collections or push endpoints to admins.
 
 ## Not in v1
 
-No plan changes, suspensions or deletions (nothing records admin actions yet),
+No plan changes, suspensions or deletions (nothing records admin actions yet; banner and promotion edits stay in the browser session for the same reason),
 no feedback statuses (the collection is append-only), no feature-flag toggles
 (they are build-time environment variables), and no paging on the users list
 (it reads the whole collection, like the other list helpers).
 
 ## Deploying
 
-The newsletter read rule is new: run `npm run test:rules`, then
+The newsletter read rule and the `invoiceRuns` rules are new: run `npm run test:rules`, then
 `firebase deploy --only firestore:rules`. Until then the Newsletter page shows
 its error state.

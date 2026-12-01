@@ -55,7 +55,9 @@ export const AdminColumnChart = ({
               aria-hidden
               className={cn(
                 "block w-full min-h-0.5 rounded-t-[4px]",
-                highlightLast && index === items.length - 1 ? "bg-nox-noir" : "bg-play-purple",
+                highlightLast && index === items.length - 1
+                  ? "bg-nox-noir"
+                  : "bg-play-purple",
               )}
               style={{ height: `${(item.value / max) * 100}%` }}
             />
@@ -68,7 +70,7 @@ export const AdminColumnChart = ({
       >
         {items.map((item, index) => (
           <span
-            className="min-w-0 flex-1 truncate text-center"
+            className="min-w-0 flex-1 whitespace-nowrap text-center"
             key={`${item.label}-axis-${index}`}
           >
             {index % labelEvery === 0 ? item.label : ""}

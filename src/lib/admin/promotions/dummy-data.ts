@@ -1,4 +1,58 @@
+import type { PromoCampaign } from "@/lib/admin/promotions/promo-campaign";
 import { daysAgo } from "@/lib/admin/sample-data";
+import { promoCodes } from "@/lib/promo/promo-codes";
+
+/**
+ * Starting campaigns for the Promotions admin: every campaign in the real
+ * registry (`promo-codes.ts`, published with no dates), plus a scheduled
+ * campaign and a draft, as data.
+ *
+ * Sign-up does not read this yet. To make it real, store campaigns in
+ * `promoCampaigns/{id}` (read: the redeem route; write: superadmins), have
+ * `findPromoCode` look there with the registry as fallback and check the
+ * dates, state and cap, then replace `listSampleCampaigns` with that read and
+ * the store's actions with writes to `/api/admin/promotions`.
+ */
+const extraCampaigns: PromoCampaign[] = [
+  {
+    code: "YEAREND26",
+    description: "Invoice templates free until the new year.",
+    endsOn: "2099-12-31",
+    id: "year-end-2026",
+    label: "Year-end invoicing",
+    maxRedemptions: 500,
+    offer: "Silver free for 1 month",
+    startsOn: "2099-12-15",
+    state: "published",
+    updatedAt: daysAgo(1),
+  },
+  {
+    code: "COWORK",
+    description: "For members of our co-working partners.",
+    endsOn: "",
+    id: "partner-cowork",
+    label: "Partner: co-working",
+    maxRedemptions: null,
+    offer: "Gold 30% off for 6 months",
+    startsOn: "",
+    state: "draft",
+    updatedAt: daysAgo(0, 3),
+  },
+];
+
+/** Sample campaigns, registry first. Swap for a Firestore read when campaigns are stored. */
+export const listSampleCampaigns = (): PromoCampaign[] => [
+  ...promoCodes.map((promo) => ({
+    ...promo,
+    endsOn: "",
+    maxRedemptions: null,
+    offer: "Every template free during launch",
+    startsOn: "",
+    state: "published" as const,
+    updatedAt: daysAgo(30),
+  })),
+  ...extraCampaigns.map((campaign) => ({ ...campaign })),
+];
 
 /**
  * Sample usage for the promo codes in `src/lib/promo/promo-codes.ts`.

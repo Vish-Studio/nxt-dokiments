@@ -7,7 +7,8 @@ import type { AdminStatusTone } from "@/lib/admin/status-tone";
  * - `received`: a view link that has been delivered.
  * - `signed`: every signer has signed.
  */
-export type ShareActivityStatus = "awaiting" | "expired" | "received" | "signed";
+export type ShareActivityStatus =
+  "awaiting" | "expired" | "received" | "signed";
 
 /** Words for each status, in the app's existing wording ("Awaiting signature"). */
 export const shareStatusLabels: Record<ShareActivityStatus, string> = {
@@ -24,22 +25,3 @@ export const shareStatusTones: Record<ShareActivityStatus, AdminStatusTone> = {
   received: "info",
   signed: "success",
 };
-
-/**
- * Sharing tabs.
- * - `all`: every share.
- * - `awaiting`, `signed`: one status each.
- * - `expired`: links that ran out.
- */
-export type ShareTab = "all" | "awaiting" | "expired" | "signed";
-
-/**
- * The shares a Sharing tab shows.
- *
- * @param shares - Shares to filter. Not mutated.
- * @param tab - The selected tab.
- */
-export const filterSharesByTab = <T extends { status: ShareActivityStatus }>(
-  shares: readonly T[],
-  tab: ShareTab,
-): T[] => (tab === "all" ? [...shares] : shares.filter((share) => share.status === tab));

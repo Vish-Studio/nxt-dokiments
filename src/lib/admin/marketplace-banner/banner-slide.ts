@@ -1,3 +1,5 @@
+import { getScheduleStatus, type PublishState, type ScheduleStatus } from "@/lib/admin/schedule";
+
 /**
  * Marketplace banner slides as data, so an administrator can edit them.
  *
@@ -81,7 +83,7 @@ export const bannerDestinations = [
  * - `draft`: kept out of the banner.
  * - `published`: in the banner, within its dates (see {@link getSlideStatus}).
  */
-export type BannerSlideState = "draft" | "published";
+export type BannerSlideState = PublishState;
 
 /** One editable Marketplace banner slide. */
 export type BannerSlide = {
@@ -117,7 +119,7 @@ export type BannerSlide = {
  * Derived rather than stored, so a scheduled slide goes live on its day without
  * anyone flipping a flag.
  */
-export type BannerSlideStatus = "draft" | "ended" | "live" | "scheduled";
+export type BannerSlideStatus = ScheduleStatus;
 
 /** The slide shows three points on one line; a fourth would wrap under the action. */
 export const MAX_BANNER_POINTS = 3;
@@ -136,17 +138,8 @@ export type BannerSlideErrors = Partial<
   Record<"actionHref" | "actionLabel" | "detail" | "eyebrow" | "points" | "showUntil" | "title", string>
 >;
 
-/**
- * Today as `YYYY-MM-DD` in the viewer's time zone, for comparing with slide dates.
- *
- * @param now - Epoch milliseconds; defaults to the current time.
- */
-export const toDayKey = (now: number = Date.now()): string => {
-  const date = new Date(now);
-  const pad = (value: number) => String(value).padStart(2, "0");
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-};
+/** Re-exported so banner code keeps one import; the helper is shared with Promotions. */
+export { toDayKey } from "@/lib/admin/schedule";
 
 /**
  * Where a slide stands on a given day.
@@ -160,13 +153,8 @@ export const toDayKey = (now: number = Date.now()): string => {
 export const getSlideStatus = (
   slide: Pick<BannerSlide, "showFrom" | "showUntil" | "state">,
   today: string,
-): BannerSlideStatus => {
-  if (slide.state === "draft") return "draft";
-  if (slide.showUntil && slide.showUntil < today) return "ended";
-  if (slide.showFrom && slide.showFrom > today) return "scheduled";
-
-  return "live";
-};
+): BannerSlideStatus =>
+  getScheduleStatus({ from: slide.showFrom, state: slide.state, until: slide.showUntil }, today);
 
 /**
  * The points the slide will actually show: trimmed, without blanks or repeats,

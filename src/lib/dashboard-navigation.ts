@@ -11,6 +11,7 @@ import {
   HouseIcon,
   ImageIcon,
   LayoutIcon,
+  ReceiptIcon,
   ShareNetworkIcon,
   ShieldCheckIcon,
   SlidersHorizontalIcon,
@@ -82,6 +83,12 @@ export const adminNavigationSections: AdminNavigationSection[] = [
     items: [
       { label: "Users", href: "/admin/users", icon: UsersIcon },
       { label: "Plans", href: "/admin/plans", icon: CreditCardIcon },
+      { label: "Invoices", href: "/admin/invoices", icon: ReceiptIcon },
+      { label: "Documents", href: "/admin/documents", icon: FileTextIcon },
+      // The Sharing pages 404 when sharing is off, so the row goes with them.
+      ...(documentSharingEnabled
+        ? [{ label: "Sharing", href: "/admin/sharing", icon: ShareNetworkIcon }]
+        : []),
     ],
   },
   {
@@ -93,11 +100,6 @@ export const adminNavigationSections: AdminNavigationSection[] = [
         href: "/admin/marketplace-banner",
         icon: ImageIcon,
       },
-      { label: "Documents", href: "/admin/documents", icon: FileTextIcon },
-      // The Sharing pages 404 when sharing is off, so the row goes with them.
-      ...(documentSharingEnabled
-        ? [{ label: "Sharing", href: "/admin/sharing", icon: ShareNetworkIcon }]
-        : []),
     ],
   },
   {

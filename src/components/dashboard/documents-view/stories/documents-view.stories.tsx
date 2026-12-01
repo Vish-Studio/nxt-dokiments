@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { expect, userEvent, within } from "storybook/test";
 
+import { ContentContainer } from "@/components/dashboard/content-container/content-container";
 import { getTemplateById } from "@/lib/market-place";
 import { makeStoryQueryClient } from "@/lib/query/story-query-client";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
@@ -939,6 +940,63 @@ export const CvsTab: Story = {
       await canvas.findByText("June retainer invoice"),
     ).toBeVisible();
     await expect(canvas.queryByText("Product designer CV")).toBeNull();
+  },
+};
+
+/** Enough documents to overflow one screen of rows. */
+const manyDocumentsFixture: UserDocument[] = Array.from(
+  { length: 18 },
+  (_, index) =>
+    companyDocument(
+      `many-${index}`,
+      index % 2 ? "classic-quotation" : "classic-invoice",
+      `2026-06-${String(28 - index).padStart(2, "0")}T09:00:00`,
+      {
+        title: `Retainer document ${index + 1}`,
+        toName: index % 3 ? "Northline Studio" : "Lumina Events",
+        total: String(1000 + index * 50),
+      },
+    ),
+);
+
+/**
+ * From `sm`, the "My documents" table ends at the bottom of the screen and
+ * only its rows scroll: the page (the shell's `ContentContainer`, here at a
+ * fixed screen height) never scrolls. Phones keep scrolling the whole page.
+ */
+export const MyDocumentsScrollsInside: Story = {
+  decorators: [
+    (Story) => {
+      seedUser();
+      mockDocumentsApi(manyDocumentsFixture);
+      return (
+        <div className="-m-6 flex h-[640px] flex-col overflow-hidden">
+          <ContentContainer>
+            <Story />
+          </ContentContainer>
+        </div>
+      );
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    await showAllDocuments(canvasElement);
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText("Retainer document 18"),
+    ).toBeInTheDocument();
+
+    const page = canvas.getByTestId("content-surface");
+    const list = canvasElement.querySelector<HTMLElement>(".dashboard-list");
+    const rows = list?.querySelector<HTMLElement>("ol");
+    if (!list || !rows) throw new Error("Document table not rendered");
+
+    // The rows overflow and scroll inside the table…
+    await expect(rows.scrollHeight).toBeGreaterThan(rows.clientHeight);
+    // …while the page itself has nothing to scroll.
+    await expect(page.scrollHeight).toBeLessThanOrEqual(page.clientHeight + 1);
+    await expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      page.getBoundingClientRect().bottom,
+    );
   },
 };
 

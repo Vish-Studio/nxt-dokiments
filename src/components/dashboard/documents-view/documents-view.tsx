@@ -89,6 +89,7 @@ import {
   useSharedDocumentsQuery,
 } from "@/hooks/queries/use-shared-documents";
 import { useToastStore } from "@/stores/toast-store";
+import { cn } from "@/lib/utils";
 import {
   SharedDocumentList,
   sharedDocumentListColumns,
@@ -1229,10 +1230,18 @@ export const DocumentsView = () => {
 
   // --- Document list --------------------------------------------------------
 
-  // Grows with its content (no `min-h-0`): the pinned tabs can only stick
-  // while their parent is still on screen, so it must span every card.
+  // Phones: grows with its content (no `min-h-0`), because the pinned tabs can
+  // only stick while their parent is still on screen, so it must span every
+  // card. From `sm`, the table tabs stop at the bottom of the screen instead
+  // (`sm:min-h-0`) and only `DashboardList`'s rows scroll. Companies keeps
+  // growing, since its stack of cards scrolls the whole page.
   return (
-    <div className="flex w-full flex-1 flex-col gap-2 pt-6">
+    <div
+      className={cn(
+        "flex w-full flex-1 flex-col gap-2 pt-6",
+        !isCompaniesTab && "sm:min-h-0",
+      )}
+    >
       <Suspense fallback={null}>
         <ListTabLink onOpen={openListTab} />
       </Suspense>

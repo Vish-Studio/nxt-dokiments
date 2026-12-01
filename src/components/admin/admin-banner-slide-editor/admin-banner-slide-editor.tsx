@@ -3,13 +3,14 @@
 import { ImageIcon, PaperPlaneTiltIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 import {
   AdminBannerSlidePreview,
   bannerIcons,
 } from "@/components/admin/admin-banner-slide-preview/admin-banner-slide-preview";
 import { AdminChoiceGroup } from "@/components/admin/admin-choice-group/admin-choice-group";
+import { AdminFormSection } from "@/components/admin/admin-form-section/admin-form-section";
 import { AdminStatusPill } from "@/components/admin/admin-status-pill/admin-status-pill";
 import { Button } from "@/components/commons/button/button";
 import { ButtonIcon } from "@/components/commons/button-icon/button-icon";
@@ -41,6 +42,7 @@ import {
   validateBannerSlide,
 } from "@/lib/admin/marketplace-banner/banner-slide";
 import { bannerStatusLabels, bannerStatusTones } from "@/lib/admin/marketplace-banner/banner-status";
+import { formatDayKey } from "@/lib/admin/schedule";
 import { iconSize } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { useAdminBannerStore } from "@/stores/admin-banner-store";
@@ -55,23 +57,6 @@ const LIST_HREF = "/admin/marketplace-banner";
 
 const textareaClassName =
   "textarea min-h-20 w-full border border-steel-mist bg-base-200 text-base text-nox-noir transition-colors placeholder:text-nox-noir/40 focus:border-nox-noir focus:bg-base-100 focus:outline-none focus:ring-2 focus:ring-nox-noir/15";
-
-/** `2026-12-15` → dd/mm/yy, read as a local date so the day never shifts. */
-const formatDayKey = (day: string) => {
-  const [year, month, date] = day.split("-").map(Number);
-  return formatDate(new Date(year, month - 1, date).getTime());
-};
-
-/** One numbered part of the form ("1 Words"). */
-const FormSection = ({ children, number, title }: { children: ReactNode; number: number; title: string }) => (
-  <fieldset className="grid gap-4">
-    <legend className="mb-4 flex items-center gap-2.5 font-title text-lg font-bold text-nox-noir">
-      <span className="grid size-7 place-items-center rounded-full bg-nox-noir text-sm text-white">{number}</span>
-      {title}
-    </legend>
-    {children}
-  </fieldset>
-);
 
 /** A field's label with its character count on the right. */
 const CountedLabel = ({ count, label, limit }: { count: number; label: string; limit: number }) => (
@@ -194,7 +179,7 @@ export const AdminBannerSlideEditor = ({ slideId }: AdminBannerSlideEditorProps)
           }}
         >
           <div className="grid gap-8 p-5 sm:p-6">
-            <FormSection
+            <AdminFormSection
               number={1}
               title="Words"
             >
@@ -294,9 +279,9 @@ export const AdminBannerSlideEditor = ({ slideId }: AdminBannerSlideEditorProps)
                   </Button>
                 ) : null}
               </div>
-            </FormSection>
+            </AdminFormSection>
 
-            <FormSection
+            <AdminFormSection
               number={2}
               title="Look"
             >
@@ -326,9 +311,9 @@ export const AdminBannerSlideEditor = ({ slideId }: AdminBannerSlideEditorProps)
                 value={draft.imageSrc}
                 variant="tile"
               />
-            </FormSection>
+            </AdminFormSection>
 
-            <FormSection
+            <AdminFormSection
               number={3}
               title="Button and timing"
             >
@@ -370,7 +355,7 @@ export const AdminBannerSlideEditor = ({ slideId }: AdminBannerSlideEditorProps)
               <p className="text-xs text-nox-noir/60">
                 Leave the dates empty to show it as soon as it&apos;s published, until you hide it.
               </p>
-            </FormSection>
+            </AdminFormSection>
           </div>
 
           <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-steel-mist/70 bg-base-100 px-5 py-4 sm:px-6">

@@ -42,6 +42,12 @@ export type FirestoreDocument = {
   fields?: FirestoreFields;
   /** Full resource path (e.g. `projects/{id}/databases/(default)/documents/users/{uid}`), not a display name. */
   name?: string;
+  /**
+   * RFC 3339 time of the document's last write, as Firestore returns it. Pass
+   * it back to {@link patchFirestoreDocumentIfUnchanged} to write only if
+   * nobody wrote in between.
+   */
+  updateTime?: string;
 };
 
 /** Shape of a Firestore REST error response body. */
@@ -316,6 +322,46 @@ export const patchFirestoreDocument = async (
  * this code should depend on — the meaningful signal is that the write was
  * refused for the reason we requested, not which of the two names it was given.
  */
+/**
+ * Patches a document only if it has not been written since `updateTime` (the
+ * value read with it): Firestore's optimistic lock. Use it to take a record
+ * over safely when two callers might try at once.
+ *
+ * @returns The written document, or `null` when someone else wrote first (or
+ *   the document is gone), so the caller backs off.
+ * @throws Like {@link patchFirestoreDocument} for any other failure.
+ */
+export const patchFirestoreDocumentIfUnchanged = async (
+  path: string,
+  fields: FirestoreFields,
+  idToken: string,
+  fieldMask: string[],
+  updateTime: string,
+): Promise<FirestoreDocument | null> => {
+  const query = [
+    ...fieldMask.map((field) => `updateMask.fieldPaths=${field}`),
+    `currentDocument.updateTime=${encodeURIComponent(updateTime)}`,
+  ].join("&");
+
+  const { body, response } = await writeDocument(
+    `${documentUrl(path)}?${query}`,
+    fields,
+    idToken,
+  );
+
+  if (response.ok) return body as FirestoreDocument;
+
+  const status = body?.error?.status;
+  if (status === "FAILED_PRECONDITION" || status === "NOT_FOUND") return null;
+
+  throw toFirestoreError(
+    response,
+    body?.error?.message,
+    "Unable to write the requested document.",
+    idToken,
+  );
+};
+
 const DOCUMENT_EXISTS_STATUSES = new Set([
   "ALREADY_EXISTS",
   "FAILED_PRECONDITION",
@@ -686,3 +732,60 @@ export const readArray = (
 /** Reads a `mapValue` field's nested fields, or `{}` if absent. */
 export const readMap = (value: FirestoreValue | undefined): FirestoreFields =>
   value && "mapValue" in value ? (value.mapValue.fields ?? {}) : {};
+
+/**
+ * Adds `by` to an integer field atomically (Firestore's `increment`
+ * transform), and writes `fields` in the same commit. Concurrent callers each
+ * add their own amount instead of overwriting one another's total.
+ *
+ * @param fields - Other fields to set at the same time; only these are touched.
+ * @throws Like {@link commitFirestoreWrites} when the write is refused.
+ */
+export const incrementFirestoreField = async (
+  path: string,
+  field: string,
+  by: number,
+  fields: FirestoreFields,
+  idToken: string,
+): Promise<void> => {
+  const databasePath = `projects/${serverFirebaseConfig.projectId}/databases/(default)/documents`;
+
+  const response = await fetchUpstream(
+    `${firestoreBaseUrl()}/${databasePath}:commit`,
+    {
+      body: JSON.stringify({
+        writes: [
+          {
+            currentDocument: { exists: true },
+            update: { fields, name: `${databasePath}/${path}` },
+            updateMask: { fieldPaths: Object.keys(fields) },
+            updateTransforms: [
+              { fieldPath: field, increment: { integerValue: String(by) } },
+            ],
+          },
+        ],
+      }),
+      headers: {
+        "Content-Type": "application/json",
+        ...(serverFirebaseConfig.apiKey
+          ? { "X-Goog-Api-Key": serverFirebaseConfig.apiKey }
+          : {}),
+        Authorization: `Bearer ${idToken}`,
+      },
+      method: "POST",
+    },
+  );
+
+  if (response.ok) return;
+
+  const body = (await response
+    .json()
+    .catch(() => null)) as FirestoreErrorBody | null;
+
+  throw toFirestoreError(
+    response,
+    body?.error?.message,
+    "Unable to write the requested document.",
+    idToken,
+  );
+};

@@ -1,18 +1,10 @@
-import type { BannerSlideStatus } from "@/lib/admin/marketplace-banner/banner-slide";
-import type { AdminStatusTone } from "@/lib/admin/status-tone";
+import {
+  scheduleStatusLabels,
+  scheduleStatusTones,
+} from "@/lib/admin/schedule";
 
-/** Words for each slide status. */
-export const bannerStatusLabels: Record<BannerSlideStatus, string> = {
-  draft: "Draft",
-  ended: "Ended",
-  live: "Live",
-  scheduled: "Scheduled",
-};
+/** Words for each slide status (shared with every scheduled admin item). */
+export const bannerStatusLabels = scheduleStatusLabels;
 
 /** Pill colour for each slide status: live is green, waiting golden, the rest grey. */
-export const bannerStatusTones: Record<BannerSlideStatus, AdminStatusTone> = {
-  draft: "neutral",
-  ended: "neutral",
-  live: "success",
-  scheduled: "warning",
-};
+export const bannerStatusTones = scheduleStatusTones;

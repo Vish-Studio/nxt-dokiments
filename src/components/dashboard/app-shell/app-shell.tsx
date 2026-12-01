@@ -67,6 +67,7 @@ const pageThemes: Record<string, PageTheme> = {
   Overview: { tone: "noir" },
   Users: { tone: "blue" },
   Plans: { tone: "purple" },
+  Invoices: { tone: "purple" },
   Templates: { tone: "pink" },
   "Marketplace banner": { tone: "teal" },
   Documents: { tone: "purple" },

@@ -33,3 +33,13 @@ export const Default: Story = {
     await expect(canvas.getByText(activePromoCode.code)).toBeVisible();
   },
 };
+
+/** A draft campaign, as the admin campaign editor previews it. */
+export const DraftCampaign: Story = {
+  args: { promo: { code: "YEAREND26", label: "Year-end invoicing" } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Year-end invoicing")).toBeVisible();
+    await expect(canvas.getByText("YEAREND26")).toBeVisible();
+  },
+};
