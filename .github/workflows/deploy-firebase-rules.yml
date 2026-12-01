@@ -22,6 +22,8 @@ on:
       - .github/workflows/deploy-firebase-rules.yml
   workflow_dispatch:
 
+# Pushes only deploy from `staging` and `prod`. A manual run from any other
+# branch deploys to `nonprod`; only the `prod` branch can reach production.
 # Rules are a single global document per project, so deploys must not overlap.
 concurrency:
   group: firebase-rules-${{ github.ref_name }}
@@ -33,7 +35,6 @@ permissions:
 jobs:
   deploy:
     name: Deploy rules (${{ github.ref_name }})
-    if: github.ref_name == 'staging' || github.ref_name == 'prod'
     runs-on: ubuntu-latest
     environment: ${{ github.ref_name == 'prod' && 'Production' || 'Preview' }}
     env:
