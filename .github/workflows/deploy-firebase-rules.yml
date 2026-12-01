@@ -1,4 +1,4 @@
-# Deploys Firestore and Storage rules whenever they change on a promotion branch.
+# Deploys Firestore rules whenever they change on a promotion branch.
 #
 #   staging -> Firebase project `nonprod` (shared with local dev)
 #   prod    -> Firebase project `prod`
@@ -16,7 +16,6 @@ on:
       - prod
     paths:
       - firestore.rules
-      - storage.rules
       - firebase.json
       - .firebaserc
       - .github/workflows/deploy-firebase-rules.yml
@@ -59,8 +58,8 @@ jobs:
           chmod 600 "$key"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$key" >> "$GITHUB_ENV"
 
-      - name: Deploy Firestore and Storage rules
-        run: npx --yes firebase-tools@15 deploy --only firestore:rules,storage --project "$FIREBASE_PROJECT" --non-interactive
+      - name: Deploy Firestore rules
+        run: npx --yes firebase-tools@15 deploy --only firestore:rules --project "$FIREBASE_PROJECT" --non-interactive
 
       - name: Remove service account key
         if: always()
