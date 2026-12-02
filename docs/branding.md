@@ -56,7 +56,7 @@ anything personal, but a photo taken on a phone can include its location.
 | Method | Path | Behaviour |
 | --- | --- | --- |
 | `GET` | `/api/branding` | The signed-in user's branding (`{ branding }`). `404` while the flag is off |
-| `PUT` | `/api/branding/logo` | `multipart/form-data` with one `file`. Checks it, stores it under a new random name, then records it. `200 { branding }`; refusals answer `{ error, refusal }` with the statuses above; `400` without a file; `403` when the Storage rules refuse it; `429` after 20 uploads in the hour; `503` without a Storage bucket |
+| `PUT` | `/api/branding/logo` | `multipart/form-data` with one `file`. Checks it, stores it under a new random name, then records it. `200 { branding }`; refusals answer `{ error, refusal }` with the statuses above; `400` without a file; `429` after 20 uploads in the hour; `503` without a blob store for the environment |
 | `DELETE` | `/api/branding/logo` | Clears the logo; idempotent; never deletes a file. `200 { branding }` |
 | `GET` | `/logos/{uid}/{fileId}.{ext}` | Serves a stored logo (see below) |
 
@@ -86,10 +86,9 @@ same-origin images, all show them.
 
 ## Rules
 
-- Logo files no longer use Cloud Storage, so `storage.rules` is not part of
-  logos any more. The upload route enforces what the rules did: the owner's
-  own folder (from the session), at most 1 MB, an accepted type read from the
-  bytes, a new random name each time, and no overwrite.
+- Logo files are not covered by any security rules. The upload route enforces
+  the owner's own folder (from the session), at most 1 MB, an accepted type
+  read from the bytes, a new random name each time, and no overwrite.
 - `firestore.rules`: `users/{uid}/branding/profile` is the owner's only, with
   only `logo`, `logoFile`, `uploads` and `updatedAt`; `validLogo` checks the
   logo points into the owner's own blob folder and that its URL matches its
