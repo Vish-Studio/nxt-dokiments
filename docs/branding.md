@@ -9,17 +9,17 @@ and draw them. It is behind `NEXT_PUBLIC_BRANDING_ENABLED` (off unless exactly
 
 | Where | What |
 | --- | --- |
-| Cloud Storage `branding/{uid}/{fileId}.{ext}` | The logo file. `fileId` is 16 random bytes in base64url (22 characters); `ext` is `png`, `jpg` or `webp`, taken from the file's own bytes |
+| Vercel Blob (private) `branding/{uid}/{fileId}.{ext}` | The logo file, kept by `src/lib/blob/server-blob.ts`. `fileId` is 16 random bytes in base64url (22 characters); `ext` is `png`, `jpg` or `webp`, taken from the file's own bytes |
 | Firestore `users/{uid}/branding/profile` | The account's branding record: `logo` (the logo new documents get), `logoFile` (file name, size and upload date, shown in Settings only), `uploads` (the upload count for the current hour) and `updatedAt` |
 
 `logo` has the shape of `BrandingLogo` in `src/lib/template-engine/schema/branding.ts`:
-`contentType`, `width` and `height` in pixels, the Storage `path`, and the
+`contentType`, `width` and `height` in pixels, the blob `path`, and the
 same-origin `url`. The `url` is always derived from the path
 (`logoUrlFor` in `src/lib/branding/logo-paths.ts`); it is stored because the
 published schema has it, and the rules check the two agree.
 
-**Files never change.** Every upload is a new object; the Storage rules refuse
-overwriting or deleting one. Replacing a logo records the new file, and
+**Files never change.** Every upload is a new object; the store never overwrites
+an existing path, and the app never deletes one. Replacing a logo records the new file, and
 removing it clears `logo` from the record; neither touches an existing file,
 so a document that shows a logo can never lose it. Every replace therefore
 leaves the old file behind, and files that no document or record uses any
@@ -27,8 +27,8 @@ more are never cleaned up: knowing a file is unused would mean reading every
 document. An account may upload **20 logos an hour** (the route answers `429`
 after that), which keeps that growth bounded.
 
-**1 MB means 1,048,576 bytes** everywhere: the checker, the upload route, the
-Storage rules and the messages users see.
+**1 MB means 1,048,576 bytes** everywhere: the checker, the upload route and the
+messages users see.
 
 ## Checking a file
 
@@ -56,7 +56,7 @@ anything personal, but a photo taken on a phone can include its location.
 | Method | Path | Behaviour |
 | --- | --- | --- |
 | `GET` | `/api/branding` | The signed-in user's branding (`{ branding }`). `404` while the flag is off |
-| `PUT` | `/api/branding/logo` | `multipart/form-data` with one `file`. Checks it, stores it under a new random name, then records it. `200 { branding }`; refusals answer `{ error, refusal }` with the statuses above; `400` without a file; `403` when the Storage rules refuse it; `429` after 20 uploads in the hour; `503` without a Storage bucket |
+| `PUT` | `/api/branding/logo` | `multipart/form-data` with one `file`. Checks it, stores it under a new random name, then records it. `200 { branding }`; refusals answer `{ error, refusal }` with the statuses above; `400` without a file; `429` after 20 uploads in the hour; `503` without a blob store for the environment |
 | `DELETE` | `/api/branding/logo` | Clears the logo; idempotent; never deletes a file. `200 { branding }` |
 | `GET` | `/logos/{uid}/{fileId}.{ext}` | Serves a stored logo (see below) |
 
@@ -79,25 +79,23 @@ same-origin images, all show them.
   working whichever backend serves `/api`. The proxy (`src/proxy.ts`) skips
   `/logos` too.
 - **Cached for a year** (`immutable`), because files never change. The type
-  comes from the extension, never from Storage, with `nosniff` and a
+  comes from the extension, never from the store, with `nosniff` and a
   `default-src 'none'` content security policy.
-- A malformed path is `404` without asking Storage; a missing file is `404`;
-  Storage being unreachable is `503`.
+- A malformed path is `404` without asking the store; a missing file is `404`;
+  the store being unreachable is `503`.
 
 ## Rules
 
-- `storage.rules`: anyone may read a logo by its exact path; nobody may list a
-  folder; only the owner may create a file in their own folder, at most 1 MB,
-  with a 22-character ID and an accepted type that matches the extension; no
-  update or delete. `resource == null` on create is what refuses overwriting.
+- Logo files are not covered by any security rules. The upload route enforces
+  the owner's own folder (from the session), at most 1 MB, an accepted type
+  read from the bytes, a new random name each time, and no overwrite.
 - `firestore.rules`: `users/{uid}/branding/profile` is the owner's only, with
   only `logo`, `logoFile`, `uploads` and `updatedAt`; `validLogo` checks the
-  logo points into the owner's own Storage folder and that its URL matches its
+  logo points into the owner's own blob folder and that its URL matches its
   path. There is no delete.
 - `firestore.rules`, documents: see [Logos on documents](#logos-on-documents).
 
-Tests: `tests/storage-rules/branding.rules.test.ts`,
-`tests/firestore-rules/branding.rules.test.ts` and
+Tests: `tests/firestore-rules/branding.rules.test.ts` and
 `tests/firestore-rules/documents.rules.test.ts`, plus the logo cases in the
 sharing and invite rules tests, run by `npm run test:rules`.
 
@@ -216,22 +214,27 @@ holds one card, `LogoCard` (`src/components/dashboard/logo-card/`), driven by
 
 ## Taking a logo down
 
-The rules let nobody delete a logo file, and `/logos` responses are cached
-for a year. To remove one (for example an abusive image), delete the object
-in the Firebase console (Storage, `branding/{uid}/`), clear the account's
+The app never deletes a logo file, and `/logos` responses are cached
+for a year. To remove one (for example an abusive image), delete the blob
+in the Vercel dashboard (Storage, the environment's store, `branding/{uid}/`), clear the account's
 `users/{uid}/branding/profile` record if it still points at it, then purge
 Vercel's cache for that `/logos/...` URL. Documents that showed it will render
 without a logo.
 
 ## Configuration and deploying
 
-- `FIREBASE_STORAGE_BUCKET` (server only), for example
-  `my-project.firebasestorage.app`. Unset, uploads answer `503` and documents
-  render without logos. Cloud Storage has to be enabled on the Firebase
-  project first; check in the console which plan that needs.
+- Two private Vercel Blob stores, connected to the project with different
+  variable names so each environment reads only its own (server only):
+  `BLOB_READ_WRITE_TOKEN` for Production and
+  `STAGING_BLOB_READ_WRITE_TOKEN` for Preview. `resolveBlobBackend` in
+  `src/lib/blob/config.ts` picks one from `VERCEL_ENV`. A deployment missing
+  its token answers `503` on upload, and `/logos` answers `404`.
+- **Local development** needs no token: outside Vercel, files are written to
+  `.local-blobs/` (git-ignored), and the tokens are ignored there so local
+  uploads can never reach a real store. A production build outside Vercel
+  has no backend. Delete the folder to reset it.
 - `NEXT_PUBLIC_BRANDING_ENABLED`, see the top of this page.
-- Deploy the Storage rules with `firebase deploy --only storage`, as well as
-  the Firestore rules.
+- Deploy the Firestore rules.
 - **Deploy the Firestore rules before turning `NEXT_PUBLIC_BRANDING_ENABLED`
   on.** The earlier rules refuse a shared copy or invite that carries
   `branding`, so sharing a document with a logo would fail until they are

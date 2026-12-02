@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => {
   process.env.FIREBASE_API_KEY = "test-key";
   process.env.FIREBASE_PROJECT_ID = "test-project";
-  process.env.FIREBASE_STORAGE_BUCKET = "test-project.firebasestorage.app";
   process.env.SESSION_SECRET = "a-test-secret-that-is-at-least-32-characters";
 
   return { enabled: true };
@@ -16,7 +15,12 @@ vi.mock("@/lib/branding/feature-flag", () => ({
   },
 }));
 
-import { serverFirebaseConfig } from "@/lib/firebase/server-config";
+vi.mock("@/lib/blob/server-blob", () => ({
+  writeBlob: vi.fn(),
+}));
+
+import { writeBlob } from "@/lib/blob/server-blob";
+import { UpstreamUnavailableError } from "@/lib/http/fetch-upstream";
 import { sessionOptions } from "@/lib/session";
 
 import { DELETE, PUT } from "./route";
@@ -24,7 +28,7 @@ import { DELETE, PUT } from "./route";
 type Call = { body: unknown; headers: Headers; method: string; url: string };
 
 let calls: Call[];
-let storageStatus: number;
+const writeBlobMock = vi.mocked(writeBlob);
 let storedRecord: object | null;
 
 const png = (width: number, height: number, padding = 0) => {
@@ -65,9 +69,6 @@ const installFetch = () =>
         url,
       });
 
-      if (url.includes("firebasestorage")) {
-        return new Response("{}", { status: storageStatus });
-      }
       if ((init?.method ?? "GET") === "GET") {
         return storedRecord
           ? new Response(JSON.stringify(storedRecord), { status: 200 })
@@ -128,21 +129,19 @@ const form = (
   return data;
 };
 
-const storageCalls = () =>
-  calls.filter((call) => call.url.includes("firebasestorage"));
 const firestoreWrites = () => calls.filter((call) => call.method === "PATCH");
 
 beforeEach(() => {
   calls = [];
-  storageStatus = 200;
+  writeBlobMock.mockReset();
   storedRecord = null;
   mocks.enabled = true;
-  serverFirebaseConfig.storageBucket = "test-project.firebasestorage.app";
   installFetch();
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("PUT /api/branding/logo", () => {
@@ -156,11 +155,12 @@ describe("PUT /api/branding/logo", () => {
     );
   });
 
-  it("answers 503 when no Storage bucket is configured", async () => {
-    serverFirebaseConfig.storageBucket = "";
+  it("answers 503 when no blob store is configured for this deployment", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
 
     expect((await put(form(png(10, 10)))).status).toBe(503);
-    expect(storageCalls()).toHaveLength(0);
+    expect(writeBlobMock).not.toHaveBeenCalled();
   });
 
   it("answers 400 for a JSON body and for a form with no file", async () => {
@@ -208,7 +208,7 @@ describe("PUT /api/branding/logo", () => {
     };
 
     expect((await put(form(png(770, 300)))).status).toBe(429);
-    expect(storageCalls()).toHaveLength(0);
+    expect(writeBlobMock).not.toHaveBeenCalled();
     expect(firestoreWrites()).toHaveLength(0);
   });
 
@@ -252,7 +252,7 @@ describe("PUT /api/branding/logo", () => {
       (await put(form(new TextEncoder().encode("GIF89a...."), "logo.png")))
         .status,
     ).toBe(415);
-    expect(storageCalls()).toHaveLength(0);
+    expect(writeBlobMock).not.toHaveBeenCalled();
   });
 
   it("refuses a side over 2,000 px and a cut-off header with 422", async () => {
@@ -265,13 +265,13 @@ describe("PUT /api/branding/logo", () => {
 
     expect(response.status).toBe(200);
 
-    const [upload] = storageCalls();
-    const name = decodeURIComponent(
-      new URL(upload.url).searchParams.get("name") ?? "",
-    );
+    expect(writeBlobMock).toHaveBeenCalledTimes(1);
+
+    const [upload] = writeBlobMock.mock.calls[0];
+    const name = upload.path;
     expect(name).toMatch(/^branding\/owneruid\/[A-Za-z0-9_-]{22}\.png$/);
-    expect(upload.headers.get("content-type")).toBe("image/png");
-    expect(upload.headers.get("authorization")).toBe("Firebase h.e30.s");
+    expect(upload.contentType).toBe("image/png");
+    expect(upload.bytes).toEqual(png(770, 300));
 
     expect(firestoreWrites()).toHaveLength(1);
     const { branding } = await response.json();
@@ -289,9 +289,9 @@ describe("PUT /api/branding/logo", () => {
   });
 
   it("records nothing when the upload fails, so the previous logo stands", async () => {
-    storageStatus = 403;
+    writeBlobMock.mockRejectedValue(new UpstreamUnavailableError("down"));
 
-    expect((await put(form(png(770, 300)))).status).toBe(403);
+    expect((await put(form(png(770, 300)))).status).toBe(503);
     expect(firestoreWrites()).toHaveLength(0);
   });
 });
@@ -314,14 +314,14 @@ describe("DELETE /api/branding/logo", () => {
     expect((await del(false)).status).toBe(401);
   });
 
-  it("clears the logo through the mask and never touches Storage", async () => {
+  it("clears the logo through the mask and never touches the blob store", async () => {
     const response = await del();
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       branding: { updatedAt: expect.any(Number) },
     });
-    expect(storageCalls()).toHaveLength(0);
+    expect(writeBlobMock).not.toHaveBeenCalled();
 
     const [write] = firestoreWrites();
     expect(write.url).toContain("users/owneruid/branding/profile");

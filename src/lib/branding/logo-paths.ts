@@ -3,7 +3,7 @@ import type { LogoContentType } from "./logo-file";
 /**
  * Where logo files live and the URLs they are served from.
  *
- * A logo is stored once in Firebase Storage at `branding/{uid}/{fileId}.{ext}`
+ * A logo is stored once in the private blob store at `branding/{uid}/{fileId}.{ext}`
  * and never changed or deleted, and it is served from this site at
  * `/logos/{uid}/{fileId}.{ext}`. The file ID is 16 random bytes in base64url
  * (22 characters), so a logo can only be loaded by someone who has a document
@@ -32,7 +32,7 @@ const uidPattern = /^[A-Za-z0-9]{1,128}$/;
 const filePattern = /^([A-Za-z0-9_-]{22})\.(jpg|png|webp)$/;
 
 /**
- * The Storage path of a logo.
+ * The blob path of a logo.
  *
  * @example
  * logoObjectPath("u1", "AbCdEfGhIjKlMnOpQrStUv", "png"); // "branding/u1/AbCdEfGhIjKlMnOpQrStUv.png"
@@ -57,12 +57,12 @@ export const logoUrlFor = (path: string) =>
   `/logos/${path.slice("branding/".length)}`;
 
 /**
- * Checks the two route segments of a logo URL and returns the Storage path
+ * Checks the two route segments of a logo URL and returns the blob path
  * and type they point at.
  *
  * @returns `null` for anything that isn't exactly a logo path (wrong
  *   characters, a different extension, `..`), so a malformed request never
- *   reaches Storage.
+ *   reaches the store.
  */
 export const parseLogoAssetParams = ({
   file,

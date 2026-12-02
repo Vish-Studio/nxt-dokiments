@@ -59,13 +59,16 @@ See [`docs/`](./docs) for the full design writeups referenced below.
 | Framework | [Next.js](https://nextjs.org) 16 (App Router) on React 19 |
 | Styling | Tailwind CSS 4 + [daisyUI](https://daisyui.com) |
 | Auth / DB | Firebase Auth + Firestore, called server-side over REST (no Admin SDK, no client SDK) |
+| File storage | [Vercel Blob](https://vercel.com/docs/vercel-blob) (private, one store per environment) for company logos; `.local-blobs/` locally |
 | Sessions | `iron-session` (encrypted cookie) |
+| Email | [Resend](https://resend.com) with `@react-email` templates |
+| Push notifications | Web Push (`web-push`) |
 | Data fetching | TanStack Query |
 | State | Zustand |
 | Forms / validation | `react-hook-form` + `zod` |
 | PDF export | `jspdf`, `html-to-image` |
 | PWA | Serwist (`@serwist/turbopack`) |
-| Testing | Vitest (unit + browser, via Playwright), Storybook + `addon-vitest`, `addon-a11y` |
+| Testing | Vitest (unit + browser, via Playwright), Storybook 10 + `addon-vitest`, `addon-a11y`, Firestore rules tests (Firebase emulator) |
 | Lint / format | ESLint 9, Prettier |
 
 ## Getting started
@@ -113,13 +116,9 @@ Deploy the security rules once your Firestore project exists:
 firebase deploy --only firestore:rules
 ```
 
-Company logos also need Cloud Storage enabled on the project,
-`FIREBASE_STORAGE_BUCKET` set, and the Storage rules deployed (see
-[`docs/branding.md`](./docs/branding.md)):
-
-```bash
-firebase deploy --only storage
-```
+Company logos are stored in Vercel Blob, so each Vercel environment needs its
+store connected (see [`docs/branding.md`](./docs/branding.md)). Locally they go
+to `.local-blobs/`.
 
 ### 3. Seed the template catalog
 

@@ -30,6 +30,8 @@
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+# Local logo files when running outside Vercel (src/lib/blob)
+/.local-blobs/
 # Local Firebase emulator data (npm run emulators)
 .emulator-data/
 # Firebase CLI cache and emulator logs

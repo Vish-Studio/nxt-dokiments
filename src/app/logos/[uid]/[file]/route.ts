@@ -1,7 +1,7 @@
 import { handleApiError } from "@/lib/api/errors";
+import { hasBlobConfig } from "@/lib/blob/config";
+import { readBlob } from "@/lib/blob/server-blob";
 import { parseLogoAssetParams } from "@/lib/branding/logo-paths";
-import { hasServerStorageConfig } from "@/lib/firebase/server-config";
-import { readStorageObject } from "@/lib/firebase/server-storage";
 
 interface Context {
   params: Promise<{ file: string; uid: string }>;
@@ -24,21 +24,21 @@ const notFound = () => new Response("Not found.", { status: 404 });
  *
  * Stored logos never change, so they are cached for a year. The type comes
  * from the file name's extension (which the upload derived from the file's
- * own bytes), never from Storage, and the response may not be sniffed or run.
+ * own bytes), never from the store, and the response may not be sniffed or run.
  *
  * @returns The image with status `200`.
- * @returns Status `404` for a malformed path (checked before Storage is
- *   asked), a logo that doesn't exist, or when Storage isn't configured.
- * @returns `{ error: string }` with status `500` when Storage fails unexpectedly.
- * @returns `{ error: string }` with status `503` when Storage can't be reached.
+ * @returns Status `404` for a malformed path (checked before the store is
+ *   asked), a logo that doesn't exist, or when no blob store is configured.
+ * @returns `{ error: string }` with status `500` when the store fails unexpectedly.
+ * @returns `{ error: string }` with status `503` when the store can't be reached.
  */
 export const GET = async (_request: Request, { params }: Context) => {
   const asset = parseLogoAssetParams(await params);
 
-  if (!asset || !hasServerStorageConfig()) return notFound();
+  if (!asset || !hasBlobConfig()) return notFound();
 
   try {
-    const stored = await readStorageObject(asset.path);
+    const stored = await readBlob(asset.path);
 
     if (!stored) return notFound();
 

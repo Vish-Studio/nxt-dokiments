@@ -170,7 +170,7 @@ export const getBranding = async (
  *
  * Writes only the logo fields and the upload count, so any other branding a
  * later change adds is untouched. The stored file itself is never changed: an earlier logo stays
- * in Storage for the documents that already show it.
+ * in the blob store for the documents that already show it.
  *
  * @returns The branding as it now stands.
  * @throws When the Firestore request fails, including a rules refusal.
