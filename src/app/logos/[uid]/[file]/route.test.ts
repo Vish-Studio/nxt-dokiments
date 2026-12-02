@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => {
   process.env.FIREBASE_API_KEY = "test-key";
   process.env.FIREBASE_PROJECT_ID = "test-project";
-  process.env.FIREBASE_STORAGE_BUCKET = "test-project.firebasestorage.app";
 
   return { enabled: false };
 });
@@ -14,13 +13,18 @@ vi.mock("@/lib/branding/feature-flag", () => ({
   },
 }));
 
-import { serverFirebaseConfig } from "@/lib/firebase/server-config";
+vi.mock("@/lib/blob/server-blob", () => ({
+  readBlob: vi.fn(),
+}));
+
+import { readBlob } from "@/lib/blob/server-blob";
+import { UpstreamUnavailableError } from "@/lib/http/fetch-upstream";
 
 import { GET } from "./route";
 
 const FILE = "AbCdEfGhIjKlMnOpQrSt_-.png";
 const bytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47]);
-let storage: () => Promise<Response>;
+const readBlobMock = vi.mocked(readBlob);
 
 const get = (uid = "owner", file = FILE) =>
   GET(new Request(`http://localhost/logos/${uid}/${file}`), {
@@ -28,24 +32,22 @@ const get = (uid = "owner", file = FILE) =>
   });
 
 beforeEach(() => {
-  serverFirebaseConfig.storageBucket = "test-project.firebasestorage.app";
-  storage = async () =>
-    new Response(bytes, {
-      headers: { "Content-Type": "text/html" },
-      status: 200,
-    });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => storage()),
+  readBlobMock.mockReset();
+  readBlobMock.mockImplementation(
+    async () =>
+      new Response(bytes, {
+        headers: { "Content-Type": "text/html" },
+        status: 200,
+      }),
   );
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("GET /logos/:uid/:file", () => {
-  it("serves the file with its allow-listed type and a year-long cache, never Storage's type", async () => {
+  it("serves the file with its allow-listed type and a year-long cache, never the store's type", async () => {
     const response = await get();
 
     expect(response.status).toBe(200);
@@ -71,32 +73,27 @@ describe("GET /logos/:uid/:file", () => {
     ["a short file ID", "owner", "abc.png"],
     ["an SVG", "owner", FILE.replace(".png", ".svg")],
     ["a path climb", "owner", ".."],
-  ])("answers 404 for %s without asking Storage", async (_, uid, file) => {
+  ])("answers 404 for %s without asking the store", async (_, uid, file) => {
     expect((await get(uid, file)).status).toBe(404);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(readBlobMock).not.toHaveBeenCalled();
   });
 
-  it("answers 404 when Storage has no such logo or refuses it", async () => {
-    storage = async () => new Response(null, { status: 404 });
-    expect((await get()).status).toBe(404);
+  it("answers 404 when the store has no such logo", async () => {
+    readBlobMock.mockResolvedValue(null);
 
-    storage = async () => new Response(null, { status: 403 });
     expect((await get()).status).toBe(404);
   });
 
-  it("answers 404 when no Storage bucket is configured", async () => {
-    serverFirebaseConfig.storageBucket = "";
+  it("answers 404 when no blob store is configured for this deployment", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("STAGING_BLOB_READ_WRITE_TOKEN", "");
 
     expect((await get()).status).toBe(404);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(readBlobMock).not.toHaveBeenCalled();
   });
 
-  it("answers 503 when Storage can't be reached", async () => {
-    storage = async () => {
-      throw Object.assign(new TypeError("fetch failed"), {
-        cause: { code: "ECONNREFUSED" },
-      });
-    };
+  it("answers 503 when the store can't be reached", async () => {
+    readBlobMock.mockRejectedValue(new UpstreamUnavailableError("down"));
 
     expect((await get()).status).toBe(503);
   });

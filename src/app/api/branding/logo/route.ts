@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { ApiError } from "@/lib/api/errors";
 import { withSession } from "@/lib/api/with-session";
+import { writeBlob } from "@/lib/blob/server-blob";
 import {
   checkLogoFile,
   LOGO_MAX_BYTES,
@@ -24,7 +25,6 @@ import {
   nextUploadWindow,
   saveLogo,
 } from "@/lib/firebase/server-branding";
-import { uploadStorageObject } from "@/lib/firebase/server-storage";
 
 /**
  * Room for the multipart boundary and headers around the file, so a body is
@@ -54,7 +54,7 @@ const refuse = (refusal: LogoRefusal) =>
  * `multipart/form-data` with one `file` part. The file's real type and pixel
  * size are read from its bytes (the declared type and the file name are
  * ignored) with the same checks the browser runs, then it is stored under a
- * new random name in the user's Storage folder and recorded as the logo new
+ * new random name in the user's folder of the private blob store and recorded as the logo new
  * documents get. The previous logo's file is kept, because documents created
  * with it still show it.
  *
@@ -64,7 +64,7 @@ const refuse = (refusal: LogoRefusal) =>
  * is harmless. The file name is never logged.
  *
  * An account may upload 20 logos an hour. Files are never deleted (documents
- * may show them), so the limit is what stops a script filling Storage.
+ * may show them), so the limit is what stops a script filling the store.
  *
  * @returns `{ branding: AccountBranding }` with status `200`.
  * @returns `{ error: string }` with status `400` when the body isn't multipart or has no file.
@@ -73,10 +73,9 @@ const refuse = (refusal: LogoRefusal) =>
  * @returns `{ error, refusal }` with status `413` for a file over 1 MB.
  * @returns `{ error, refusal }` with status `415` for an SVG or another type that isn't PNG, JPEG or WebP.
  * @returns `{ error, refusal }` with status `422` for a side over 2,000 px or a file that isn't a readable image.
- * @returns `{ error: string }` with status `403` when the Storage rules refuse the upload.
  * @returns `{ error: string }` with status `429` after 20 uploads in the current hour.
- * @returns `{ error: string }` with status `500` when Storage or the record write fails unexpectedly.
- * @returns `{ error: string }` with status `503` when Storage isn't configured or can't be reached.
+ * @returns `{ error: string }` with status `500` when the store or the record write fails unexpectedly.
+ * @returns `{ error: string }` with status `503` when no blob store is configured or it can't be reached.
  */
 export const PUT = withSession(async (request, _context, session) => {
   assertBrandingEnabled();
@@ -128,7 +127,7 @@ export const PUT = withSession(async (request, _context, session) => {
   const name =
     (file instanceof File ? file.name : "").trim().slice(0, 200) || "logo";
 
-  await uploadStorageObject({ bytes, contentType, path }, session.idToken);
+  await writeBlob({ bytes, contentType, path });
 
   const branding = await saveLogo(session, {
     logo: { contentType, height, path, url: logoUrlFor(path), width },

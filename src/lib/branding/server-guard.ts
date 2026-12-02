@@ -2,7 +2,8 @@ import "server-only";
 
 import { ApiError } from "@/lib/api/errors";
 import { brandingEnabled } from "@/lib/branding/feature-flag";
-import { hasServerStorageConfig } from "@/lib/firebase/server-config";
+import { hasBlobConfig } from "@/lib/blob/config";
+import { hasServerFirebaseConfig } from "@/lib/firebase/server-config";
 
 /**
  * Call first in every logo API route. While the feature flag is off the
@@ -15,11 +16,13 @@ export const assertBrandingEnabled = (): void => {
 };
 
 /**
- * Call before anything touches Storage. Without a bucket configured, logo
- * uploads answer a clear `503` instead of an opaque provider error.
+ * Call before anything stores a logo. Without Firebase configured (the logo
+ * record is kept there) or a blob store for this environment (see
+ * `resolveBlobBackend`), logo uploads answer a clear `503` instead of an
+ * opaque provider error.
  */
 export const assertStorageConfigured = (): void => {
-  if (!hasServerStorageConfig()) {
+  if (!hasServerFirebaseConfig() || !hasBlobConfig()) {
     throw new ApiError(503, "Logo uploads aren't available right now.");
   }
 };
