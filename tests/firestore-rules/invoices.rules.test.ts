@@ -137,6 +137,7 @@ describe("invoice sends", () => {
     await env.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), failed), {
         issueDay: "2026-12-01",
+        invoiceNumber: "DOK-202612-RETRY001",
         status: "failed",
         uid: "retry",
       });
@@ -147,6 +148,7 @@ describe("invoice sends", () => {
     await env.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), other), {
         issueDay: "2026-12-01",
+        invoiceNumber: "DOK-202612-MOVED001",
         status: "failed",
         uid: "moved",
       });
