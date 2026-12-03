@@ -25,6 +25,7 @@ Top-level, because two parties read the same record. The owner's original in
 |---|---|---|
 | `ownerId`, `ownerName`, `ownerEmail` | string | Immutable `ownerId`. |
 | `name`, `templateId`, `values`, `templateSnapshot?` | | Copied from the source document. |
+| `branding?` | map | `{ logo }`, the source document's frozen logo. Set on create and never changed: the rules refuse an owner write that changes or drops it, and recipients can't touch it. Absent when the source has no logo. See `docs/branding.md`. |
 | `sourceDocumentId` | string | The document the share was made from. |
 | `recipients` | array of map | `{ email, invitedAt, status, revokedAt?, signedAt?, uid?, emailedAt? }`. `emailedAt` is a list of recent share-email send times (24h), used for the email cooldown and daily cap. Informational; the API is its only writer. |
 | `recipientEmails` | string[] | Normalised addresses. **Derived from `recipients`** — security rules cannot look inside an array of maps. |
@@ -85,8 +86,9 @@ before the invite is looked up.
 
 - **Token:** 32 random bytes, base64url. Only its SHA-256 hash is stored, as the
   document ID of `sharedInvites/{tokenHash}`. It is valid for 14 days.
-- **Snapshot:** the invite holds a preview (name, values, template, sender) so the
-  public page needs no access to `sharedDocuments`. The public API returns only
+- **Snapshot:** the invite holds a preview (name, values, template, sender, and
+  the copy's `branding` when it has a logo) so the public page needs no access
+  to `sharedDocuments`. The public API returns only
   the document name and the sender's name and address. The share route refreshes
   the snapshot on every re-share.
 - **Lifecycle:** minted only once the email is actually going out. A new invite

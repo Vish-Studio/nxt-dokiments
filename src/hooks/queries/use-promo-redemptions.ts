@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { trackEvent } from "@/lib/analytics/track";
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import type { PromoRedemption } from "@/types/promo";
 
@@ -35,7 +36,7 @@ export class PromoRedemptionError extends Error {
 }
 
 const fetchPromoRedemptions = async (): Promise<PromoRedemption[]> => {
-  const response = await fetch("/api/promo-redemptions");
+  const response = await apiFetch("/api/promo-redemptions");
 
   if (!response.ok) {
     throw new Error("Unable to load your promo code status.");
@@ -64,7 +65,7 @@ export const usePromoRedemptionsQuery = () =>
 const postRedeemPromoCode = async (
   promoCode: string,
 ): Promise<PromoRedemption> => {
-  const response = await fetch("/api/promo-redemptions", {
+  const response = await apiFetch("/api/promo-redemptions", {
     body: JSON.stringify({ promoCode }),
     headers: { "Content-Type": "application/json" },
     method: "POST",

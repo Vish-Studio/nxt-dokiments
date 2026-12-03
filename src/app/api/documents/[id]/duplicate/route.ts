@@ -25,8 +25,9 @@ type Context = { params: Promise<{ id: string }> };
  *
  * Creates an independent copy of one of the signed-in user's documents. The
  * body is the draft the user reviewed in the editor (`{ name, values }`); the
- * structure (`templateId` and `templateSnapshot`) is always copied from the
- * stored source, so a caller can never supply its own. The copy gets a new ID
+ * structure (`templateId` and `templateSnapshot`) and the logo (`branding`)
+ * are always copied from the stored source, so a caller can never supply its
+ * own. The copy gets a new ID
  * and fresh timestamps, and does not inherit any sharing or signature state.
  * See `duplicateDocument`.
  *

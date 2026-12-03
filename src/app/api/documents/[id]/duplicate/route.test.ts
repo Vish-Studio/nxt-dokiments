@@ -12,6 +12,7 @@ import { sessionOptions } from "@/lib/session";
 import { POST } from "./route";
 
 type Stub = {
+  logo: boolean;
   name: string;
   snapshot: boolean;
   source: boolean;
@@ -24,8 +25,35 @@ let writes: { url: string; body: unknown }[];
 const string = (value: string) => ({ stringValue: value });
 const timestamp = (value: string) => ({ timestampValue: value });
 
+const SOURCE_FILE = "AbCdEfGhIjKlMnOpQrSt_-.png";
+const sourceLogo = {
+  contentType: "image/png",
+  height: 300,
+  path: `branding/owneruid/${SOURCE_FILE}`,
+  url: `/logos/owneruid/${SOURCE_FILE}`,
+  width: 770,
+};
+const sourceBranding = {
+  mapValue: {
+    fields: {
+      logo: {
+        mapValue: {
+          fields: {
+            contentType: string(sourceLogo.contentType),
+            height: { integerValue: String(sourceLogo.height) },
+            path: string(sourceLogo.path),
+            url: string(sourceLogo.url),
+            width: { integerValue: String(sourceLogo.width) },
+          },
+        },
+      },
+    },
+  },
+};
+
 const buildSource = () => ({
   fields: {
+    ...(stub.logo ? { branding: sourceBranding } : {}),
     createdAt: timestamp("2026-10-01T00:00:00.000Z"),
     name: string(stub.name),
     templateId: string("invoice"),
@@ -135,6 +163,7 @@ const post = async (signedIn = true, body: unknown = draft) =>
 beforeEach(() => {
   writes = [];
   stub = {
+    logo: false,
     name: "June Retainer",
     snapshot: true,
     source: true,
@@ -211,6 +240,30 @@ describe("POST /api/documents/:id/duplicate", () => {
 
     expect(response.status).toBe(404);
     expect(writes).toHaveLength(0);
+  });
+
+  it("copies the source's logo, whatever the account's logo is now", async () => {
+    stub.logo = true;
+
+    const { document } = await (await post()).json();
+
+    expect(document.branding).toEqual({ logo: sourceLogo });
+    expect(
+      (writes[0].body as { fields: Record<string, unknown> }).fields.branding,
+    ).toEqual(sourceBranding);
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some(([url]) => String(url).includes("/branding/")),
+    ).toBe(false);
+  });
+
+  it("copies no logo from a source without one, and ignores one in the body", async () => {
+    await post(true, { ...draft, branding: { logo: sourceLogo } });
+
+    expect(
+      (writes[0].body as { fields: Record<string, unknown> }).fields,
+    ).not.toHaveProperty("branding");
   });
 
   it("answers 401 without a session", async () => {

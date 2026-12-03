@@ -25,7 +25,7 @@ import { LinkButton } from "@/components/commons/link-button/link-button";
 import { TabMenu } from "@/components/commons/tab-menu/tab-menu";
 import { DashboardList } from "@/components/dashboard/dashboard-list/dashboard-list";
 import { DashboardListRow } from "@/components/dashboard/dashboard-list-row/dashboard-list-row";
-import { ActionItem } from "@/components/dashboard/document-action-items/document-action-items";
+import { DropdownMenuItem } from "@/components/commons/dropdown-menu-item/dropdown-menu-item";
 import { MarketplacePromoCarousel } from "@/components/dashboard/marketplace-promo-banner/marketplace-promo-carousel";
 import { formatDate, formatCount } from "@/lib/admin/format";
 import {
@@ -265,38 +265,42 @@ export const AdminMarketplaceBannerView = () => {
                     sheetIcon={ImageIcon}
                     sheetTitle={slide.title || "Untitled slide"}
                   >
-                    <ActionItem
+                    <DropdownMenuItem
                       icon={CopyIcon}
-                      label="Duplicate"
                       onClick={() => {
                         const copyId = duplicateSlide(slide.id);
                         showToast({ message: "Copy saved as a draft.", tone: "success" });
                         if (copyId) router.push(`/admin/marketplace-banner/${copyId}`);
                       }}
-                    />
+                    >
+                      Duplicate
+                    </DropdownMenuItem>
                     {slide.state === "published" ? (
-                      <ActionItem
+                      <DropdownMenuItem
                         icon={EyeSlashIcon}
-                        label="Hide from banner"
                         onClick={() => setState(slide, "draft")}
-                      />
+                      >
+                        Hide from banner
+                      </DropdownMenuItem>
                     ) : (
-                      <ActionItem
+                      <DropdownMenuItem
                         icon={PaperPlaneTiltIcon}
-                        label="Open to publish"
                         onClick={() => router.push(`/admin/marketplace-banner/${slide.id}`)}
-                      />
+                      >
+                        Open to publish
+                      </DropdownMenuItem>
                     )}
                     <div
                       aria-hidden
                       className="my-1 h-px bg-steel-mist/60"
                     />
-                    <ActionItem
+                    <DropdownMenuItem
                       icon={TrashIcon}
-                      label="Delete"
                       onClick={() => setDeleting(slide)}
                       tone="danger"
-                    />
+                    >
+                      Delete
+                    </DropdownMenuItem>
                   </Dropdown>
                 </div>
               </DashboardListRow>

@@ -8,6 +8,7 @@ import { shareDocument } from "@/lib/firebase/server-shared-documents";
 import { refreshInviteSnapshots } from "@/lib/firebase/server-shared-invites";
 import { shareEmailSchema } from "@/lib/sharing/email-schema";
 import { notifyDocumentShared } from "@/lib/sharing/notify-document-shared";
+import { pushDocumentShared } from "@/lib/sharing/push-document-shared";
 import { assertDocumentSharingEnabled } from "@/lib/sharing/server-guard";
 
 type Context = { params: Promise<{ id: string }> };
@@ -34,7 +35,9 @@ const ShareDocumentSchema = z.object({
  * After the response is sent, the preview of any earlier invite link is brought
  * up to date, and the recipient is emailed a new invite link ("shared" the first
  * time, "updated" on a repeat) unless the cooldown or the sender's daily cap applies.
- * The email never changes the response, even when it fails.
+ * The email never changes the response, even when it fails. A push notification
+ * is sent to the recipient too when they already have an account with that
+ * verified address; like the email, it never changes the response.
  *
  * @returns `{ sharedDocumentId, recipient: { email, status } }` with status `201`
  *   on the first share and `200` on a repeat.
@@ -58,6 +61,7 @@ export const POST = withSession<Context>(async (request, context, session) => {
   const {
     created,
     documentName,
+    documentTitle,
     recipient,
     sharedAt,
     sharedDocumentId,
@@ -84,6 +88,16 @@ export const POST = withSession<Context>(async (request, context, session) => {
       signable,
     });
   });
+
+  after(() =>
+    pushDocumentShared(session, {
+      created,
+      documentName,
+      documentTitle,
+      recipientEmail: recipient.email,
+      sharedDocumentId,
+    }),
+  );
 
   return Response.json(
     {

@@ -23,9 +23,18 @@ if (!process.argv.includes("--skip-build")) {
 
 const children = [
   spawn("npx", ["next", "start", "-p", PORT], { stdio: "inherit" }),
-  spawn("npx", ["cloudflared", "tunnel", "--url", `http://localhost:${PORT}`], {
-    stdio: "inherit",
-  }),
+  spawn(
+    "npx",
+    [
+      "cloudflared",
+      "tunnel",
+      "--protocol",
+      "http2",
+      "--url",
+      `http://localhost:${PORT}`,
+    ],
+    { stdio: "inherit" },
+  ),
 ];
 
 const stop = () => {

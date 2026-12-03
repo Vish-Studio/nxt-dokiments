@@ -251,7 +251,7 @@ This is a design review, not legal advice.
 Each `src/lib/admin/<area>/dummy-data.ts` exposes one getter and says, in its
 header comment, what is missing (a collection, a rule, a counter). To make an
 area real: add the collection and its rule (with a rules test), add a
-`server-admin.ts` reader and an `/api/admin` route wrapped in `withSuperadmin`,
+`server-admin-portal.ts` reader and an `/api/admin` route wrapped in `withSuperadmin`,
 add a hook to `use-admin.ts`, swap the view's getter for the hook inside
 `AdminQueryState`, remove the notice, and delete the area from
 `sampleDataAreas`.

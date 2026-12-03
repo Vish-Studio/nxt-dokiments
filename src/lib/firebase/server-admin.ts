@@ -1,226 +1,174 @@
 import "server-only";
 
-import packageJson from "../../../package.json";
+import { createSign } from "node:crypto";
 
-import { listFeedback } from "@/lib/firebase/server-feedback";
-import { hasServerFirebaseConfig } from "@/lib/firebase/server-config";
-import {
-  type FirestoreDocument,
-  getDocumentId,
-  getFirestoreDocument,
-  listFirestoreCollection,
-  readString,
-  readTimestamp,
-} from "@/lib/firebase/server-firestore";
-import { tierLocksDisabled } from "@/lib/market-place";
-import { pushNotificationsEnabled } from "@/lib/push/feature-flag";
-import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
-import type {
-  AdminHealthCheck,
-  AdminSystemStatus,
-  AdminUserAccount,
-  AdminUserDetail,
-  NewsletterSubscriber,
-} from "@/types/admin";
-import type { AuthProviderId, AuthSession, UserRole } from "@/types/auth";
-import { userRoles } from "@/types/auth";
-
-/** Epoch milliseconds from a Firestore timestamp field, or `null` when absent or unreadable. */
-const toEpoch = (value: string | undefined): number | null => {
-  if (!value) return null;
-
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? null : time;
-};
-
-const toRole = (value: string | undefined): UserRole =>
-  userRoles.includes(value as UserRole) ? (value as UserRole) : "free";
-
-const toProvider = (value: string | undefined): AuthProviderId =>
-  value === "google" ? "google" : "password";
+import { resolveFirebaseEndpoints } from "@/lib/firebase/endpoints";
+import { fetchUpstream } from "@/lib/http/fetch-upstream";
 
 /**
- * Reads one `users/{uid}` document as the admin portal lists it.
+ * Server-side access that is NOT tied to a signed-in user. See
+ * `docs/push-notifications.md`.
  *
- * Falls back the same way `server-user-profile.ts` does (unknown role → free,
- * missing provider → password), so an account shows the plan the app itself
- * would give it.
+ * Everything else in this app acts with the caller's own Firebase ID token, so
+ * `firestore.rules` is a second gate behind every route. A service account
+ * bypasses those rules entirely. It exists for the one case where the caller
+ * cannot be the actor: a push to **another** user (the owner when a recipient
+ * signs, a recipient when an owner shares). Keep it confined to that: callers go
+ * through `sendPushToUid`, never through this module directly.
  */
-const parseAccount = (document: FirestoreDocument): AdminUserAccount => {
-  const fields = document.fields ?? {};
-  const email = readString(fields.email) ?? "";
 
-  return {
-    companyName: readString(fields.companyName) || undefined,
-    createdAt: toEpoch(readTimestamp(fields.createdAt)),
-    displayName: readString(fields.displayName) || email.split("@")[0] || "Unnamed account",
-    email,
-    provider: toProvider(readString(fields.provider)),
-    role: toRole(readString(fields.role)),
-    uid: getDocumentId(document),
-    updatedAt: toEpoch(readTimestamp(fields.updatedAt)),
-  };
+/** The fields of a service-account key file this module needs. */
+export type ServiceAccount = {
+  /** `client_email` from the key file. */
+  clientEmail: string;
+  /** `private_key` from the key file, PEM encoded. */
+  privateKey: string;
 };
 
-/**
- * Every account, newest first.
- *
- * Reads the whole `users` collection, as the other list helpers do; fine at
- * today's size, and the reason paging (`runQuery` with a cursor) is the first
- * thing to add when the user count grows. The rules let only a superadmin list
- * it.
- *
- * @param idToken - A superadmin's Firebase ID token.
- * @throws `FirestorePermissionDeniedError` for anyone else.
- */
-export const listUserAccounts = async (idToken: string): Promise<AdminUserAccount[]> => {
-  const documents = await listFirestoreCollection("users", idToken);
+/** What the access token may do: read Firestore data and look up Auth accounts. */
+const SCOPES = [
+  "https://www.googleapis.com/auth/datastore",
+  "https://www.googleapis.com/auth/identitytoolkit",
+].join(" ");
 
-  return documents
-    .map(parseAccount)
-    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
-};
+const TOKEN_URL = "https://oauth2.googleapis.com/token";
+
+/** Refresh a minute early so a token never expires mid-request. */
+const EXPIRY_SKEW_MS = 60_000;
 
 /**
- * One account and everything the portal can see about it.
- *
- * Only the profile and feedback are real: the account's documents, shares and
- * devices are owner-only in the rules, so the detail page leaves them out
- * rather than guess.
- *
- * @param uid - The account to load. Already validated as a plain ID by the route.
- * @param session - A superadmin's session.
- * @returns The account, or `null` when no profile has that UID.
+ * The literal bearer token the emulators accept as an admin that bypasses rules.
+ * Only ever used when an emulator host is set, which is never on Vercel Production.
  */
-export const getUserDetail = async (
-  uid: string,
-  session: AuthSession,
-): Promise<AdminUserDetail | null> => {
-  const [document, feedback] = await Promise.all([
-    getFirestoreDocument(`users/${uid}`, session.idToken),
-    listFeedback(session),
-  ]);
+const EMULATOR_ADMIN_TOKEN = "owner";
 
-  if (!document) return null;
+/**
+ * Reads the service account from `FIREBASE_SERVICE_ACCOUNT`, the key file's JSON
+ * (raw, or base64 of it, which survives hosting dashboards that mangle newlines).
+ *
+ * @returns The account, or `null` when unset or unreadable. Never throws, and
+ *   never logs the value.
+ */
+export const getServiceAccount = (): ServiceAccount | null => {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
+  if (!raw) return null;
 
-  return {
-    account: parseAccount({ ...document, name: document.name ?? `users/${uid}` }),
-    feedback: feedback.filter((entry) => entry.uid === uid),
-  };
+  try {
+    const json = raw.startsWith("{")
+      ? raw
+      : Buffer.from(raw, "base64").toString("utf8");
+    const parsed = JSON.parse(json) as {
+      client_email?: unknown;
+      private_key?: unknown;
+    };
+
+    if (
+      typeof parsed.client_email !== "string" ||
+      typeof parsed.private_key !== "string"
+    ) {
+      return null;
+    }
+
+    return {
+      clientEmail: parsed.client_email,
+      // Env managers often turn the key's newlines into literal `\n`.
+      privateKey: parsed.private_key.replace(/\\n/g, "\n"),
+    };
+  } catch {
+    return null;
+  }
 };
 
 /**
- * Every newsletter subscriber, newest first.
- *
- * Needs the superadmin `read` rule on `newsletter/{id}`; until those rules are
- * deployed the read is refused and the page shows its error state.
- *
- * @param idToken - A superadmin's Firebase ID token.
+ * Whether admin access is available: a service account is configured, or the
+ * local emulators are in use (which need no credentials).
  */
-export const listNewsletterSubscribers = async (
-  idToken: string,
-): Promise<NewsletterSubscriber[]> => {
-  const documents = await listFirestoreCollection("newsletter", idToken);
+export const hasAdminConfig = (): boolean =>
+  resolveFirebaseEndpoints().emulating || getServiceAccount() !== null;
 
-  return documents
-    .map((document) => {
-      const fields = document.fields ?? {};
+const base64Url = (value: string | Buffer) =>
+  Buffer.from(value).toString("base64url");
 
-      return {
-        createdAt: toEpoch(readTimestamp(fields.createdAt)),
-        email: readString(fields.email) ?? "",
-        id: getDocumentId(document),
-        status: readString(fields.status) ?? "subscribed",
-      };
-    })
-    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+/** Builds the signed JWT Google exchanges for an access token (RS256). */
+const signAssertion = (account: ServiceAccount, nowSeconds: number): string => {
+  const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = base64Url(
+    JSON.stringify({
+      aud: TOKEN_URL,
+      exp: nowSeconds + 3600,
+      iat: nowSeconds,
+      iss: account.clientEmail,
+      scope: SCOPES,
+    }),
+  );
+  const signature = createSign("RSA-SHA256")
+    .update(`${header}.${claims}`)
+    .sign(account.privateKey);
+
+  return `${header}.${claims}.${base64Url(signature)}`;
 };
 
-/** Whether every named environment variable has a value. Values are never returned. */
-const hasEnv = (...keys: string[]) => keys.every((key) => Boolean(process.env[key]?.trim()));
+let cached: { expiresAt: number; token: string } | null = null;
+let inFlight: Promise<string> | null = null;
 
-/**
- * Configuration checks, worked out from which variables are set.
- *
- * Reports presence only, never a value, so the page cannot leak a secret. Push
- * keys are checked only when push is switched on, since they are not needed
- * otherwise.
- */
-const buildHealthChecks = (): AdminHealthCheck[] => {
-  const checks: AdminHealthCheck[] = [
-    {
-      hint: "Set FIREBASE_API_KEY, FIREBASE_PROJECT_ID and FIREBASE_AUTH_DOMAIN.",
-      isHealthy: hasServerFirebaseConfig(),
-      label: "Firebase",
-    },
-    {
-      hint: "Set SESSION_SECRET to at least 32 characters.",
-      isHealthy: (process.env.SESSION_SECRET?.length ?? 0) >= 32,
-      label: "Session secret",
-    },
-    {
-      hint: "Set RESEND_API_KEY and EMAIL_FROM.",
-      isHealthy: hasEnv("RESEND_API_KEY", "EMAIL_FROM"),
-      label: "Email provider",
-    },
-    {
-      hint: "Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
-      isHealthy: hasEnv("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"),
-      label: "Google sign-in",
-    },
-    {
-      hint: "Set NEXT_PUBLIC_SITE_URL to the public address.",
-      isHealthy: hasEnv("NEXT_PUBLIC_SITE_URL"),
-      label: "Site address",
-    },
-  ];
+const fetchAccessToken = async (account: ServiceAccount): Promise<string> => {
+  const now = Date.now();
+  const response = await fetchUpstream(TOKEN_URL, {
+    body: new URLSearchParams({
+      assertion: signAssertion(account, Math.floor(now / 1000)),
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    }),
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    method: "POST",
+  });
 
-  if (pushNotificationsEnabled) {
-    checks.push({
-      hint: "Set NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT.",
-      isHealthy: hasEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"),
-      label: "Push keys",
-    });
+  const body = (await response.json().catch(() => null)) as {
+    access_token?: string;
+    expires_in?: number;
+  } | null;
+
+  if (!response.ok || !body?.access_token) {
+    // The response can echo details of the key, so only the status is surfaced.
+    throw new Error(
+      `Service account token request failed (${response.status}).`,
+    );
   }
 
-  return checks.map((check) => (check.isHealthy ? { ...check, hint: undefined } : check));
+  cached = {
+    expiresAt: now + (body.expires_in ?? 3600) * 1000 - EXPIRY_SKEW_MS,
+    token: body.access_token,
+  };
+
+  return body.access_token;
 };
 
 /**
- * What the System page shows: switches, configuration checks, the running
- * version and who the administrators are.
+ * Returns a bearer token with admin access, cached until shortly before it
+ * expires and shared by concurrent callers.
  *
- * Flags are read-only here because they are environment variables baked into
- * the build; changing one means a redeploy, which the page says.
+ * Against the emulators it returns the emulator's admin token without any
+ * credentials.
  *
- * @param idToken - A superadmin's Firebase ID token, used to list administrators.
+ * @throws When no service account is configured, or Google rejects the key.
+ *   Callers sit inside `after()` and must catch.
  */
-export const getSystemStatus = async (idToken: string): Promise<AdminSystemStatus> => {
-  const accounts = await listUserAccounts(idToken);
+export const getAdminAccessToken = async (): Promise<string> => {
+  if (resolveFirebaseEndpoints().emulating) return EMULATOR_ADMIN_TOKEN;
 
-  return {
-    administrators: accounts.filter((account) => account.role === "superadmin"),
-    checks: buildHealthChecks(),
-    flags: [
-      {
-        description: "Share documents by link and collect signatures.",
-        envKey: "NEXT_PUBLIC_DOCUMENT_SHARING_ENABLED",
-        isOn: documentSharingEnabled,
-        label: "Document sharing",
-      },
-      {
-        description: "Ask for permission and send push notifications.",
-        envKey: "NEXT_PUBLIC_PUSH_NOTIFICATIONS_ENABLED",
-        isOn: pushNotificationsEnabled,
-        label: "Push notifications",
-      },
-      {
-        description: "Every template is free for every plan, for the public launch.",
-        envKey: "NEXT_PUBLIC_DISABLE_TIER_LOCKS",
-        isOn: tierLocksDisabled,
-        label: "Launch unlock",
-      },
-    ],
-    version: packageJson.version,
-  };
+  if (cached && cached.expiresAt > Date.now()) return cached.token;
+
+  const account = getServiceAccount();
+  if (!account) throw new Error("No service account is configured.");
+
+  inFlight ??= fetchAccessToken(account).finally(() => {
+    inFlight = null;
+  });
+
+  return inFlight;
+};
+
+/** Clears the cached token. For tests. */
+export const resetAdminAccessTokenCache = (): void => {
+  cached = null;
+  inFlight = null;
 };

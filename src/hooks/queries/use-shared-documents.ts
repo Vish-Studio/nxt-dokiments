@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import { UnauthorizedError } from "@/lib/query/unauthorized-error";
 import type { SharedDocument } from "@/types/sharing";
 
 const fetchSharedDocuments = async (by?: "me"): Promise<SharedDocument[]> => {
-  const response = await fetch(
+  const response = await apiFetch(
     by ? `/api/documents/shared?by=${by}` : "/api/documents/shared",
   );
 
@@ -56,7 +57,7 @@ export class SharedDocumentNotFoundError extends Error {
 }
 
 const fetchSharedDocument = async (id: string): Promise<SharedDocument> => {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/documents/shared/${encodeURIComponent(id)}`,
   );
 
@@ -92,7 +93,7 @@ const postSignature = async ({
   id: string;
   signature: string;
 }): Promise<SharedDocument> => {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/documents/shared/${encodeURIComponent(id)}/sign`,
     {
       body: JSON.stringify({ signature }),
@@ -136,7 +137,7 @@ export const useSignSharedDocumentMutation = () => {
 };
 
 const postRevoke = async (id: string): Promise<SharedDocument> => {
-  const response = await fetch(
+  const response = await apiFetch(
     `/api/documents/shared/${encodeURIComponent(id)}/revoke`,
     { method: "POST" },
   );

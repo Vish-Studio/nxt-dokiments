@@ -1,5 +1,11 @@
 import "server-only";
 
+import { brandingEnabled } from "@/lib/branding/feature-flag";
+import {
+  getBranding,
+  parseBrandingLogo,
+  toBrandingLogoValue,
+} from "@/lib/firebase/server-branding";
 import { getTemplateById } from "@/lib/firebase/server-catalog";
 import {
   deleteFirestoreDocument,
@@ -17,8 +23,10 @@ import {
   toTimestampValue,
   type FirestoreDocument,
   type FirestoreFields,
+  type FirestoreValue,
 } from "@/lib/firebase/server-firestore";
 import type { AuthSession } from "@/types/auth";
+import type { DocumentBranding } from "@/types/branding";
 import type {
   DocumentType,
   TemplateField,
@@ -126,6 +134,45 @@ const parseValues = (
   );
 
 /**
+ * Serialises a document's frozen branding for a whole-document write.
+ *
+ * @returns The `branding` map, or `undefined` when there is no logo, so a
+ *   document without one is stored with no `branding` field at all, exactly
+ *   as documents were before logos existed.
+ */
+export const toDocumentBrandingValue = (
+  branding: DocumentBranding | undefined,
+): FirestoreValue | undefined =>
+  branding?.logo
+    ? toMapValue({ logo: toBrandingLogoValue(branding.logo) })
+    : undefined;
+
+/**
+ * Reads a stored `branding` map back into a document's branding.
+ *
+ * @returns The branding, or `undefined` when the field is absent or its logo
+ *   fails {@link parseBrandingLogo}, so a malformed logo is never drawn.
+ */
+export const parseDocumentBranding = (
+  value: FirestoreValue | undefined,
+): DocumentBranding | undefined => {
+  if (!value || !("mapValue" in value)) return undefined;
+
+  const logo = parseBrandingLogo(readMap(value).logo);
+
+  return logo ? { logo } : undefined;
+};
+
+/** Spreads `branding` into a whole-document write only when there is a logo. */
+export const brandingField = (
+  branding: DocumentBranding | undefined,
+): FirestoreFields => {
+  const value = toDocumentBrandingValue(branding);
+
+  return value ? { branding: value } : {};
+};
+
+/**
  * Deserialises a `users/{uid}/documents/{docId}` document into a `UserDocument`.
  *
  * @param document - Firestore document to parse.
@@ -138,8 +185,10 @@ const parseUserDocument = (
   knownId?: string,
 ): UserDocument => {
   const fields = document.fields;
+  const branding = parseDocumentBranding(fields?.branding);
 
   return {
+    ...(branding ? { branding } : {}),
     createdAt: Date.parse(readTimestamp(fields?.createdAt) ?? "") || 0,
     id: knownId ?? getDocumentId(document),
     name: readString(fields?.name) ?? "",
@@ -205,11 +254,17 @@ export type CreateDocumentInput = {
  * `name`, `style`, and `fields` onto the document so later catalog edits or
  * deactivation cannot retroactively change or break it.
  *
+ * While branding is on, the account's current logo is frozen onto the
+ * document the same way. It is read from the account's branding record,
+ * never from the request, and a document is stored with no `branding` field
+ * when the account has no logo or branding is off.
+ *
  * @param session - Active server-side session containing the Firebase `idToken` and user `uid`.
  * @param input - Document name, the template to create it from, and its field values.
  * @returns The newly created `UserDocument`, or `null` when `input.templateId` does not
  *   resolve to an active template — callers should surface this as a 404.
- * @throws When the Firestore write fails.
+ * @throws When the branding read or the Firestore write fails. A failed
+ *   branding read fails the create rather than silently dropping the logo.
  */
 export const createDocument = async (
   session: AuthSession,
@@ -220,6 +275,7 @@ export const createDocument = async (
     return null;
   }
 
+  const branding = brandingEnabled ? await getBranding(session) : undefined;
   const documentId = makeDocumentId();
   const now = toTimestampValue();
   const snapshot: TemplateSnapshot = {
@@ -231,6 +287,7 @@ export const createDocument = async (
   };
 
   const fields: FirestoreFields = {
+    ...brandingField({ logo: branding?.logo }),
     createdAt: now,
     name: toStringValue(input.name),
     templateId: toStringValue(input.templateId),
@@ -262,7 +319,9 @@ export type DuplicateDocumentInput = {
  * the editor), but the structure always comes from the source: `templateId` and
  * `templateSnapshot` are copied from what is stored, never from the request, so
  * the copy keeps the original layout even if the template has since changed or
- * been deactivated. The copy gets a new ID and fresh timestamps, and shares
+ * been deactivated. The source's `branding` is copied the same way, so a copy
+ * keeps the source's logo, not the account's current one, whether or not
+ * branding is on. The copy gets a new ID and fresh timestamps, and shares
  * nothing with the original (no share or signature state is carried over).
  *
  * @param session - Active server-side session containing the Firebase `idToken` and user `uid`.
@@ -286,6 +345,7 @@ export const duplicateDocument = async (
   const newId = makeDocumentId();
   const now = toTimestampValue();
   const fields: FirestoreFields = {
+    ...brandingField(source.branding),
     createdAt: now,
     name: toStringValue(input.name),
     templateId: toStringValue(source.templateId),
@@ -310,7 +370,8 @@ export type UpdateDocumentInput = {
 
 /**
  * Updates a document's `name` and/or `values` using a field mask. Never touches
- * `templateSnapshot` or `templateId` — those are immutable after creation.
+ * `templateSnapshot`, `templateId` or `branding` — those are immutable after
+ * creation.
  *
  * Re-fetches the full document after writing, since Firestore's REST `PATCH`
  * response with an `updateMask` only echoes back the masked fields — parsing

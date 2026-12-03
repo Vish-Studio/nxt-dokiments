@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { trackEvent } from "@/lib/analytics/track";
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import { UnauthorizedError } from "@/lib/query/unauthorized-error";
 import type { Client, ClientInput } from "@/types/client";
 
 const fetchClients = async (): Promise<Client[]> => {
-  const response = await fetch("/api/clients");
+  const response = await apiFetch("/api/clients");
 
   if (response.status === 401) {
     throw new UnauthorizedError();
@@ -55,7 +56,7 @@ export const isOptimisticClient = (client: Client) =>
   client.id.startsWith(OPTIMISTIC_ID_PREFIX);
 
 const postClient = async (input: ClientInput): Promise<Client> => {
-  const response = await fetch("/api/clients", {
+  const response = await apiFetch("/api/clients", {
     body: JSON.stringify(input),
     headers: { "Content-Type": "application/json" },
     method: "POST",
@@ -128,7 +129,7 @@ const patchClient = async (
   clientId: string,
   patch: UpdateClientInput,
 ): Promise<Client> => {
-  const response = await fetch(`/api/clients/${clientId}`, {
+  const response = await apiFetch(`/api/clients/${clientId}`, {
     body: JSON.stringify(patch),
     headers: { "Content-Type": "application/json" },
     method: "PATCH",
@@ -198,7 +199,7 @@ export const useUpdateClientMutation = () => {
 };
 
 const deleteClientRequest = async (clientId: string): Promise<void> => {
-  const response = await fetch(`/api/clients/${clientId}`, {
+  const response = await apiFetch(`/api/clients/${clientId}`, {
     method: "DELETE",
   });
 

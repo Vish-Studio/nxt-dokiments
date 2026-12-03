@@ -9,6 +9,8 @@ import {
   urlBase64ToUint8Array,
 } from "@/lib/push/client";
 
+import { apiFetch } from "@/lib/http/api-fetch";
+
 /**
  * Where this device stands with push notifications.
  *
@@ -32,7 +34,7 @@ export class PushPermissionDismissedError extends Error {
 }
 
 const sendJson = async (url: string, method: string, body?: unknown) => {
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     body: body === undefined ? undefined : JSON.stringify(body),
     headers: { "Content-Type": "application/json" },
     method,

@@ -120,6 +120,13 @@ export const generateDocumentPdf = async (
   ]);
 
   await document.fonts.ready;
+  // Wait for every image (the inlined logo) to decode, so the layout measured
+  // below is the one captured. A failed decode is ignored: the capture goes on.
+  await Promise.all(
+    Array.from(element.querySelectorAll("img"), (image) =>
+      image.decode().catch(() => undefined),
+    ),
+  );
 
   const canvas = await toCanvas(element, captureOptions);
   const pdf = new jsPDF({ compress: true, format: "a4", orientation: "portrait", unit: "mm" });

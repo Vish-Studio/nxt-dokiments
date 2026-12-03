@@ -59,13 +59,16 @@ See [`docs/`](./docs) for the full design writeups referenced below.
 | Framework | [Next.js](https://nextjs.org) 16 (App Router) on React 19 |
 | Styling | Tailwind CSS 4 + [daisyUI](https://daisyui.com) |
 | Auth / DB | Firebase Auth + Firestore, called server-side over REST (no Admin SDK, no client SDK) |
+| File storage | [Vercel Blob](https://vercel.com/docs/vercel-blob) (private, one store per environment) for company logos; `.local-blobs/` locally |
 | Sessions | `iron-session` (encrypted cookie) |
+| Email | [Resend](https://resend.com) with `@react-email` templates |
+| Push notifications | Web Push (`web-push`) |
 | Data fetching | TanStack Query |
 | State | Zustand |
 | Forms / validation | `react-hook-form` + `zod` |
 | PDF export | `jspdf`, `html-to-image` |
 | PWA | Serwist (`@serwist/turbopack`) |
-| Testing | Vitest (unit + browser, via Playwright), Storybook + `addon-vitest`, `addon-a11y` |
+| Testing | Vitest (unit + browser, via Playwright), Storybook 10 + `addon-vitest`, `addon-a11y`, Firestore rules tests (Firebase emulator) |
 | Lint / format | ESLint 9, Prettier |
 
 ## Getting started
@@ -112,6 +115,10 @@ Deploy the security rules once your Firestore project exists:
 ```bash
 firebase deploy --only firestore:rules
 ```
+
+Company logos are stored in Vercel Blob, so each Vercel environment needs its
+store connected (see [`docs/branding.md`](./docs/branding.md)). Locally they go
+to `.local-blobs/`.
 
 ### 3. Seed the template catalog
 
@@ -177,6 +184,8 @@ scripts/           # One-off scripts (e.g. seed-templates.ts)
 - [`docs/api-templates-documents.md`](./docs/api-templates-documents.md) — templates, saved templates, documents, clients, promo codes
 - [`docs/api-feedback.md`](./docs/api-feedback.md) — in-app feedback API
 - [`docs/seed-templates.md`](./docs/seed-templates.md) — seeding the template catalog
+- [`docs/template-engine.md`](./docs/template-engine.md) — the templating engine, renderer, parity test and JSON Schema
+- [`docs/branding.md`](./docs/branding.md) — company logos: storage, checks, routes and rules
 - [`docs/postman-collection.json`](./docs/postman-collection.json) — importable Postman collection for the API
 
 ## Testing
@@ -208,7 +217,7 @@ both the quality job and every browser shard to pass.
 Branches promote linearly: **`dev` → `staging` → `prod`**. Feature branches
 are named after their tracking ticket, e.g. `DOK-64-short-description`.
 
-- Every PR into `dev`, `staging`, or `prod` runs **[PR Checks](./.github/workflows/pr-checks.yml)**: lint, type check, `vitest run`, and a production build.
+- Every PR runs **[PR Checks](./.github/workflows/pr-checks.yml)**, whatever its base, so a PR stacked on another feature branch is checked too: lint, type check, `vitest run`, and a production build.
 - Pushing to `prod` runs **[Release](./.github/workflows/release.yml)**, which tags `vX.Y.Z` (from `package.json`'s version) and publishes a GitHub Release with auto-generated notes. The version is bumped by hand on `dev` (`npm version <major|minor|patch> --no-git-tag-version`) before promotion — CI only tags, it never decides the number.
 - Hosting is [Vercel](https://vercel.com), wired to the Git integration (`NEXT_PUBLIC_SITE_URL` defaults to the production URL).
 - Jira deployment types are mapped in [`.jira/config.yml`](./.jira/config.yml): Vercel `Preview` maps to `testing`, and `Production` maps to `production`. Feature branches, `dev`, and `staging` share the `Preview` environment and therefore the same Jira type.

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { apiFetch } from "@/lib/http/api-fetch";
 import { queryKeys } from "@/lib/query/keys";
 import type {
   MarketplaceTemplate,
@@ -27,7 +28,7 @@ const fetchTemplates = async (
   if (filters?.tier) params.set("tier", filters.tier);
 
   const query = params.toString();
-  const response = await fetch(`/api/templates${query ? `?${query}` : ""}`);
+  const response = await apiFetch(`/api/templates${query ? `?${query}` : ""}`);
 
   if (!response.ok) {
     throw new Error("Unable to load the template catalog.");

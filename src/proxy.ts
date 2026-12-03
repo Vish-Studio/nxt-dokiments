@@ -3,6 +3,7 @@ import type { NextProxy } from "next/server";
 import { NextResponse } from "next/server";
 
 import { SESSION_EXPIRY_COOKIE } from "@/lib/auth/session-expiry";
+import { javaApiSessionState, usesJavaApi } from "@/lib/java-api/routing";
 import {
   isSessionExpired,
   SESSION_MAX_AGE_SECONDS,
@@ -44,6 +45,11 @@ const AUTH_ONLY_PREFIXES = ["/sign-in", "/sign-up", "/forgot-password"];
  * - All other routes → pass through unchanged.
  * - Dev auth bypass enabled → always pass through.
  *
+ * When the request is served by the Java API (see
+ * `src/lib/java-api/routing.ts`), the session cookie holds the Java API's
+ * session ID rather than a seal, so the session is judged from that cookie's
+ * presence and the readable expiry cookie instead.
+ *
  * This is an optimistic check only. Individual Route Handlers and Server
  * Components must perform their own session validation for data access.
  */
@@ -55,7 +61,7 @@ export const proxy: NextProxy = async (request) => {
     return NextResponse.next();
   }
 
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p));
   const isAuthOnly = AUTH_ONLY_PREFIXES.some((p) => pathname.startsWith(p));
 
@@ -64,6 +70,21 @@ export const proxy: NextProxy = async (request) => {
   }
 
   const cookieValue = request.cookies.get(sessionOptions.cookieName)?.value;
+
+  if (usesJavaApi(process.env, (name) => request.cookies.get(name)?.value)) {
+    const state = javaApiSessionState(
+      cookieValue,
+      request.cookies.get(SESSION_EXPIRY_COOKIE)?.value,
+      Date.now(),
+    );
+    return route(
+      request,
+      isProtected,
+      state === "signedIn",
+      state === "expired",
+    );
+  }
+
   let session: SessionData | null = null;
 
   if (cookieValue) {
@@ -82,6 +103,22 @@ export const proxy: NextProxy = async (request) => {
   const hasExpired = Boolean(session?.user) && isSessionExpired(session);
   const isAuthenticated = Boolean(session?.user) && !hasExpired;
 
+  return route(request, isProtected, isAuthenticated, hasExpired);
+};
+
+/**
+ * The guard's answer once the session is known: the sign-in redirect for a
+ * protected route without a session (clearing both session cookies when it has
+ * expired), the dashboard for an auth-only route with one, otherwise through.
+ */
+const route = (
+  request: Parameters<NextProxy>[0],
+  isProtected: boolean,
+  isAuthenticated: boolean,
+  hasExpired: boolean,
+) => {
+  const { pathname, search } = request.nextUrl;
+
   if (isProtected && !isAuthenticated) {
     const next = encodeURIComponent(pathname + search);
     const query = hasExpired ? `expired=1&next=${next}` : `next=${next}`;
@@ -97,7 +134,7 @@ export const proxy: NextProxy = async (request) => {
     return response;
   }
 
-  if (isAuthOnly && isAuthenticated) {
+  if (!isProtected && isAuthenticated) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
@@ -106,6 +143,6 @@ export const proxy: NextProxy = async (request) => {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
+    "/((?!api|logos/|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
   ],
 };

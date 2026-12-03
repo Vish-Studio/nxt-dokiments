@@ -1,5 +1,5 @@
 import { withSuperadmin } from "@/lib/api/with-superadmin";
-import { listNewsletterSubscribers } from "@/lib/firebase/server-admin";
+import { listNewsletterSubscribers } from "@/lib/firebase/server-admin-portal";
 
 /**
  * `GET /api/admin/newsletter`

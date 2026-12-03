@@ -5,6 +5,7 @@ import { parseBody } from "@/lib/api/validate";
 import { withSession } from "@/lib/api/with-session";
 import { signSharedDocument } from "@/lib/firebase/server-shared-documents";
 import { notifyDocumentSigned } from "@/lib/sharing/notify-document-signed";
+import { pushDocumentSigned } from "@/lib/sharing/push-document-signed";
 import { assertDocumentSharingEnabled } from "@/lib/sharing/server-guard";
 import { typedSignatureSchema } from "@/lib/sharing/signature-schema";
 
@@ -21,8 +22,9 @@ const SignDocumentSchema = z.object({
  * afterwards. Only a recipient can sign. Answers `404` while the
  * `documentSharing` flag is off.
  *
- * Once signed, the owner is emailed in the background (`after()`), so a blocked
- * or failed email never changes the response.
+ * Once signed, the owner is emailed and sent a push notification in the
+ * background (`after()`), so a blocked or failed email or push never changes the
+ * response.
  *
  * @returns `{ document: SharedDocument }` on success.
  * @returns `{ error: string }` with status `400` for a missing or over-long
@@ -40,6 +42,7 @@ export const POST = withSession<Context>(async (request, context, session) => {
   const document = await signSharedDocument(session, id, signature);
 
   after(() => notifyDocumentSigned(session, document));
+  after(() => pushDocumentSigned(session, document));
 
   return Response.json({ document });
 });

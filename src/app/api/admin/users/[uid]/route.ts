@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api/errors";
 import { withSuperadmin } from "@/lib/api/with-superadmin";
-import { getUserDetail } from "@/lib/firebase/server-admin";
+import { getUserDetail } from "@/lib/firebase/server-admin-portal";
 
 type Context = { params: Promise<{ uid: string }> };
 

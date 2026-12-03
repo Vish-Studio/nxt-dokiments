@@ -1,7 +1,7 @@
 import "server-only";
 
 import { dueIssueDay } from "@/lib/admin/invoices/subscriber-invoice";
-import { listUserAccounts } from "@/lib/firebase/server-admin";
+import { listUserAccounts } from "@/lib/firebase/server-admin-portal";
 import { listInvoiceRuns } from "@/lib/firebase/server-invoice-runs";
 import {
   type InvoiceSendSummary,

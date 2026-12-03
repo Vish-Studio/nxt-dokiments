@@ -30,7 +30,14 @@ phones, Download PDF, Share and Save in reach; Delete stays in the row menu) →
 and Download PDF, plus Back to documents (closing it keeps editing).
 
 **B. Repeat client.** Dashboard "Continue work", or My Documents → Companies →
-company → "New document for {company}" → editor with the client prefilled.
+company → "New document for {company}" → template picker (a "For: {company}"
+chip) → editor with the client prefilled.
+
+**A2. New document from My Documents.** "New document" (yellow toolbar button,
+"+" on phones) → template picker → editor. Desktop: pick a row, check the live
+preview, "Use this template" (or Enter). Phones: the list only; one tap opens the
+editor. Back (top bar, browser or phone gesture) returns to the list. See
+`docs/choose-template-redesign.md`.
 
 **C. Send for signature.** My Documents → row ⋮ → Share → recipients → Send. The
 row's status pill then reads "Awaiting signature", then "Signed". Shared copy via
@@ -39,8 +46,19 @@ row's status pill then reads "Awaiting signature", then "Signed". Shared copy vi
 **D. Add a client.** My Clients → Add client (side panel) → the client is offered
 when preparing a document.
 
+**D2. Add a client while writing a document.** Editor → Client details → "New
+client" → type their details → Next → "Save this client?" → Save client (added
+to My Clients, toast) or Not now. Either way the document keeps the details and
+Items opens. Picking "Saved client" instead fills the fields from My Clients.
+
 **E. Sign something sent to me.** Notification bell, or My Documents → Shared with
 me → open → sign.
+
+**F. Add a company logo** (behind `NEXT_PUBLIC_BRANDING_ENABLED`). Settings →
+Branding → Upload logo → pick the file (it saves straight away). Every document
+created afterwards shows it at the far right of the header; existing documents
+keep how they look. Replace and remove live on the same card. Full flow, states,
+copy and header placement: `docs/branding.md`.
 
 ## 3. Information architecture
 
@@ -52,6 +70,11 @@ The sidebar follows the order of the journey, not the alphabet:
 4. **My Clients**: the people documents are for.
 5. **Marketplace**: discovery, feeding My Templates.
 6. **Subscription**, then Getting started, Send feedback, Settings.
+
+Settings sections, in order: My profile, Branding (only while
+`NEXT_PUBLIC_BRANDING_ENABLED` is on), Plan, Security, Notifications (only with
+push notifications on), Promotions. Branding sits beside My profile because both
+change what goes on documents.
 
 Every list page answers three questions in the same order: *what is this*
 (top-bar title), *how do I find something* (search, filters, sort), *what can I
@@ -106,8 +129,9 @@ State          Loading skeleton → Empty → Error, always in the content area
 
 ## 5. Navigation and feedback
 
-- Sub-pages (company page, shared document, editor) show a back arrow in the top
-  bar; there is no "Back to …" button inside content.
+- Sub-pages (company page, shared document, template picker, editor) show a back
+  arrow in the top bar; there is no "Back to …" button inside content. In-place
+  sub-pages push a history entry, so the browser and phone back return to the list.
 - Side panels hold create/edit (clients, documents); dialogs only for decisions.
 - Success is a toast; failure is inline where it happened, with a way to retry.
 

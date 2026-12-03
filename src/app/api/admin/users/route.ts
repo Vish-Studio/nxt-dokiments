@@ -1,5 +1,5 @@
 import { withSuperadmin } from "@/lib/api/with-superadmin";
-import { listUserAccounts } from "@/lib/firebase/server-admin";
+import { listUserAccounts } from "@/lib/firebase/server-admin-portal";
 
 /**
  * `GET /api/admin/users`

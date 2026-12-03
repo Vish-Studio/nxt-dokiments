@@ -170,6 +170,28 @@ describe("shared document serialisation", () => {
     expect(parsed.recipients[1].status).toBe("pending");
   });
 
+  it("round-trips the copy's logo, and writes no branding without one", () => {
+    const FILE = "AbCdEfGhIjKlMnOpQrSt_-.png";
+    const branded = {
+      ...document,
+      branding: {
+        logo: {
+          contentType: "image/png" as const,
+          height: 300,
+          path: `branding/owneruid/${FILE}`,
+          url: `/logos/owneruid/${FILE}`,
+          width: 770,
+        },
+      },
+    };
+
+    expect(
+      parseSharedDocument({ fields: toSharedDocumentFields(branded) }, "s1")
+        .branding,
+    ).toEqual(branded.branding);
+    expect(toSharedDocumentFields(document)).not.toHaveProperty("branding");
+  });
+
   it("writes no views field when nobody has viewed it", () => {
     expect(toSharedDocumentFields(document)).not.toHaveProperty("views");
   });

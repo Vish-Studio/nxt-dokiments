@@ -1,3 +1,5 @@
+import type { DocumentBranding } from "@/types/branding";
+
 export const documentTypes = [
   "contract",
   "proposal",
@@ -108,6 +110,8 @@ export const snapshotToMarketplaceTemplate = (
 
 /** A concrete document the user created from one of their saved templates. */
 export type UserDocument = {
+  /** The logo the document was created with; see `DocumentBranding`. Absent means no logo. */
+  branding?: DocumentBranding;
   createdAt: number;
   id: string;
   name: string;

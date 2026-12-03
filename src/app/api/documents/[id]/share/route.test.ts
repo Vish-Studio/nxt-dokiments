@@ -10,6 +10,7 @@ const flag = vi.hoisted(() => {
 
 const email = vi.hoisted(() => ({
   notify: vi.fn(async () => ({ sent: true })),
+  push: vi.fn(async () => ({ pushed: true, sent: 1 })),
   scheduled: [] as (() => unknown)[],
 }));
 
@@ -20,6 +21,10 @@ vi.mock("next/server", async (importOriginal) => ({
 
 vi.mock("@/lib/sharing/notify-document-shared", () => ({
   notifyDocumentShared: email.notify,
+}));
+
+vi.mock("@/lib/sharing/push-document-shared", () => ({
+  pushDocumentShared: email.push,
 }));
 
 vi.mock("@/lib/sharing/feature-flag", () => ({
@@ -36,6 +41,7 @@ const OWNER_EMAIL = "owner@example.com";
 
 type FirestoreStub = {
   ledger: string[];
+  logo: boolean;
   sharedDocument: "absent" | "denied" | Record<string, unknown>;
   senderField: boolean;
   signable: boolean;
@@ -46,7 +52,12 @@ let stub: FirestoreStub;
 let commits: {
   writes: {
     currentDocument?: { exists: boolean };
-    update?: { fields?: { values?: { mapValue?: { fields?: object } } } };
+    update?: {
+      fields?: {
+        branding?: object;
+        values?: { mapValue?: { fields?: object } };
+      };
+    };
   }[];
 }[];
 let commitStatus: number;
@@ -60,8 +71,28 @@ const field = (key: string, label: string) => ({
   },
 });
 
+const LOGO_FILE = "AbCdEfGhIjKlMnOpQrSt_-.png";
+const brandingValue = {
+  mapValue: {
+    fields: {
+      logo: {
+        mapValue: {
+          fields: {
+            contentType: string("image/png"),
+            height: { integerValue: "300" },
+            path: string(`branding/owneruid/${LOGO_FILE}`),
+            url: string(`/logos/owneruid/${LOGO_FILE}`),
+            width: { integerValue: "770" },
+          },
+        },
+      },
+    },
+  },
+};
+
 const buildUserDocument = (signable: boolean, senderField: boolean) => ({
   fields: {
+    ...(stub.logo ? { branding: brandingValue } : {}),
     createdAt: timestamp("2026-10-01T00:00:00.000Z"),
     name: string("NDA"),
     templateId: string("nda"),
@@ -256,12 +287,14 @@ const post = async (body: unknown, { signedIn = true } = {}) =>
 
 beforeEach(() => {
   email.notify.mockClear();
+  email.push.mockClear();
   email.scheduled.length = 0;
   flag.enabled = true;
   commits = [];
   commitStatus = 200;
   stub = {
     ledger: [],
+    logo: false,
     sharedDocument: "denied",
     senderField: false,
     signable: true,
@@ -454,6 +487,22 @@ describe("POST /api/documents/:id/share", () => {
     });
   });
 
+  it("carries the document's logo into the shared copy", async () => {
+    stub.logo = true;
+
+    await post({ email: "bob@example.com" });
+
+    expect(commits[0].writes[0].update?.fields?.branding).toEqual(
+      brandingValue,
+    );
+  });
+
+  it("writes no logo into the copy of a document without one", async () => {
+    await post({ email: "bob@example.com" });
+
+    expect(commits[0].writes[0].update?.fields).not.toHaveProperty("branding");
+  });
+
   it("treats an absent shared document the same as a refused read", async () => {
     stub.sharedDocument = "absent";
 
@@ -607,6 +656,26 @@ describe("POST /api/documents/:id/share notification", () => {
         sharedDocumentId: "owner-uid_doc_1",
         sharedAt: expect.any(Number),
         signable: true,
+      }),
+    );
+  });
+
+  it("pushes to the recipient after the response, independently of the email", async () => {
+    email.notify.mockRejectedValueOnce(new Error("email down"));
+
+    await post({ email: "Bob@Example.com" });
+    expect(email.push).not.toHaveBeenCalled();
+    await Promise.allSettled(email.scheduled.map((callback) => callback()));
+
+    expect(email.push).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user: expect.objectContaining({ uid: "owner-uid" }),
+      }),
+      expect.objectContaining({
+        created: true,
+        documentName: "NDA",
+        recipientEmail: "bob@example.com",
+        sharedDocumentId: "owner-uid_doc_1",
       }),
     );
   });

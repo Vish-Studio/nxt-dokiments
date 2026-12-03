@@ -1,7 +1,7 @@
 import { toDayKey } from "@/lib/admin/schedule";
 import { ApiError } from "@/lib/api/errors";
 import { withSuperadmin } from "@/lib/api/with-superadmin";
-import { listUserAccounts } from "@/lib/firebase/server-admin";
+import { listUserAccounts } from "@/lib/firebase/server-admin-portal";
 import { getInvoiceRun } from "@/lib/firebase/server-invoice-runs";
 import { sendInvoiceRun } from "@/lib/invoices/send-invoice-run";
 

@@ -13,6 +13,7 @@ import { PromoCodeDisclosure } from "@/components/commons/promo-code-disclosure/
 import { trackEvent } from "@/lib/analytics/track";
 import { syncAutofilledFields } from "@/lib/forms/autofill";
 import { withNext } from "@/lib/auth/auth-link";
+import { apiFetch } from "@/lib/http/api-fetch";
 import { withOnboarding } from "@/lib/onboarding/onboarding";
 import { withPromoStatus } from "@/lib/promo/promo-status";
 import { queryKeys } from "@/lib/query/keys";
@@ -85,7 +86,7 @@ export const SignUpForm = ({ onSubmit }: SignUpFormProps) => {
         return;
       }
 
-      const res = await fetch("/api/auth/sign-up", {
+      const res = await apiFetch("/api/auth/sign-up", {
         body: JSON.stringify(values),
         headers: { "Content-Type": "application/json" },
         method: "POST",

@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/firebase/server-invoice-runs", () => ({
   listInvoiceRuns: mocks.listInvoiceRuns,
 }));
-vi.mock("@/lib/firebase/server-admin", () => ({
+vi.mock("@/lib/firebase/server-admin-portal", () => ({
   listUserAccounts: mocks.listUserAccounts,
 }));
 vi.mock("@/lib/invoices/send-invoice-run", () => ({
