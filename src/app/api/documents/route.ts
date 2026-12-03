@@ -22,6 +22,7 @@ const ListDocumentsQuerySchema = z.object({
 
 const CreateDocumentSchema = z.object({
   name: z.string().min(1).max(200),
+  showLogo: z.boolean().optional(),
   templateId: z.string().min(1),
   values: ValuesSchema,
 });

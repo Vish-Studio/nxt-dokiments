@@ -120,6 +120,17 @@ describe("users/{uid}/documents: update", () => {
     );
   });
 
+  it("lets the owner show or hide the logo, as a boolean only", async () => {
+    await seed({ branding: { logo: logo() } });
+
+    await assertSucceeds(
+      updateDoc(doc(aliceDb(), documentPath()), { showLogo: false }),
+    );
+    await assertFails(
+      updateDoc(doc(aliceDb(), documentPath()), { showLogo: "no" }),
+    );
+  });
+
   it("refuses adding, changing or removing the logo", async () => {
     await seed();
     await assertFails(

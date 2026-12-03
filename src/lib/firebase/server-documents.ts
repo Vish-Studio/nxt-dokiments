@@ -14,10 +14,12 @@ import {
   listFirestoreCollection,
   patchFirestoreDocument,
   readArray,
+  readBoolean,
   readMap,
   readString,
   readTimestamp,
   toArrayValue,
+  toBooleanValue,
   toMapValue,
   toStringValue,
   toTimestampValue,
@@ -163,6 +165,22 @@ export const parseDocumentBranding = (
   return logo ? { logo } : undefined;
 };
 
+/**
+ * Spreads `showLogo` into a whole-document write only when the logo is hidden.
+ * Shown is the absence of the field, so documents that never touched the
+ * toggle are stored exactly as before.
+ */
+export const showLogoField = (
+  showLogo: boolean | undefined,
+): FirestoreFields =>
+  showLogo === false ? { showLogo: toBooleanValue(false) } : {};
+
+/** Reads a stored `showLogo`; only an explicit `false` is kept. */
+export const parseShowLogo = (
+  value: FirestoreValue | undefined,
+): { showLogo?: false } =>
+  readBoolean(value) === false ? { showLogo: false } : {};
+
 /** Spreads `branding` into a whole-document write only when there is a logo. */
 export const brandingField = (
   branding: DocumentBranding | undefined,
@@ -192,6 +210,7 @@ const parseUserDocument = (
     createdAt: Date.parse(readTimestamp(fields?.createdAt) ?? "") || 0,
     id: knownId ?? getDocumentId(document),
     name: readString(fields?.name) ?? "",
+    ...parseShowLogo(fields?.showLogo),
     templateId: readString(fields?.templateId) ?? "",
     templateSnapshot: parseTemplateSnapshot(document),
     updatedAt: Date.parse(readTimestamp(fields?.updatedAt) ?? "") || 0,
@@ -244,6 +263,8 @@ export const getDocument = async (
 
 /** Fields required to create a new document. */
 export type CreateDocumentInput = {
+  /** `false` hides the frozen logo; omitted means shown. */
+  showLogo?: boolean;
   name: string;
   templateId: string;
   values: Record<string, string>;
@@ -288,6 +309,7 @@ export const createDocument = async (
 
   const fields: FirestoreFields = {
     ...brandingField({ logo: branding?.logo }),
+    ...showLogoField(input.showLogo),
     createdAt: now,
     name: toStringValue(input.name),
     templateId: toStringValue(input.templateId),
@@ -306,6 +328,8 @@ export const createDocument = async (
 
 /** The edited content a duplicate is created with. */
 export type DuplicateDocumentInput = {
+  /** `false` hides the logo on the copy; omitted keeps the source's setting. */
+  showLogo?: boolean;
   /** Name of the copy, as the user left it in the editor. */
   name: string;
   /** Field values of the copy, as the user left them in the editor. */
@@ -346,6 +370,7 @@ export const duplicateDocument = async (
   const now = toTimestampValue();
   const fields: FirestoreFields = {
     ...brandingField(source.branding),
+    ...showLogoField(input.showLogo ?? source.showLogo),
     createdAt: now,
     name: toStringValue(input.name),
     templateId: toStringValue(source.templateId),
@@ -365,6 +390,8 @@ export const duplicateDocument = async (
 /** Fields that can be updated on an existing document. */
 export type UpdateDocumentInput = {
   name?: string;
+  /** Shows or hides the frozen logo; the logo itself is never touched. */
+  showLogo?: boolean;
   values?: Record<string, string>;
 };
 
@@ -398,6 +425,10 @@ export const updateDocument = async (
   if (patch.values !== undefined) {
     fields.values = toValuesValue(patch.values);
     mask.push("values");
+  }
+  if (patch.showLogo !== undefined) {
+    fields.showLogo = toBooleanValue(patch.showLogo);
+    mask.push("showLogo");
   }
 
   const path = documentPath(session.user.uid, documentId);

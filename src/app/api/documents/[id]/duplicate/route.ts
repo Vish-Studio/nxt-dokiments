@@ -11,6 +11,7 @@ const MAX_VALUE_LENGTH = 20_000;
 
 const DuplicateDocumentSchema = z.object({
   name: z.string().min(1).max(200),
+  showLogo: z.boolean().optional(),
   values: z
     .record(z.string(), z.string().max(MAX_VALUE_LENGTH))
     .refine((values) => Object.keys(values).length <= MAX_VALUE_KEYS, {

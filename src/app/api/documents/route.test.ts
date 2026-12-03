@@ -162,6 +162,17 @@ describe("POST /api/documents: logo", () => {
     ).toBe(false);
   });
 
+  it("stores showLogo only when the logo is hidden", async () => {
+    await post({ showLogo: false });
+    expect(writes[0].body.fields.showLogo).toEqual({ booleanValue: false });
+
+    writes.length = 0;
+    const response = await post({ showLogo: true });
+
+    expect(writes[0].body.fields).not.toHaveProperty("showLogo");
+    expect((await response.json()).document).not.toHaveProperty("showLogo");
+  });
+
   it("ignores a logo sent in the request", async () => {
     brandingRecord = "none";
 
