@@ -111,6 +111,17 @@ the account's logo never changes a document that already exists.
   no `branding` field at all, exactly like documents made before logos
   existed. A failed branding read fails the create (`500`), so a document is
   never made silently without its logo.
+- **Show or hide.** A document also has `showLogo` (absent means shown). The
+  editor's "Show my logo" switch (`LogoVisibilityToggle`, only when the
+  document has a logo) sets it, on a new draft, an existing document or a
+  duplicate, and it can change at any time. Hiding never removes `branding`, so
+  the logo can come back. Only `false` is ever stored on create and duplicate;
+  `PATCH /api/documents/:id` also accepts `showLogo`. `visibleLogo`
+  (`src/lib/branding/visible-logo.ts`) decides what is drawn, in the editor,
+  previews, PDF export and shared copies. Shared copies and invites copy
+  `showLogo` at share time, so a change after sharing reaches recipients on
+  the next re-share. Rules: `showLogo` must be a boolean; unlike `branding`
+  it stays editable.
 - **Duplicates** copy their source's `branding`, not the account's current
   logo, whether or not the flag is on.
 - **Shared copies and invites** carry the source document's `branding`
@@ -152,7 +163,8 @@ that draws a logo. Both renderers place it at the far right of the header:
   and the parity test proves both renderers draw headers, with and without a
   logo, the same.
 - The image keeps its own ratio and only scales down. It is drawn as
-  uploaded, with no plate, border or filter, on every style (dark logos stay
+  uploaded, with softly rounded corners (`rounded-md`) and no plate, border or
+  filter, on every style (dark logos stay
   dark on Modern's black band).
 - **Alt text** is the sender's name plus " logo" (`documentLogoAlt`: `fromName`,
   then `partyOne`, or `fullName` on a CV), else "Company logo".

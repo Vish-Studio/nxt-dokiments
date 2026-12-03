@@ -46,7 +46,9 @@ const boxClassName: Record<
 };
 
 /**
- * A document's logo, as uploaded: no plate, border, shadow or filter.
+ * A document's logo, as uploaded: no plate, border, shadow or filter. Only
+ * the corners are softened (`rounded-md`), which shows on logos with an
+ * opaque background and does nothing to transparent ones.
  *
  * Renders nothing for a source that isn't a same-origin logo URL or an inline
  * image, and nothing once the image fails to load (including a failure that
@@ -89,7 +91,7 @@ export const DocumentLogo = ({
     <img
       alt={alt}
       className={cn(
-        "document-logo block h-auto w-auto shrink-0 object-contain object-right",
+        "document-logo block h-auto w-auto shrink-0 rounded-md object-contain object-right",
         boxClassName[variant][box],
         className,
       )}
