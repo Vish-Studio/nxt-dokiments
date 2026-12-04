@@ -282,10 +282,13 @@ add a hook to `use-admin.ts`, swap the view's getter for the hook inside
 
 ## Not in v1
 
-No plan changes, suspensions or deletions (nothing records admin actions yet; banner and promotion edits stay in the browser session for the same reason),
+No plan changes, suspensions or deletions (the audit log now exists, but no write route uses it yet; banner and promotion edits stay in the browser session until their areas are real),
 no feedback statuses (the collection is append-only), no feature-flag toggles
 (they are build-time environment variables), and no paging on the users list
-(it reads the whole collection, like the other list helpers).
+(it still reads the whole collection, like the other list helpers). Two reads
+are already narrow: the System page asks Firestore for `role == superadmin`
+(`listAdministrators`), and an account page reads only that account's feedback
+(`listFeedbackForUser`).
 
 ## Deploying
 
