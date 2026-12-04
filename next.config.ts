@@ -11,11 +11,40 @@ const nextConfig: NextConfig = {
     // display the running app version without shipping the whole package.json.
     APP_VERSION: packageJson.version,
   },
-  // Vercel's own *.vercel.app address serves the same site. Keep it out of
-  // search results so it never competes with www.dokiments.com (its pages
-  // already point their canonical there).
+  // The first rules add security headers to every route. Admin pages and the
+  // admin API also carry personal data, so they must never be stored by a
+  // browser or shared cache. The frame rules use SAMEORIGIN, not DENY, so the
+  // app's own previews keep working.
   async headers() {
     return [
+      {
+        headers: [
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains",
+          },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=()",
+          },
+        ],
+        source: "/:path*",
+      },
+      {
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+        source: "/api/admin/:path*",
+      },
+      {
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+        source: "/admin/:path*",
+      },
+      // Vercel's own *.vercel.app address serves the same site. Keep it out of
+      // search results so it never competes with www.dokiments.com (its pages
+      // already point their canonical there).
       {
         has: [{ type: "host", value: "(?<host>.*)\\.vercel\\.app" }],
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
