@@ -8,6 +8,7 @@ import {
   readInteger,
   readString,
   readTimestamp,
+  runFirestoreQuery,
   toIntegerValue,
   toStringValue,
   toTimestampValue,
@@ -285,8 +286,8 @@ export const stampFeedbackThrottle = async (
 /**
  * Lists every submission, newest first.
  *
- * Read by the admin portal's Feedback inbox (`GET /api/admin/feedback`) and
- * user pages (`getUserDetail`). Reading requires a `superadmin` account: the rules
+ * Read by the admin portal's Feedback inbox (`GET /api/admin/feedback`); an
+ * account's own page uses {@link listFeedbackForUser}. Reading requires a `superadmin` account: the rules
  * grant `read` on this collection to nobody else. Note that browsing the Firebase
  * console — how feedback is reviewed at launch — bypasses rules entirely and needs
  * no such account.
@@ -309,6 +310,35 @@ export const listFeedback = async (
 ): Promise<FeedbackEntry[]> => {
   const documents = await listFirestoreCollection(
     FEEDBACK_COLLECTION,
+    session.idToken,
+  );
+
+  return documents
+    .map(parseFeedbackEntry)
+    .sort((a, b) => b.createdAt - a.createdAt);
+};
+
+/**
+ * Lists one account's submissions, newest first.
+ *
+ * Asks Firestore for just that account's records (`uid ==`) instead of reading
+ * the whole collection and filtering, so an account page costs the reads of its
+ * own feedback, not of everyone's. Like {@link listFeedback} it needs a
+ * `superadmin` session.
+ *
+ * @param session - Active server-side session for a `superadmin` account.
+ * @param uid - The account whose submissions to read.
+ * @returns That account's submissions, most recent first, at most 200.
+ * @throws When the Firestore read fails, including `PERMISSION_DENIED` for a
+ *   caller who is not a `superadmin`.
+ */
+export const listFeedbackForUser = async (
+  session: AuthSession,
+  uid: string,
+): Promise<FeedbackEntry[]> => {
+  const documents = await runFirestoreQuery(
+    FEEDBACK_COLLECTION,
+    { field: "uid", op: "EQUAL", value: toStringValue(uid) },
     session.idToken,
   );
 
