@@ -25,6 +25,8 @@ import {
 } from "@/lib/firebase/server-firestore";
 import {
   brandingField,
+  parseShowLogo,
+  showLogoField,
   getDocument,
   parseDocumentBranding,
   parseTemplateSnapshot,
@@ -229,6 +231,7 @@ export const toSharedDocumentFields = (
   templateSnapshot?: FirestoreValue,
 ): FirestoreFields => ({
   ...brandingField(document.branding),
+  ...showLogoField(document.showLogo),
   createdAt: toTimestampValue(new Date(document.createdAt)),
   locked: toBooleanValue(document.locked),
   name: toStringValue(document.name),
@@ -284,6 +287,7 @@ export const parseSharedDocument = (
 
   return {
     ...(branding ? { branding } : {}),
+    ...parseShowLogo(fields?.showLogo),
     createdAt: toMillis(fields?.createdAt),
     id: knownId ?? getDocumentId(document),
     locked: readBoolean(fields?.locked) ?? false,
@@ -510,6 +514,7 @@ export const shareDocument = async (
             // The source's frozen logo; documents never change theirs, so a
             // re-share writes the same one.
             branding: source.branding,
+            showLogo: source.showLogo,
             createdAt: existing?.createdAt ?? now,
             locked: false,
             name: source.name,

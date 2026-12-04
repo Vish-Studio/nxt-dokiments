@@ -23,6 +23,7 @@ import {
   buildCompanyEntries,
   groupEntriesByCompany,
 } from "@/lib/documents/company-groups";
+import { visibleLogo } from "@/lib/branding/visible-logo";
 import { companyNewDocumentHref } from "@/lib/documents/company-page-href";
 import { getDocumentDetails } from "@/lib/documents/document-details";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
@@ -182,7 +183,7 @@ export const CompanyDocumentsView = ({
         documentName={
           previewDocument?.values.title?.trim() || previewDocument?.name
         }
-        logo={previewDocument?.branding?.logo}
+        logo={previewDocument ? visibleLogo(previewDocument) : undefined}
         mode="document"
         onClose={() => setPreviewDocument(null)}
         onPrint={
@@ -204,7 +205,7 @@ export const CompanyDocumentsView = ({
           exportDocument?.name ||
           "Document"
         }
-        logo={exportDocument?.branding?.logo}
+        logo={exportDocument ? visibleLogo(exportDocument) : undefined}
         onClose={() => setExportDocument(null)}
         open={Boolean(exportDocument)}
         template={exportDocument ? templateOf(exportDocument) : null}

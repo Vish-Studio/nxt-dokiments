@@ -96,6 +96,8 @@ export type SharedDocument = {
    * `recipients`. Absent on documents parsed before it existed.
    */
   recipientUids?: string[];
+  /** Copied from the source document at share time; absent means shown. */
+  showLogo?: boolean;
   /** Keyed by the signer's uid. */
   signatures: Record<string, ShareSignature>;
   /** The document the share was made from. */
@@ -139,6 +141,8 @@ export type ShareLedgerEntry = {
 export type SharedInvite = {
   /** The shared copy's logo, kept so the invite mirrors the copy. */
   branding?: DocumentBranding;
+  /** Mirrors the shared copy's `showLogo`; absent means shown. */
+  showLogo?: boolean;
   /** Epoch milliseconds after which the link no longer works (14 days). */
   expiresAt: number;
   /** Normalised address the invitation was sent to. */

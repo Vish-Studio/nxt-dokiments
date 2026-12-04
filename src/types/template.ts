@@ -115,6 +115,12 @@ export type UserDocument = {
   createdAt: number;
   id: string;
   name: string;
+  /**
+   * Whether the document draws its logo. Absent means shown, so documents made
+   * before the toggle existed are unchanged. Unlike `branding` this can change
+   * at any time; it hides the frozen logo without removing it.
+   */
+  showLogo?: boolean;
   /** ID of the template this document was created from — kept only for "recreate from this template" convenience. */
   templateId: string;
   updatedAt: number;

@@ -53,6 +53,12 @@ service cloud.firestore {
           && validLogo(data.branding.logo, ownerId));
     }
 
+    // Whether a document draws its logo. Absent means shown. Unlike `branding`
+    // it can change at any time, on documents, shared copies and invites.
+    function validShowLogo(data) {
+      return !('showLogo' in data) || data.showLogo is bool;
+    }
+
     // --- users/{uid} — profile document -----------------------------------------
 
     match /users/{uid} {
@@ -125,8 +131,10 @@ service cloud.firestore {
       match /documents/{docId} {
         allow read, delete: if isOwner(uid);
         allow create: if isOwner(uid)
-          && validDocumentBranding(request.resource.data, uid);
+          && validDocumentBranding(request.resource.data, uid)
+          && validShowLogo(request.resource.data);
         allow update: if isOwner(uid)
+          && validShowLogo(request.resource.data)
           && request.resource.data.get('branding', null) == resource.data.get('branding', null);
       }
 
@@ -264,7 +272,7 @@ service cloud.firestore {
       return [
         'branding', 'createdAt', 'locked', 'name', 'ownerEmail', 'ownerId', 'ownerName',
         'recipientEmails', 'recipientUids', 'recipients', 'signatures',
-        'sourceDocumentId', 'templateId', 'templateSnapshot', 'updatedAt', 'values',
+        'showLogo', 'sourceDocumentId', 'templateId', 'templateSnapshot', 'updatedAt', 'values',
         'views', 'acceptedInvite'
       ];
     }
@@ -335,13 +343,15 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp
         // The source document's frozen logo, from the owner's own folder.
-        && validDocumentBranding(request.resource.data, request.auth.uid);
+        && validDocumentBranding(request.resource.data, request.auth.uid)
+        && validShowLogo(request.resource.data);
 
       allow update: if isSharedOwner(resource.data)
         && resource.data.locked == false
         && request.resource.data.keys().hasOnly(sharedDocumentKeys())
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.locked == false
+        && validShowLogo(request.resource.data)
         && ownerSignatureUnchangedOrReplaced(resource.data, request.resource.data)
         // A copy keeps the logo it was shared with; a re-share writes the same one.
         && request.resource.data.get('branding', null) == resource.data.get('branding', null)
@@ -422,7 +432,8 @@ service cloud.firestore {
     function inviteKeys() {
       return [
         'branding', 'createdAt', 'email', 'expiresAt', 'name', 'ownerEmail', 'ownerId',
-        'ownerName', 'sharedDocumentId', 'templateId', 'templateSnapshot', 'values'
+        'ownerName', 'sharedDocumentId', 'showLogo', 'templateId', 'templateSnapshot',
+        'values'
       ];
     }
 
@@ -442,6 +453,7 @@ service cloud.firestore {
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt > request.time
         && validDocumentBranding(request.resource.data, request.auth.uid)
+        && validShowLogo(request.resource.data)
         && get(/databases/$(database)/documents/sharedDocuments/$(request.resource.data.sharedDocumentId))
           .data.ownerId == request.auth.uid
         // The invite mirrors its shared copy's logo exactly.
@@ -459,6 +471,7 @@ service cloud.firestore {
         && request.resource.data.email == resource.data.email
         && request.resource.data.expiresAt == resource.data.expiresAt
         && request.resource.data.createdAt == resource.data.createdAt
+        && validShowLogo(request.resource.data)
         // A copy's logo never changes, so neither does its invite's.
         && request.resource.data.get('branding', null) == resource.data.get('branding', null);
 

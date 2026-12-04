@@ -95,6 +95,7 @@ import { getDocumentDetails } from "@/lib/documents/document-details";
 import { getEmptyDocumentFields } from "@/lib/documents/empty-fields";
 import { brandingEnabled } from "@/lib/branding/feature-flag";
 import { editorLogo } from "@/lib/branding/editor-logo";
+import { visibleLogo } from "@/lib/branding/visible-logo";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
 import {
   senderSignatureOf,
@@ -114,6 +115,7 @@ import {
   sharedDocumentListColumns,
   sharedDocumentSkeletonRow,
 } from "@/components/dashboard/shared-document-list/shared-document-list";
+import { LogoVisibilityToggle } from "@/components/dashboard/logo-visibility-toggle/logo-visibility-toggle";
 import { TabMenu } from "@/components/commons/tab-menu/tab-menu";
 import type { SharedDocument } from "@/types/sharing";
 import {
@@ -244,6 +246,9 @@ export const DocumentsView = () => {
     null,
   );
   const [draftName, setDraftName] = useState("");
+  // Whether the document draws its logo. Saved with the document, so it can be
+  // changed any time the document is edited.
+  const [draftShowLogo, setDraftShowLogo] = useState(true);
   const [draftValues, setDraftValues] = useState<Record<string, string>>({});
   // Set by the `?shared=` deep link from `/share-target`; consumed once by
   // `startNewDocument` and cleared so a later template pick in the same
@@ -369,7 +374,7 @@ export const DocumentsView = () => {
   const { data: branding } = useBrandingQuery({
     enabled: brandingEnabled && isNewDraft,
   });
-  const editorLogoSource = editorLogo({
+  const availableEditorLogo = editorLogo({
     // A document still loading shows no logo until the list arrives.
     activeDocument: activeDocumentId
       ? (documents.find((document) => document.id === activeDocumentId) ?? {})
@@ -378,6 +383,7 @@ export const DocumentsView = () => {
     currentLogo: branding?.logo,
     duplicateSource,
   });
+  const editorLogoSource = draftShowLogo ? availableEditorLogo : undefined;
 
   const documentTypeOptions = useMemo(
     () =>
@@ -669,6 +675,7 @@ export const DocumentsView = () => {
       setActiveTemplate(template);
       setActiveDocumentId(null);
       setDuplicateSource(null);
+      setDraftShowLogo(true);
       setDraftName(getTemplateDisplayName(template));
       // Seeds the sender block from the user's own profile — identical on every
       // document they create, so there's nothing to pick. Only on a new document:
@@ -808,6 +815,7 @@ export const DocumentsView = () => {
     setActiveDocumentId(document.id);
     setDuplicateSource(null);
     setDraftName(document.name);
+    setDraftShowLogo(document.showLogo !== false);
     setDraftValues(valuesWithSignedSender(document));
     setClientModeChoice(null);
     setAskedClientName("");
@@ -862,6 +870,7 @@ export const DocumentsView = () => {
     setActiveDocumentId(null);
     setDuplicateSource(document);
     setDraftName(draft.name);
+    setDraftShowLogo(document.showLogo !== false);
     setDraftValues(draft.values);
     setIsSaveConfirmationOpen(false);
     setIsEmptyFieldsHighlighted(false);
@@ -908,7 +917,11 @@ export const DocumentsView = () => {
     if (activeDocumentId) {
       updateDocument({
         documentId: activeDocumentId,
-        patch: { name: draftName, values: draftValues },
+        patch: {
+          name: draftName,
+          showLogo: draftShowLogo,
+          values: draftValues,
+        },
       });
       setIsSaveConfirmationOpen(true);
       return;
@@ -923,6 +936,7 @@ export const DocumentsView = () => {
         {
           documentId: duplicateSource.id,
           name: draftName || "Untitled document",
+          showLogo: draftShowLogo,
           values: draftValues,
         },
         {
@@ -944,6 +958,7 @@ export const DocumentsView = () => {
     createDocument(
       {
         name: draftName || "Untitled document",
+        showLogo: draftShowLogo,
         templateId: activeTemplate.id,
         values: draftValues,
       },
@@ -1159,6 +1174,12 @@ export const DocumentsView = () => {
             </div>
 
             <div className="mt-6 grid gap-5">
+              {availableEditorLogo ? (
+                <LogoVisibilityToggle
+                  checked={draftShowLogo}
+                  onChange={setDraftShowLogo}
+                />
+              ) : null}
               <TemplateForm
                 documentNameField={
                   <Input
@@ -1641,7 +1662,7 @@ export const DocumentsView = () => {
         documentName={
           previewDocument?.values.title?.trim() || previewDocument?.name
         }
-        logo={previewDocument?.branding?.logo}
+        logo={previewDocument ? visibleLogo(previewDocument) : undefined}
         mode="document"
         onClose={() => setPreviewDocument(null)}
         onDelete={() => {
@@ -1689,7 +1710,7 @@ export const DocumentsView = () => {
           exportDocument?.name ||
           "Document"
         }
-        logo={exportDocument?.branding?.logo}
+        logo={exportDocument ? visibleLogo(exportDocument) : undefined}
         onClose={() => setExportDocument(null)}
         open={Boolean(exportDocument)}
         template={exportDocument ? templateOf(exportDocument) : null}
