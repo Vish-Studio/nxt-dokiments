@@ -1,9 +1,12 @@
 import "server-only";
 
+import { after } from "next/server";
+
 import { isSuperadmin } from "@/lib/admin/access";
 import { ApiError } from "@/lib/api/errors";
 import { assertSameOrigin } from "@/lib/api/same-origin";
 import { type AuthenticatedSession, withSession } from "@/lib/api/with-session";
+import { recordAdminAction } from "@/lib/firebase/server-admin-audit";
 import { getFirestoreDocument, readString } from "@/lib/firebase/server-firestore";
 
 /**
@@ -17,6 +20,9 @@ import { getFirestoreDocument, readString } from "@/lib/firebase/server-firestor
  * Refuses with `404`, not `403`, so the admin API does not confirm it exists
  * to a customer who probes it. `firestore.rules` still checks the role on every
  * read, as the second gate.
+ *
+ * Every request that passes both checks is recorded in the audit log, see
+ * {@link recordAdminAction}.
  *
  * Requests that change data (anything but `GET`, `HEAD`, `OPTIONS`) must also
  * come from this site's own origin, see {@link assertSameOrigin}; others get `403`.
@@ -49,6 +55,11 @@ export const withSuperadmin = <TContext = unknown>(
     }
 
     assertSameOrigin(request);
+
+    // After the response, so a slow or failed audit write never delays or
+    // fails the request. Scheduled before the handler runs, so an attempt that
+    // ends in an error is still on record.
+    after(() => recordAdminAction(request, session));
 
     return handler(request, context, session);
   });
