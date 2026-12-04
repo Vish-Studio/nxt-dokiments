@@ -566,6 +566,33 @@ service cloud.firestore {
         && request.resource.data.status == 'subscribed';
     }
 
+    // --- auditLog/{entryId} — what administrators did, append-only ---------------
+    //
+    // Written by `withSuperadmin` as the administrator who made the request, so
+    // an entry always carries that administrator's own uid. Nobody edits or
+    // deletes one: the log is only useful if it cannot be rewritten. Entries
+    // hold the method, an area, an action and an ID, never a request body.
+    match /auditLog/{entryId} {
+      allow read: if isSuperadmin();
+      allow create: if isSuperadmin()
+        && request.resource.data.keys().hasOnly(['action', 'adminName',
+          'adminUid', 'area', 'at', 'isDestructive', 'method', 'target'])
+        && request.resource.data.keys().hasAll(['action', 'adminName',
+          'adminUid', 'area', 'at', 'isDestructive', 'method', 'target'])
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.at is timestamp
+        && request.resource.data.isDestructive is bool
+        && request.resource.data.action is string
+        && request.resource.data.action.size() <= 120
+        && request.resource.data.adminName is string
+        && request.resource.data.adminName.size() <= 120
+        && request.resource.data.area in ['Feedback', 'Invoices', 'Newsletter', 'System', 'Users']
+        && request.resource.data.method in ['DELETE', 'GET', 'PATCH', 'POST', 'PUT']
+        && request.resource.data.target is string
+        && request.resource.data.target.size() <= 300;
+      allow update, delete: if false;
+    }
+
     // --- invoiceRuns/{runId} — invoices Dokiments sends its own subscribers ------
     //
     // Written by the admin portal (/api/admin/invoices) and the daily scheduled
