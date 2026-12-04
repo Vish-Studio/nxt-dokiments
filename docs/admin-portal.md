@@ -39,7 +39,7 @@ document sharing is switched off.
 
 | Route | Data | Source |
 | --- | --- | --- |
-| `/admin` Overview | Accounts, plans, feedback, sign-ups: real. Document mix and admin actions: sample | `/api/admin/users`, `/api/admin/feedback` |
+| `/admin` Overview | Accounts, plans, feedback, sign-ups: real. Document mix: sample | `/api/admin/users`, `/api/admin/feedback`, `/api/admin/audit` |
 | `/admin/users`, `/admin/users/[uid]` | Real | `/api/admin/users`, `/api/admin/users/{uid}` |
 | `/admin/plans` | Counts and features real; change history sample | users + `getPlanFeatures` |
 | `/admin/invoices`, `/admin/invoices/[id]` | Real: subscribers, this month's status, runs, sending, every invoice (see Invoices) | `/api/admin/users`, `/api/admin/invoices`, `/api/admin/invoices/history` |
@@ -53,7 +53,7 @@ document sharing is switched off.
 | `/admin/promotions`, `/admin/promotions/[id]` | Campaigns start from the real registry (`promo-codes.ts`), editable in-session; usage sample | `promotions/dummy-data.ts`, `admin-promotions-store` |
 | `/admin/notifications` | Push flag real; devices and sends sample | `notifications/dummy-data.ts` |
 | `/admin/system` | Real: flags, config checks (presence only), version, administrators | `/api/admin/system` |
-| `/admin/audit` | Sample | `audit/dummy-data.ts` |
+| `/admin/audit` | Real: every admin request, 50 a page, newest first | `/api/admin/audit` |
 
 Every sample area shows an `AdminSampleNotice` and is listed in
 `src/lib/admin/sample-data.ts`.
@@ -246,6 +246,25 @@ expired links; a named data protection officer (s.22(2)(e)); a breach plan
 (72 hours to the Commissioner, s.25); and briefing every superadmin (s.31(6)).
 This is a design review, not legal advice.
 
+## Audit log
+
+`withSuperadmin` records every request that passes its role and origin checks
+in `auditLog/{id}`, in `after()` so it never slows or fails the request. An
+entry holds the administrator's uid and display name, the method, an area, an
+action, an ID from the URL (`All` for a list) and the time. It is built from
+the method and path only (`describeAdminRequest`), never a body, token or email,
+so a new admin route is recorded the day it is added; an area that
+`describeAdminRequest` does not know yet is not recorded, so add it there with
+the route. Reads of the log itself are not recorded.
+
+`firestore.rules` lets a superadmin read the log and create an entry in their
+own name, with a fixed set of fields, and lets nobody update or delete one.
+Pages are 50 entries, keyed by time (`before`), so reading far back costs the
+same as reading the newest page. Each admin request adds one small write.
+
+Before any admin write route is added (plan change, suspend), check it is
+described well in `describe-request.ts`: its action reads as a sentence.
+
 ## Moving a sample area to Firestore
 
 Each `src/lib/admin/<area>/dummy-data.ts` exposes one getter and says, in its
@@ -256,7 +275,6 @@ add a hook to `use-admin.ts`, swap the view's getter for the hook inside
 `AdminQueryState`, remove the notice, and delete the area from
 `sampleDataAreas`.
 
-- **Audit log**: `auditLog/{id}`, append-only, written by every admin write route. Add it before any admin write (plan change, suspend).
 - **Promotions**: `promoCampaigns/{id}` (read by the redeem route, write superadmin); `findPromoCode` checks it, with the registry as fallback, plus dates, state and cap.
 - **Marketplace banner**: `siteContent/marketplaceBanner` (read signed in, write superadmin); `MarketplacePromoBanner` reads the live slides with today's code slides as fallback.
 - **Sharing**: never open `sharedDocuments` to superadmins. Write the totals into a server-side aggregate (`stats/sharing`) and add `/api/admin/sharing/{id}` that returns `ShareLookup` fields only, refuses a lookup without a reason, and writes it to the audit log.
