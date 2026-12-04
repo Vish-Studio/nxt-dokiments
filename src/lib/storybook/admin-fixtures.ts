@@ -1,4 +1,5 @@
 import type {
+  AdminAuditEntry,
   AdminSystemStatus,
   AdminUserAccount,
   NewsletterSubscriber,
@@ -102,6 +103,45 @@ export const adminStoryAccounts: AdminUserAccount[] = [
     role: "superadmin",
     uid: "u_admin_anthony",
   }),
+];
+
+const ADMIN_STORY_NOW = Date.UTC(2026, 10, 28, 9, 40);
+
+/** Recent admin actions as `GET /api/admin/audit` returns them, newest first. */
+export const adminStoryAuditEntries: AdminAuditEntry[] = [
+  {
+    action: "Viewed accounts",
+    adminName: "Anthony Alverizko",
+    adminUid: "u_admin_anthony",
+    area: "Users",
+    at: ADMIN_STORY_NOW - 30 * 60_000,
+    id: "a3",
+    isDestructive: false,
+    method: "GET",
+    target: "All",
+  },
+  {
+    action: "Sent invoice run",
+    adminName: "Anthony Alverizko",
+    adminUid: "u_admin_anthony",
+    area: "Invoices",
+    at: ADMIN_STORY_NOW - 3_600_000,
+    id: "a2",
+    isDestructive: false,
+    method: "POST",
+    target: "run_nov",
+  },
+  {
+    action: "Deleted account",
+    adminName: "Rina Kowalski",
+    adminUid: "u_admin_rina",
+    area: "Users",
+    at: ADMIN_STORY_NOW - 86_400_000,
+    id: "a1",
+    isDestructive: true,
+    method: "DELETE",
+    target: "u_old",
+  },
 ];
 
 export const adminStoryFeedback: FeedbackEntry[] = [

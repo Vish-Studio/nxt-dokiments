@@ -16,32 +16,54 @@ import { AdminSampleNotice } from "@/components/admin/admin-sample-notice/admin-
 import { AdminStatTile } from "@/components/admin/admin-stat-tile/admin-stat-tile";
 import { Avatar } from "@/components/commons/avatar/avatar";
 import { SettingsCard } from "@/components/dashboard/settings-card/settings-card";
-import { useAdminFeedbackQuery, useAdminUsersQuery } from "@/hooks/queries/use-admin";
-import { listSampleAuditEntries } from "@/lib/admin/audit/dummy-data";
+import {
+  useAdminFeedbackQuery,
+  useAdminUsersQuery,
+} from "@/hooks/queries/use-admin";
+import { useAdminAuditQuery } from "@/hooks/queries/use-admin-audit";
 import { getDocumentStats } from "@/lib/admin/documents/dummy-data";
-import { formatCount, formatDateTime, formatDayMonth, formatShare, pluralise } from "@/lib/admin/format";
-import { countByRole, countJoinedSince, countPaidAccounts, weeklySignups } from "@/lib/admin/users/user-stats";
+import {
+  formatCount,
+  formatDateTime,
+  formatDayMonth,
+  formatShare,
+  pluralise,
+} from "@/lib/admin/format";
+import {
+  countByRole,
+  countJoinedSince,
+  countPaidAccounts,
+  weeklySignups,
+} from "@/lib/admin/users/user-stats";
 import { planNames } from "@/lib/subscription/plan-access";
 import type { UserRole } from "@/types/auth";
 
 const WEEK_MS = 7 * 86_400_000;
 
 /** Plans in the order a customer moves through them; staff and complimentary last. */
-const planOrder: UserRole[] = ["free", "silver", "gold", "special", "superadmin"];
+const planOrder: UserRole[] = [
+  "free",
+  "silver",
+  "gold",
+  "special",
+  "superadmin",
+];
 
 /**
  * The admin Overview: KPI tiles, sign-ups, plan mix, document mix, what needs a
  * look and the latest admin actions.
  *
- * Accounts and feedback are real (`/api/admin/*`). Document volume and the
- * admin actions are sample data until those collections exist, and their cards
- * say so.
+ * Accounts, feedback and the recent admin actions are real (`/api/admin/*`).
+ * Document volume is sample data until that collection exists, and its card
+ * says so. The recent actions load on their own, so a slow audit log never
+ * holds up the rest of the page.
  */
 export const AdminOverviewView = () => {
   const users = useAdminUsersQuery();
   const feedback = useAdminFeedbackQuery();
   const documents = getDocumentStats();
-  const recentActions = listSampleAuditEntries().slice(0, 4);
+  const audit = useAdminAuditQuery();
+  const recentActions = audit.data?.pages[0]?.entries.slice(0, 4) ?? [];
 
   const accounts = users.data ?? [];
   const entries = feedback.data ?? [];
@@ -52,7 +74,10 @@ export const AdminOverviewView = () => {
   const newThisWeek = countJoinedSince(accounts, now - WEEK_MS);
   const signups = weeklySignups(accounts, now, 12);
   const problems = entries.filter((entry) => entry.type === "problem");
-  const lastMonthDocuments = documents.daily.reduce((sum, day) => sum + day.count, 0);
+  const lastMonthDocuments = documents.daily.reduce(
+    (sum, day) => sum + day.count,
+    0,
+  );
 
   return (
     <AdminQueryState
@@ -102,7 +127,10 @@ export const AdminOverviewView = () => {
         <div className="grid gap-4 xl:grid-cols-3">
           <SettingsCard
             className="xl:col-span-2"
-            description={`${pluralise(signups.reduce((sum, week) => sum + week.count, 0), "sign-up")} in the last 12 weeks.`}
+            description={`${pluralise(
+              signups.reduce((sum, week) => sum + week.count, 0),
+              "sign-up",
+            )} in the last 12 weeks.`}
             icon={ChartBarIcon}
             title="New sign-ups per week"
             tone="blue"
@@ -154,7 +182,10 @@ export const AdminOverviewView = () => {
               <AdminSampleNotice reason="Documents are private to each account, so they can't be counted across accounts yet." />
               <AdminBarList
                 barClassName="bg-play-purple"
-                items={documents.types.map((type) => ({ label: type.label, value: type.count }))}
+                items={documents.types.map((type) => ({
+                  label: type.label,
+                  value: type.count,
+                }))}
                 label="Documents by type"
               />
             </div>
@@ -176,7 +207,9 @@ export const AdminOverviewView = () => {
                     <span className="grid h-8 min-w-11 place-items-center rounded-field bg-nox-noir px-2 font-title font-bold text-white">
                       {formatCount(problems.length)}
                     </span>
-                    <span className="flex-1">Problem reports in the feedback inbox</span>
+                    <span className="flex-1">
+                      Problem reports in the feedback inbox
+                    </span>
                   </Link>
                 </li>
                 <li>
@@ -207,7 +240,19 @@ export const AdminOverviewView = () => {
               tone="teal"
             >
               <div className="grid gap-3">
-                <AdminSampleNotice reason="Nothing records admin actions yet." />
+                {audit.isError ? (
+                  <p className="text-sm text-error">
+                    We couldn&apos;t load the audit log.
+                  </p>
+                ) : audit.isPending ? (
+                  <p className="text-sm text-nox-noir/60">
+                    Loading recent actions
+                  </p>
+                ) : recentActions.length === 0 ? (
+                  <p className="text-sm text-nox-noir/60">
+                    Nothing recorded yet.
+                  </p>
+                ) : null}
                 <ul className="grid gap-3">
                   {recentActions.map((entry) => (
                     <li
@@ -219,7 +264,8 @@ export const AdminOverviewView = () => {
                         size="sm"
                       />
                       <span className="min-w-0 flex-1">
-                        <b className="font-title">{entry.adminName}</b> {entry.action.toLowerCase()} · {entry.target}
+                        <b className="font-title">{entry.adminName}</b>{" "}
+                        {entry.action.toLowerCase()} · {entry.target}
                       </span>
                       <time
                         className="shrink-0 text-xs text-nox-noir/60"
