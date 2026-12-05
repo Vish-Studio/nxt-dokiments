@@ -572,14 +572,32 @@ service cloud.firestore {
     // an entry always carries that administrator's own uid. Nobody edits or
     // deletes one: the log is only useful if it cannot be rewritten. Entries
     // hold the method, an area, an action and an ID, never a request body.
+    //
+    // One exception: the daily invoice job signs in as the billing superadmin
+    // and records its sends under a fixed system actor instead of that
+    // account's uid. The exception is exactly one shape (the Invoices area, the
+    // SCHEDULED method, an action that starts "Scheduled invoice run", not
+    // destructive), so it cannot be used to write an entry in a person's name.
     match /auditLog/{entryId} {
+      function entryKeys() {
+        return ['action', 'adminName', 'adminUid', 'area', 'at',
+          'isDestructive', 'method', 'target'];
+      }
+
+      function isScheduledInvoiceEntry() {
+        let entry = request.resource.data;
+        return entry.adminUid == 'system:invoice-scheduler'
+          && entry.adminName == 'Scheduled invoice send'
+          && entry.area == 'Invoices'
+          && entry.method == 'SCHEDULED'
+          && entry.isDestructive == false
+          && entry.action.matches('Scheduled invoice run.*');
+      }
+
       allow read: if isSuperadmin();
       allow create: if isSuperadmin()
-        && request.resource.data.keys().hasOnly(['action', 'adminName',
-          'adminUid', 'area', 'at', 'isDestructive', 'method', 'target'])
-        && request.resource.data.keys().hasAll(['action', 'adminName',
-          'adminUid', 'area', 'at', 'isDestructive', 'method', 'target'])
-        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(entryKeys())
+        && request.resource.data.keys().hasAll(entryKeys())
         && request.resource.data.at is timestamp
         && request.resource.data.isDestructive is bool
         && request.resource.data.action is string
@@ -587,9 +605,12 @@ service cloud.firestore {
         && request.resource.data.adminName is string
         && request.resource.data.adminName.size() <= 120
         && request.resource.data.area in ['Feedback', 'Invoices', 'Newsletter', 'System', 'Users']
-        && request.resource.data.method in ['DELETE', 'GET', 'PATCH', 'POST', 'PUT']
+        && request.resource.data.method is string
         && request.resource.data.target is string
-        && request.resource.data.target.size() <= 300;
+        && request.resource.data.target.size() <= 300
+        && ((request.resource.data.adminUid == request.auth.uid
+            && request.resource.data.method in ['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
+          || isScheduledInvoiceEntry());
       allow update, delete: if false;
     }
 
