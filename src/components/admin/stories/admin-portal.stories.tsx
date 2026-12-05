@@ -29,6 +29,7 @@ import {
 import { marketplaceTemplates } from "@/lib/market-place";
 import { templateStyles } from "@/lib/market-place/styles";
 import {
+  adminStoryAccountCounts,
   adminStoryAccounts,
   adminStoryAuditEntries,
   adminStoryFeedback,
@@ -89,23 +90,25 @@ const seedSuperadmin = () => {
                 ? { accounts: adminStoryAccounts }
                 : url.includes("/api/admin/feedback")
                   ? { feedback: adminStoryFeedback }
-                  : url.includes("/api/admin/audit")
-                    ? {
-                        page: {
-                          entries: adminStoryAuditEntries,
-                          nextCursor: null,
-                        },
-                      }
-                    : url.includes("/api/admin/newsletter")
-                      ? { subscribers: adminStorySubscribers }
-                      : url.includes("/api/admin/system")
-                        ? { system: adminStorySystem }
-                        : url.includes("/api/templates")
-                          ? {
-                              styles: templateStyles,
-                              templates: marketplaceTemplates,
-                            }
-                          : { notifications: [] };
+                  : url.includes("/api/admin/account-counts")
+                    ? { counts: adminStoryAccountCounts }
+                    : url.includes("/api/admin/audit")
+                      ? {
+                          page: {
+                            entries: adminStoryAuditEntries,
+                            nextCursor: null,
+                          },
+                        }
+                      : url.includes("/api/admin/newsletter")
+                        ? { subscribers: adminStorySubscribers }
+                        : url.includes("/api/admin/system")
+                          ? { system: adminStorySystem }
+                          : url.includes("/api/templates")
+                            ? {
+                                styles: templateStyles,
+                                templates: marketplaceTemplates,
+                              }
+                            : { notifications: [] };
     return new Response(JSON.stringify(body));
   }) as typeof window.fetch;
 };

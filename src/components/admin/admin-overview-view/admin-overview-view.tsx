@@ -16,10 +16,8 @@ import { AdminSampleNotice } from "@/components/admin/admin-sample-notice/admin-
 import { AdminStatTile } from "@/components/admin/admin-stat-tile/admin-stat-tile";
 import { Avatar } from "@/components/commons/avatar/avatar";
 import { SettingsCard } from "@/components/dashboard/settings-card/settings-card";
-import {
-  useAdminFeedbackQuery,
-  useAdminUsersQuery,
-} from "@/hooks/queries/use-admin";
+import { useAdminFeedbackQuery } from "@/hooks/queries/use-admin";
+import { useAdminAccountCountsQuery } from "@/hooks/queries/use-admin-account-counts";
 import { useAdminAuditQuery } from "@/hooks/queries/use-admin-audit";
 import { getDocumentStats } from "@/lib/admin/documents/dummy-data";
 import {
@@ -29,16 +27,8 @@ import {
   formatShare,
   pluralise,
 } from "@/lib/admin/format";
-import {
-  countByRole,
-  countJoinedSince,
-  countPaidAccounts,
-  weeklySignups,
-} from "@/lib/admin/users/user-stats";
 import { planNames } from "@/lib/subscription/plan-access";
 import type { UserRole } from "@/types/auth";
-
-const WEEK_MS = 7 * 86_400_000;
 
 /** Plans in the order a customer moves through them; staff and complimentary last. */
 const planOrder: UserRole[] = [
@@ -59,20 +49,24 @@ const planOrder: UserRole[] = [
  * holds up the rest of the page.
  */
 export const AdminOverviewView = () => {
-  const users = useAdminUsersQuery();
+  const counts = useAdminAccountCountsQuery();
   const feedback = useAdminFeedbackQuery();
   const documents = getDocumentStats();
   const audit = useAdminAuditQuery();
   const recentActions = audit.data?.pages[0]?.entries.slice(0, 4) ?? [];
 
-  const accounts = users.data ?? [];
   const entries = feedback.data ?? [];
-  // "Now" is when accounts were loaded, so every number agrees with the data on screen.
-  const now = users.dataUpdatedAt;
-  const roleCounts = countByRole(accounts);
-  const paid = countPaidAccounts(accounts);
-  const newThisWeek = countJoinedSince(accounts, now - WEEK_MS);
-  const signups = weeklySignups(accounts, now, 12);
+  const roleCounts = counts.data?.byRole ?? {
+    free: 0,
+    gold: 0,
+    silver: 0,
+    special: 0,
+    superadmin: 0,
+  };
+  const totalAccounts = counts.data?.total ?? 0;
+  const paid = counts.data?.paid ?? 0;
+  const newThisWeek = counts.data?.newThisWeek ?? 0;
+  const signups = counts.data?.signups ?? [];
   const problems = entries.filter((entry) => entry.type === "problem");
   const lastMonthDocuments = documents.daily.reduce(
     (sum, day) => sum + day.count,
@@ -82,11 +76,11 @@ export const AdminOverviewView = () => {
   return (
     <AdminQueryState
       errorTitle="We couldn't load the overview"
-      isError={users.isError || feedback.isError}
-      isPending={users.isPending || feedback.isPending}
+      isError={counts.isError || feedback.isError}
+      isPending={counts.isPending || feedback.isPending}
       loadingMessage="Loading the overview"
       onRetry={() => {
-        void users.refetch();
+        void counts.refetch();
         void feedback.refetch();
       }}
     >
@@ -98,12 +92,12 @@ export const AdminOverviewView = () => {
             note={`${pluralise(newThisWeek, "new account")} this week`}
             toneClassName="bg-play-blue"
             trend={newThisWeek > 0 ? "up" : "neutral"}
-            value={formatCount(accounts.length)}
+            value={formatCount(totalAccounts)}
           />
           <AdminStatTile
             href="/admin/plans"
             label="Paid subscribers"
-            note={`${formatShare(paid, accounts.length)} of accounts on Silver or Gold`}
+            note={`${formatShare(paid, totalAccounts)} of accounts on Silver or Gold`}
             toneClassName="bg-play-purple"
             value={formatCount(paid)}
           />
@@ -163,7 +157,7 @@ export const AdminOverviewView = () => {
             <AdminBarList
               items={planOrder.map((role) => ({
                 label: planNames[role],
-                note: formatShare(roleCounts[role], accounts.length),
+                note: formatShare(roleCounts[role], totalAccounts),
                 value: roleCounts[role],
               }))}
               label="Accounts by plan"

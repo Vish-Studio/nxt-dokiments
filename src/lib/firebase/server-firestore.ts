@@ -568,8 +568,28 @@ export const appendFirestoreArrayElements = async (
 /** A single-field filter for `runFirestoreQuery`. */
 export type FirestoreQueryFilter = {
   field: string;
-  op: "ARRAY_CONTAINS" | "EQUAL" | "LESS_THAN";
+  op: "ARRAY_CONTAINS" | "EQUAL" | "GREATER_THAN_OR_EQUAL" | "LESS_THAN";
   value: FirestoreValue;
+};
+
+/** The `where` clause for a list of filters: none, one as is, or several joined by AND. */
+const toWhere = (filters: FirestoreQueryFilter[]) => {
+  const clauses = filters.map((entry) => ({
+    fieldFilter: {
+      field: { fieldPath: entry.field },
+      op: entry.op,
+      value: entry.value,
+    },
+  }));
+
+  if (clauses.length === 0) return {};
+
+  return {
+    where:
+      clauses.length === 1
+        ? clauses[0]
+        : { compositeFilter: { filters: clauses, op: "AND" } },
+  };
 };
 
 /**
@@ -597,14 +617,6 @@ export const runFirestoreQuery = async (
   limit = 200,
   orderBy?: { direction: "ASCENDING" | "DESCENDING"; field: string },
 ): Promise<FirestoreDocument[]> => {
-  const filters = (Array.isArray(filter) ? filter : [filter]).map((entry) => ({
-    fieldFilter: {
-      field: { fieldPath: entry.field },
-      op: entry.op,
-      value: entry.value,
-    },
-  }));
-
   const response = await fetchUpstream(
     `${firestoreBaseUrl()}/projects/${serverFirebaseConfig.projectId}/databases/(default)/documents:runQuery`,
     {
@@ -622,14 +634,7 @@ export const runFirestoreQuery = async (
                 ],
               }
             : {}),
-          ...(filters.length === 0
-            ? {}
-            : {
-                where:
-                  filters.length === 1
-                    ? filters[0]
-                    : { compositeFilter: { filters, op: "AND" } },
-              }),
+          ...toWhere(Array.isArray(filter) ? filter : [filter]),
         },
       }),
       headers: {
@@ -655,6 +660,70 @@ export const runFirestoreQuery = async (
   }
 
   return body.flatMap((entry) => (entry.document ? [entry.document] : []));
+};
+
+/**
+ * Counts the documents in a top-level collection that match every filter, using
+ * Firestore's server-side `count` aggregation (`documents:runAggregationQuery`).
+ *
+ * The count is computed in Firestore and only the number comes back, so no
+ * document, and no personal data, crosses the wire. It is billed at one read per
+ * 1,000 index entries counted (at least one), instead of one read per document.
+ * Security rules are evaluated against the query as for {@link runFirestoreQuery}.
+ *
+ * @param collectionId - Top-level collection name, e.g. `users`.
+ * @param filter - Conditions documents must meet, all of them; none counts the whole collection.
+ * @param idToken - Firebase ID token used to authorise the request.
+ * @returns How many documents match.
+ * @throws When the request fails, including a `FirestorePermissionDeniedError`,
+ *   or when the reply has no count.
+ */
+export const countFirestoreDocuments = async (
+  collectionId: string,
+  filter: FirestoreQueryFilter | FirestoreQueryFilter[],
+  idToken: string,
+): Promise<number> => {
+  const response = await fetchUpstream(
+    `${firestoreBaseUrl()}/projects/${serverFirebaseConfig.projectId}/databases/(default)/documents:runAggregationQuery`,
+    {
+      body: JSON.stringify({
+        structuredAggregationQuery: {
+          aggregations: [{ alias: "total", count: {} }],
+          structuredQuery: {
+            from: [{ collectionId }],
+            ...toWhere(Array.isArray(filter) ? filter : [filter]),
+          },
+        },
+      }),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      method: "POST",
+    },
+  );
+
+  const body = (await response.json().catch(() => null)) as
+    | (FirestoreErrorBody & { length?: undefined })
+    | { result?: { aggregateFields?: { total?: FirestoreValue } } }[]
+    | null;
+
+  if (!response.ok || !Array.isArray(body)) {
+    throw toFirestoreError(
+      response,
+      Array.isArray(body) ? undefined : body?.error?.message,
+      "Unable to count the requested collection.",
+      idToken,
+    );
+  }
+
+  const total = readInteger(body[0]?.result?.aggregateFields?.total);
+
+  if (total === undefined) {
+    throw new Error("Firestore returned no count.");
+  }
+
+  return total;
 };
 
 /**
