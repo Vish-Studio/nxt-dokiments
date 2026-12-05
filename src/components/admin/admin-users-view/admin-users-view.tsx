@@ -7,14 +7,16 @@ import { useMemo, useState } from "react";
 import { AdminQueryState } from "@/components/admin/admin-query-state/admin-query-state";
 import { Avatar } from "@/components/commons/avatar/avatar";
 import { Badge, type BadgeVariant } from "@/components/commons/badge/badge";
+import { Button } from "@/components/commons/button/button";
 import CollectionToolbar from "@/components/commons/collection-toolbar/collection-toolbar";
 import { EmptyState } from "@/components/commons/empty-state/empty-state";
 import { TabMenu } from "@/components/commons/tab-menu/tab-menu";
 import { DashboardList } from "@/components/dashboard/dashboard-list/dashboard-list";
 import { DashboardListRow } from "@/components/dashboard/dashboard-list-row/dashboard-list-row";
-import { useAdminUsersQuery } from "@/hooks/queries/use-admin";
+import { useAdminAccountCountsQuery } from "@/hooks/queries/use-admin-account-counts";
+import { useAdminAccountListQuery } from "@/hooks/queries/use-admin-account-list";
 import { formatCount, formatDate, pluralise } from "@/lib/admin/format";
-import { type AccountSort, countByRole, filterAccounts } from "@/lib/admin/users/user-stats";
+import { type AccountSort, filterAccounts } from "@/lib/admin/users/user-stats";
 import { iconSize } from "@/lib/icons";
 import { planNames } from "@/lib/subscription/plan-access";
 import type { UserRole } from "@/types/auth";
@@ -44,22 +46,32 @@ const sortOptions = [
 ];
 
 /**
- * The admin Users list: every account, with plan tabs, search and sort, each row
- * opening the account's page.
+ * The admin Users list: accounts newest first, 50 at a time, with plan tabs,
+ * search and sort, each row opening the account's page.
  *
- * Real data from `GET /api/admin/users`. Plan changes and suspensions are not
- * offered: nothing records admin actions yet, and changing a customer's plan
+ * Real data from `GET /api/admin/account-list`. The tab badges are Firestore
+ * counts, so they are exact however few pages are loaded; the tabs, search and
+ * sort work on the accounts loaded so far, and Load more brings in older ones.
+ * Profiles with no creation date cannot be paged and are reported, not hidden.
+ * Plan changes and suspensions are not offered: changing a customer's plan
  * without a trail is the one thing an admin tool must not do.
  */
 export const AdminUsersView = () => {
   const router = useRouter();
-  const users = useAdminUsersQuery();
+  const list = useAdminAccountListQuery();
+  const planCounts = useAdminAccountCountsQuery();
   const [role, setRole] = useState<UserRole | "all">("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<AccountSort>("newest");
 
-  const accounts = useMemo(() => users.data ?? [], [users.data]);
-  const counts = countByRole(accounts);
+  const accounts = useMemo(
+    () => list.data?.pages.flatMap((page) => page.accounts) ?? [],
+    [list.data],
+  );
+  const total = list.data?.pages[0]?.total ?? null;
+  const unlisted =
+    total !== null && !list.hasNextPage ? Math.max(0, total - accounts.length) : 0;
+  const isNarrowed = Boolean(search) || role !== "all";
   const visible = useMemo(
     () => filterAccounts(accounts, { role, search, sort }),
     [accounts, role, search, sort],
@@ -68,17 +80,19 @@ export const AdminUsersView = () => {
   return (
     <AdminQueryState
       errorTitle="We couldn't load accounts"
-      isError={users.isError}
-      isPending={users.isPending}
+      isError={list.isError && !list.isFetchNextPageError}
+      isPending={list.isPending}
       loadingMessage="Loading accounts"
-      onRetry={() => void users.refetch()}
+      onRetry={() => void list.refetch()}
     >
       <div className="admin-users-view flex min-h-0 flex-1 flex-col gap-2">
         <TabMenu
           ariaLabel="Filter accounts by plan"
           className="mb-2 self-start"
           items={tabRoles.map((id) => ({
-            badge: formatCount(id === "all" ? accounts.length : counts[id]),
+            badge: planCounts.data
+              ? formatCount(id === "all" ? planCounts.data.total : planCounts.data.byRole[id])
+              : undefined,
             id,
             label: id === "all" ? "All" : planNames[id],
           }))}
@@ -96,17 +110,27 @@ export const AdminUsersView = () => {
           }}
           onSearch={setSearch}
           onSort={(value) => setSort(value as AccountSort)}
-          resultLabel={pluralise(visible.length, "account")}
+          resultLabel={
+            list.hasNextPage && total !== null
+              ? `${pluralise(visible.length, "account")} · ${formatCount(accounts.length)} of ${formatCount(total)} loaded`
+              : pluralise(visible.length, "account")
+          }
           search={search}
           searchLabel="Search accounts"
-          searchPlaceholder="Search by name, email, company or UID"
+          searchPlaceholder="Search loaded accounts"
           sort={sort}
           sortOptions={sortOptions}
         />
 
         {visible.length === 0 ? (
           <EmptyState
-            description={search ? "Try another name, email or UID." : "No account is on this plan yet."}
+            description={
+              list.hasNextPage && isNarrowed
+                ? "Nothing in the accounts loaded so far. Load more to look further back."
+                : search
+                  ? "Try another name, email or UID."
+                  : "No account is on this plan yet."
+            }
             icon={<UsersIcon aria-hidden size={iconSize.feature} weight="bold" />}
             title={search ? "No matching accounts" : "No accounts here"}
           />
@@ -148,6 +172,35 @@ export const AdminUsersView = () => {
             ))}
           </DashboardList>
         )}
+
+        {list.hasNextPage ? (
+          <Button
+            className="justify-self-center self-center"
+            disabled={list.isFetchingNextPage}
+            onClick={() => void list.fetchNextPage()}
+            variant="secondary"
+          >
+            {list.isFetchingNextPage ? "Loading" : "Load older accounts"}
+          </Button>
+        ) : null}
+        {list.isFetchNextPageError ? (
+          <p
+            className="text-center text-sm text-error"
+            role="alert"
+          >
+            We couldn&apos;t load older accounts. Try again.
+          </p>
+        ) : null}
+        {unlisted > 0 ? (
+          <p
+            className="text-center text-xs text-nox-noir/60"
+            role="note"
+          >
+            {pluralise(unlisted, "account")} can&apos;t be listed here because
+            {unlisted === 1 ? " it has" : " they have"} no creation date. They
+            still count in the totals.
+          </p>
+        ) : null}
       </div>
     </AdminQueryState>
   );
