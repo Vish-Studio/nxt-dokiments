@@ -10,11 +10,10 @@ import { Badge } from "@/components/commons/badge/badge";
 import { DashboardList } from "@/components/dashboard/dashboard-list/dashboard-list";
 import { DashboardListRow } from "@/components/dashboard/dashboard-list-row/dashboard-list-row";
 import { SettingsCard } from "@/components/dashboard/settings-card/settings-card";
-import { useAdminUsersQuery } from "@/hooks/queries/use-admin";
+import { useAdminAccountCountsQuery } from "@/hooks/queries/use-admin-account-counts";
 import { formatCount, formatDateTime, formatShare } from "@/lib/admin/format";
 import { listSamplePlanChanges, type PlanChangeSource } from "@/lib/admin/plans/dummy-data";
 import { type AdminStatusTone } from "@/lib/admin/status-tone";
-import { countByRole } from "@/lib/admin/users/user-stats";
 import { iconSize } from "@/lib/icons";
 import { getPlanFeatures, planNames } from "@/lib/subscription/plan-access";
 import type { UserRole } from "@/types/auth";
@@ -46,18 +45,18 @@ const columns = [
  * changes are logged.
  */
 export const AdminPlansView = () => {
-  const users = useAdminUsersQuery();
-  const accounts = users.data ?? [];
-  const counts = countByRole(accounts);
+  const accountCounts = useAdminAccountCountsQuery();
+  const counts = accountCounts.data?.byRole ?? { free: 0, gold: 0, silver: 0, special: 0, superadmin: 0 };
+  const totalAccounts = accountCounts.data?.total ?? 0;
   const changes = listSamplePlanChanges();
 
   return (
     <AdminQueryState
       errorTitle="We couldn't load plans"
-      isError={users.isError}
-      isPending={users.isPending}
+      isError={accountCounts.isError}
+      isPending={accountCounts.isPending}
       loadingMessage="Loading plans"
-      onRetry={() => void users.refetch()}
+      onRetry={() => void accountCounts.refetch()}
     >
       <div className="admin-plans-view grid gap-4">
         <div className="grid gap-4 lg:grid-cols-3">
@@ -68,7 +67,7 @@ export const AdminPlansView = () => {
             >
               <div className="flex items-center justify-between gap-3">
                 <Badge variant={roleBadgeVariants[role]}>{planNames[role]}</Badge>
-                <span className="text-sm text-nox-noir/60">{formatShare(counts[role], accounts.length)} of accounts</span>
+                <span className="text-sm text-nox-noir/60">{formatShare(counts[role], totalAccounts)} of accounts</span>
               </div>
               <p className="font-title text-4xl font-bold leading-tight text-nox-noir">
                 {formatCount(counts[role])}

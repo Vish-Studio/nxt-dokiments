@@ -1,4 +1,5 @@
 import type {
+  AdminAccountCounts,
   AdminAuditEntry,
   AdminSystemStatus,
   AdminUserAccount,
@@ -104,6 +105,19 @@ export const adminStoryAccounts: AdminUserAccount[] = [
     uid: "u_admin_anthony",
   }),
 ];
+
+/** Account totals as `GET /api/admin/account-counts` returns them, matching the story accounts. */
+export const adminStoryAccountCounts: AdminAccountCounts = {
+  asOf: Date.UTC(2026, 10, 28, 9, 40),
+  byRole: { free: 4, gold: 2, silver: 2, special: 1, superadmin: 1 },
+  newThisWeek: 2,
+  paid: 4,
+  signups: [2, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 2].map((count, index) => ({
+    count,
+    weekStart: Date.UTC(2026, 10, 28, 9, 40) - (12 - index) * 7 * 86_400_000,
+  })),
+  total: 10,
+};
 
 const ADMIN_STORY_NOW = Date.UTC(2026, 10, 28, 9, 40);
 

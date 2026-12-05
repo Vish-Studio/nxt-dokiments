@@ -12,6 +12,11 @@ const areas: Record<
   string,
   { area: AdminAuditArea; plural: string; singular: string }
 > = {
+  "account-counts": {
+    area: "Users",
+    plural: "account counts",
+    singular: "account counts",
+  },
   feedback: { area: "Feedback", plural: "feedback", singular: "feedback" },
   invoices: {
     area: "Invoices",

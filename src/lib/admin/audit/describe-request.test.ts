@@ -6,6 +6,13 @@ describe("describeAdminRequest", () => {
   it.each([
     ["GET", "/api/admin/users", "Users", "Viewed accounts", "All"],
     ["GET", "/api/admin/users/abc123", "Users", "Viewed account", "abc123"],
+    [
+      "GET",
+      "/api/admin/account-counts",
+      "Users",
+      "Viewed account counts",
+      "All",
+    ],
     ["GET", "/api/admin/feedback", "Feedback", "Viewed feedback", "All"],
     ["GET", "/api/admin/system", "System", "Viewed system status", "All"],
     ["POST", "/api/admin/invoices", "Invoices", "Created invoice runs", "All"],
