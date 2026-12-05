@@ -13,6 +13,9 @@ export const queryKeys = {
     all: () => ["admin"] as const,
     /** Account totals for Overview and Plans. */
     accountCounts: () => ["admin", "account-counts"] as const,
+    /** Silver and Gold accounts, with or without the accounts that were invoiced. */
+    billingAccounts: (invoiced: boolean) =>
+      ["admin", "billing-accounts", invoiced] as const,
     /** The audit log, every page. */
     audit: () => ["admin", "audit"] as const,
     /** Every feedback submission. */

@@ -16,8 +16,8 @@ import { DashboardListRow } from "@/components/dashboard/dashboard-list-row/dash
 import {
   useAdminInvoiceHistoryQuery,
   useAdminInvoiceRunsQuery,
-  useAdminUsersQuery,
 } from "@/hooks/queries/use-admin";
+import { useAdminBillingAccountsQuery } from "@/hooks/queries/use-admin-billing-accounts";
 import { formatCount } from "@/lib/admin/format";
 import {
   formatInvoicePeriod,
@@ -63,7 +63,7 @@ const sectionTitle = "font-title text-xl font-bold text-nox-noir";
  */
 export const AdminInvoicesView = () => {
   const router = useRouter();
-  const users = useAdminUsersQuery();
+  const users = useAdminBillingAccountsQuery({ invoiced: true });
   const invoiceRuns = useAdminInvoiceRunsQuery();
   const history = useAdminInvoiceHistoryQuery();
   const runs = invoiceRuns.data ?? [];

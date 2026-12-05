@@ -7,10 +7,8 @@ import { AdminInvoiceRunForm } from "@/components/admin/admin-invoice-run-form/a
 import { AdminQueryState } from "@/components/admin/admin-query-state/admin-query-state";
 import { EmptyState } from "@/components/commons/empty-state/empty-state";
 import { LinkButton } from "@/components/commons/link-button/link-button";
-import {
-  useAdminInvoiceRunQuery,
-  useAdminUsersQuery,
-} from "@/hooks/queries/use-admin";
+import { useAdminInvoiceRunQuery } from "@/hooks/queries/use-admin";
+import { useAdminBillingAccountsQuery } from "@/hooks/queries/use-admin-billing-accounts";
 import { usePageHeader } from "@/hooks/use-page-header";
 import { createInvoiceRun } from "@/lib/admin/invoices/subscriber-invoice";
 import { iconSize } from "@/lib/icons";
@@ -30,7 +28,7 @@ export const AdminInvoiceRunEditor = ({
   runId,
 }: AdminInvoiceRunEditorProps) => {
   const isNew = runId === "new";
-  const users = useAdminUsersQuery();
+  const users = useAdminBillingAccountsQuery();
   const run = useAdminInvoiceRunQuery(runId);
   const [blank] = useState(() => createInvoiceRun());
 

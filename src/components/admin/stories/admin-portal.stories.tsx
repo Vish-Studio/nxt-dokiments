@@ -90,6 +90,8 @@ const seedSuperadmin = () => {
                 ? { accounts: adminStoryAccounts }
                 : url.includes("/api/admin/feedback")
                   ? { feedback: adminStoryFeedback }
+                  : url.includes("/api/admin/billing-accounts")
+                    ? { accounts: adminStoryAccounts }
                   : url.includes("/api/admin/account-counts")
                     ? { counts: adminStoryAccountCounts }
                     : url.includes("/api/admin/audit")

@@ -13,6 +13,13 @@ describe("describeAdminRequest", () => {
       "Viewed account counts",
       "All",
     ],
+    [
+      "GET",
+      "/api/admin/billing-accounts",
+      "Users",
+      "Viewed billing accounts",
+      "All",
+    ],
     ["GET", "/api/admin/feedback", "Feedback", "Viewed feedback", "All"],
     ["GET", "/api/admin/system", "System", "Viewed system status", "All"],
     ["POST", "/api/admin/invoices", "Invoices", "Created invoice runs", "All"],
