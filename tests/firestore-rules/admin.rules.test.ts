@@ -7,8 +7,8 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { collection, doc, getDoc, getDocs, query, setDoc, Timestamp, where } from "firebase/firestore";
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import { collection, doc, getCountFromServer, getDoc, getDocs, query, setDoc, Timestamp, where } from "firebase/firestore";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 let env: RulesTestEnvironment;
 
@@ -77,6 +77,22 @@ describe("users list", () => {
 
     await assertSucceeds(getDocs(administrators(adminDb())));
     await assertFails(getDocs(administrators(aliceDb())));
+  });
+});
+
+describe("users count", () => {
+  it("lets a superadmin count accounts, by plan and by sign-up date", async () => {
+    const users = (db: ReturnType<typeof adminDb>) => collection(db, "users");
+
+    expect((await assertSucceeds(getCountFromServer(users(adminDb())))).data().count).toBe(2);
+    await assertSucceeds(getCountFromServer(query(users(adminDb()), where("role", "==", "gold"))));
+    await assertSucceeds(
+      getCountFromServer(query(users(adminDb()), where("createdAt", ">=", Timestamp.fromMillis(0)))),
+    );
+  });
+
+  it("refuses a customer counting everyone", async () => {
+    await assertFails(getCountFromServer(collection(aliceDb(), "users")));
   });
 });
 

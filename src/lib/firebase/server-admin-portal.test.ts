@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getAccountCounts,
   getSystemStatus,
   getUserDetail,
   listAdministrators,
@@ -8,6 +9,7 @@ import {
 import type { AuthSession } from "@/types/auth";
 
 const firestore = vi.hoisted(() => ({
+  countFirestoreDocuments: vi.fn(),
   getFirestoreDocument: vi.fn(),
   listFirestoreCollection: vi.fn(),
   runFirestoreQuery: vi.fn(),
@@ -91,5 +93,77 @@ describe("getUserDetail", () => {
     feedback.listFeedbackForUser.mockResolvedValue([]);
 
     await expect(getUserDetail("ghost", session)).resolves.toBeNull();
+  });
+});
+
+type CountFilter = {
+  field: string;
+  value: { stringValue?: string; timestampValue?: string };
+};
+
+describe("getAccountCounts", () => {
+  const now = Date.UTC(2026, 11, 5);
+  const WEEK = 7 * 86_400_000;
+
+  // Answers each count by the filter it was asked for.
+  const stubCounts = (
+    perRole: Record<string, number>,
+    total: number,
+    perWeek: number[],
+  ) =>
+    firestore.countFirestoreDocuments.mockImplementation(
+      async (_collection: string, filter: CountFilter | CountFilter[]) => {
+        const filters = Array.isArray(filter) ? filter : [filter];
+        if (filters.length === 0) return total;
+        if (filters[0].field === "role")
+          return perRole[filters[0].value.stringValue ?? ""] ?? 0;
+        const start = Date.parse(filters[0].value.timestampValue ?? "");
+        return perWeek[Math.round((start - (now - 12 * WEEK)) / WEEK)];
+      },
+    );
+
+  it("counts every plan, derives Free from the total and never loads accounts", async () => {
+    stubCounts(
+      { gold: 2, silver: 2, special: 1, superadmin: 1 },
+      10,
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 3],
+    );
+
+    const counts = await getAccountCounts("token", now);
+
+    expect(counts.total).toBe(10);
+    expect(counts.byRole).toEqual({
+      free: 4,
+      gold: 2,
+      silver: 2,
+      special: 1,
+      superadmin: 1,
+    });
+    expect(counts.paid).toBe(4);
+    expect(counts.newThisWeek).toBe(3);
+    expect(counts.asOf).toBe(now);
+    expect(counts.signups).toHaveLength(12);
+    expect(counts.signups[0].weekStart).toBe(now - 12 * WEEK);
+    expect(counts.signups.at(-1)).toEqual({ count: 3, weekStart: now - WEEK });
+    expect(firestore.listFirestoreCollection).not.toHaveBeenCalled();
+    expect(firestore.runFirestoreQuery).not.toHaveBeenCalled();
+  });
+
+  it("counts a profile with an unknown role as Free and never goes negative", async () => {
+    stubCounts({ gold: 1 }, 3, new Array(12).fill(0));
+    expect((await getAccountCounts("token", now)).byRole.free).toBe(2);
+
+    stubCounts({ gold: 5 }, 3, new Array(12).fill(0));
+    expect((await getAccountCounts("token", now)).byRole.free).toBe(0);
+  });
+
+  it("passes a refusal through", async () => {
+    firestore.countFirestoreDocuments.mockRejectedValue(
+      new Error("PERMISSION_DENIED"),
+    );
+
+    await expect(getAccountCounts("token", now)).rejects.toThrow(
+      "PERMISSION_DENIED",
+    );
   });
 });

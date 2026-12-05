@@ -5,6 +5,7 @@ import packageJson from "../../../package.json";
 import { listFeedbackForUser } from "@/lib/firebase/server-feedback";
 import { hasServerFirebaseConfig } from "@/lib/firebase/server-config";
 import {
+  countFirestoreDocuments,
   type FirestoreDocument,
   getDocumentId,
   getFirestoreDocument,
@@ -13,11 +14,13 @@ import {
   readTimestamp,
   runFirestoreQuery,
   toStringValue,
+  toTimestampValue,
 } from "@/lib/firebase/server-firestore";
 import { tierLocksDisabled } from "@/lib/market-place";
 import { pushNotificationsEnabled } from "@/lib/push/feature-flag";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
 import type {
+  AdminAccountCounts,
   AdminHealthCheck,
   AdminSystemStatus,
   AdminUserAccount,
@@ -81,6 +84,88 @@ export const listUserAccounts = async (idToken: string): Promise<AdminUserAccoun
   return documents
     .map(parseAccount)
     .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+};
+
+const WEEK_MS = 7 * 86_400_000;
+const SIGNUP_WEEKS = 12;
+
+/**
+ * Account totals for the Overview and Plans pages, counted by Firestore.
+ *
+ * Runs `count` aggregation queries in parallel (a total, a count for each plan
+ * except Free, and one per sign-up week) so only numbers come back. Free is
+ * the total minus the other plans, which keeps a profile with a missing or
+ * unknown `role` counted as Free, as the account list reads it. Profiles with no
+ * `createdAt` are left out of the sign-up weeks, as they always were.
+ *
+ * Costs about 17 reads however many accounts there are, so it is cheaper than
+ * listing them once there are more than that.
+ *
+ * @param idToken - A superadmin's Firebase ID token.
+ * @param now - Epoch milliseconds the last sign-up week ends at; defaults to the current time.
+ * @throws `FirestorePermissionDeniedError` for anyone but a superadmin.
+ */
+export const getAccountCounts = async (
+  idToken: string,
+  now: number = Date.now(),
+): Promise<AdminAccountCounts> => {
+  const countRole = (role: UserRole) =>
+    countFirestoreDocuments(
+      "users",
+      { field: "role", op: "EQUAL", value: toStringValue(role) },
+      idToken,
+    );
+  const firstStart = now - SIGNUP_WEEKS * WEEK_MS;
+  const weekStarts = Array.from(
+    { length: SIGNUP_WEEKS },
+    (_, index) => firstStart + index * WEEK_MS,
+  );
+  const otherRoles = userRoles.filter((role) => role !== "free");
+
+  const [total, roleCounts, signupCounts] = await Promise.all([
+    countFirestoreDocuments("users", [], idToken),
+    Promise.all(otherRoles.map(countRole)),
+    Promise.all(
+      weekStarts.map((weekStart) =>
+        countFirestoreDocuments(
+          "users",
+          [
+            {
+              field: "createdAt",
+              op: "GREATER_THAN_OR_EQUAL",
+              value: toTimestampValue(new Date(weekStart)),
+            },
+            {
+              field: "createdAt",
+              op: "LESS_THAN",
+              value: toTimestampValue(new Date(weekStart + WEEK_MS)),
+            },
+          ],
+          idToken,
+        ),
+      ),
+    ),
+  ]);
+
+  const byRole = Object.fromEntries(
+    userRoles.map((role) => [role, 0]),
+  ) as Record<UserRole, number>;
+  otherRoles.forEach((role, index) => {
+    byRole[role] = roleCounts[index];
+  });
+  byRole.free = Math.max(0, total - roleCounts.reduce((sum, n) => sum + n, 0));
+
+  return {
+    asOf: now,
+    byRole,
+    newThisWeek: signupCounts[SIGNUP_WEEKS - 1],
+    paid: byRole.silver + byRole.gold,
+    signups: weekStarts.map((weekStart, index) => ({
+      count: signupCounts[index],
+      weekStart,
+    })),
+    total,
+  };
 };
 
 /**

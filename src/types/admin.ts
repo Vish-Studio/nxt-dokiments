@@ -99,3 +99,29 @@ export type AdminAuditPage = {
   /** Pass as `before` to load the next, older page, or `null` on the last page. */
   nextCursor: number | null;
 };
+
+/** One week of sign-ups, for the Overview chart. */
+export type AdminSignupWeek = {
+  count: number;
+  /** Epoch milliseconds at the start (inclusive) of the 7-day window. */
+  weekStart: number;
+};
+
+/**
+ * What the Overview and Plans pages show about accounts: numbers only, counted
+ * by Firestore, so no account and no email leaves the server.
+ */
+export type AdminAccountCounts = {
+  /** Epoch milliseconds the counts were taken, and where the last sign-up week ends. */
+  asOf: number;
+  /** Accounts on each plan; every role is present, at `0` when nobody holds it. */
+  byRole: Record<UserRole, number>;
+  /** Accounts created in the 7 days before `asOf`. */
+  newThisWeek: number;
+  /** Paying accounts: Silver and Gold. */
+  paid: number;
+  /** Sign-ups per rolling 7-day week, oldest first, ending at `asOf`. */
+  signups: AdminSignupWeek[];
+  /** Every account. */
+  total: number;
+};
