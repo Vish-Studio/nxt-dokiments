@@ -1,7 +1,13 @@
 import "server-only";
 
 import { describeAdminRequest } from "@/lib/admin/audit/describe-request";
+import {
+  describeScheduledInvoiceRun,
+  SCHEDULED_METHOD,
+  SCHEDULER_ACTOR,
+} from "@/lib/admin/audit/describe-scheduled-run";
 import type { AuthenticatedSession } from "@/lib/api/with-session";
+import type { DueRunResult } from "@/lib/invoices/run-due-invoices";
 import {
   createFirestoreDocument,
   type FirestoreDocument,
@@ -85,6 +91,58 @@ export const recordAdminAction = async (
 
     return false;
   }
+};
+
+/**
+ * Records what the daily invoice job did, one entry per run it handled.
+ *
+ * The job signs in as the billing superadmin, so it writes with that token, but
+ * the entry names the fixed scheduler actor rather than the billing account:
+ * the log should say "the scheduler sent this", not impersonate a person.
+ * `firestore.rules` accepts that actor only in this one shape. Entries hold
+ * counts and the run ID, never a name, email or invoice number.
+ *
+ * Never throws. A failed write is logged by error name and does not stop the
+ * other runs' entries or change what the job returns.
+ *
+ * @param results - What `runDueInvoiceRuns` reported; empty records nothing.
+ * @param idToken - The billing superadmin's ID token.
+ * @returns How many entries were written.
+ */
+export const recordScheduledInvoiceRuns = async (
+  results: readonly DueRunResult[],
+  idToken: string,
+): Promise<number> => {
+  let written = 0;
+
+  for (const result of results) {
+    const { action, target } = describeScheduledInvoiceRun(result);
+
+    try {
+      await createFirestoreDocument(
+        `auditLog/${crypto.randomUUID()}`,
+        {
+          action: toStringValue(action),
+          adminName: toStringValue(SCHEDULER_ACTOR.name),
+          adminUid: toStringValue(SCHEDULER_ACTOR.uid),
+          area: toStringValue("Invoices"),
+          at: toTimestampValue(),
+          isDestructive: toBooleanValue(false),
+          method: toStringValue(SCHEDULED_METHOD),
+          target: toStringValue(target),
+        },
+        idToken,
+      );
+      written += 1;
+    } catch (error) {
+      console.error(
+        "[audit] could not record a scheduled invoice run:",
+        error instanceof Error ? error.name : "unknown error",
+      );
+    }
+  }
+
+  return written;
 };
 
 const parseEntry = (document: FirestoreDocument): AdminAuditEntry | null => {

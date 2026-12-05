@@ -5,7 +5,9 @@ import {
   AUDIT_PAGE_SIZE,
   listAuditEntries,
   recordAdminAction,
+  recordScheduledInvoiceRuns,
 } from "@/lib/firebase/server-admin-audit";
+import type { DueRunResult } from "@/lib/invoices/run-due-invoices";
 
 const firestore = vi.hoisted(() => ({
   createFirestoreDocument: vi.fn(),
@@ -77,6 +79,74 @@ describe("recordAdminAction", () => {
       recordAdminAction(request("GET", "/api/admin/users"), session),
     ).resolves.toBe(false);
     expect(JSON.stringify(log.mock.calls)).not.toContain("anthony@");
+
+    log.mockRestore();
+  });
+});
+
+describe("recordScheduledInvoiceRuns", () => {
+  const ran = (runId: string, sent: number): DueRunResult => ({
+    failed: 0,
+    issueDay: "2026-12-01",
+    needsReview: 0,
+    remaining: 0,
+    runId,
+    sent,
+    skipped: 0,
+    status: "sent",
+    total: sent,
+    undeliverable: 0,
+  });
+
+  it("writes one entry per run under the scheduler actor, with counts only", async () => {
+    const written = await recordScheduledInvoiceRuns(
+      [ran("run_a", 12), { runId: "run_b", status: "error" }],
+      "billing-token",
+    );
+
+    expect(written).toBe(2);
+    expect(firestore.createFirestoreDocument).toHaveBeenCalledTimes(2);
+
+    const [path, fields, token] =
+      firestore.createFirestoreDocument.mock.calls[0];
+    expect(path).toMatch(/^auditLog\/[0-9a-f-]{36}$/);
+    expect(token).toBe("billing-token");
+    expect(fields).toMatchObject({
+      action: { stringValue: "Scheduled invoice run: 12 sent" },
+      adminName: { stringValue: "Scheduled invoice send" },
+      adminUid: { stringValue: "system:invoice-scheduler" },
+      area: { stringValue: "Invoices" },
+      isDestructive: { booleanValue: false },
+      method: { stringValue: "SCHEDULED" },
+      target: { stringValue: "run_a" },
+    });
+    expect(JSON.stringify(fields)).not.toContain("@");
+    expect(firestore.createFirestoreDocument.mock.calls[1][1]).toMatchObject({
+      action: { stringValue: "Scheduled invoice run: stopped with an error" },
+    });
+  });
+
+  it("writes nothing when no run was due", async () => {
+    expect(await recordScheduledInvoiceRuns([], "billing-token")).toBe(0);
+    expect(firestore.createFirestoreDocument).not.toHaveBeenCalled();
+  });
+
+  it("keeps going and never throws when a write fails, logging no details", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    firestore.createFirestoreDocument
+      .mockRejectedValueOnce(
+        new Error("PERMISSION_DENIED for billing@dokiments.test"),
+      )
+      .mockResolvedValueOnce({});
+
+    await expect(
+      recordScheduledInvoiceRuns(
+        [ran("run_a", 1), ran("run_b", 2)],
+        "billing-token",
+      ),
+    ).resolves.toBe(1);
+    expect(firestore.createFirestoreDocument).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(log.mock.calls)).not.toContain("billing@");
 
     log.mockRestore();
   });

@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { toDayKey } from "@/lib/admin/schedule";
 import { ApiError, handleApiError } from "@/lib/api/errors";
 import { signInWithFirebase } from "@/lib/firebase/server-identity";
+import { recordScheduledInvoiceRuns } from "@/lib/firebase/server-admin-audit";
 import {
   getInvoiceCronConfig,
   hasInvoiceCronConfig,
@@ -26,7 +27,9 @@ const secretMatches = (given: string, expected: string) => {
  * `Authorization: Bearer $CRON_SECRET`. Signs in as the billing account
  * (`BILLING_ACCOUNT_EMAIL`, a superadmin) and sends every run that owes an
  * issue day (see `runDueInvoiceRuns`). Safe to call twice in a day: anyone
- * already billed is skipped.
+ * already billed is skipped. Each run it handles is recorded in the audit log
+ * under the fixed "Scheduled invoice send" actor (`recordScheduledInvoiceRuns`);
+ * a failed audit write never changes the reply.
  *
  * @returns `{ runs: DueRunResult[] }`, empty when nothing is due.
  * @returns `{ error: string }` with status `401` without the right secret (or
@@ -60,6 +63,7 @@ export const GET = async (request: Request) => {
     });
 
     const runs = await runDueInvoiceRuns({ idToken, today: toDayKey() });
+    await recordScheduledInvoiceRuns(runs, idToken);
     console.info(`[invoices] scheduled send handled ${runs.length} run(s)`);
 
     return Response.json({ runs });
