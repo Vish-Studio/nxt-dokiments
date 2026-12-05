@@ -79,6 +79,39 @@ describe("audit log reads", () => {
 });
 
 describe("audit log writes", () => {
+  const scheduled = (overrides: Record<string, unknown> = {}) =>
+    entry({
+      action: "Scheduled invoice run: 12 sent",
+      adminName: "Scheduled invoice send",
+      adminUid: "system:invoice-scheduler",
+      area: "Invoices",
+      method: "SCHEDULED",
+      target: "run_dec",
+      ...overrides,
+    });
+
+  it("lets a superadmin token record the scheduler's entry", async () => {
+    await assertSucceeds(setDoc(doc(adminDb(), "auditLog/new"), scheduled()));
+  });
+
+  it.each([
+    ["another area", { area: "Users" }],
+    ["an action that is not a scheduled run", { action: "Deleted account" }],
+    ["a person's name on the scheduler's uid", { adminName: "Anthony" }],
+    ["a destructive flag", { isDestructive: true }],
+    ["the scheduled method under a person's uid", { adminUid: ADMIN, adminName: "Admin" }],
+  ])("refuses the scheduler shape with %s", async (_label, overrides) => {
+    await assertFails(setDoc(doc(adminDb(), "auditLog/new"), scheduled(overrides)));
+  });
+
+  it("refuses the scheduler's entry from a customer", async () => {
+    await assertFails(setDoc(doc(aliceDb(), "auditLog/new"), scheduled()));
+  });
+
+  it("refuses the SCHEDULED method on a normal entry", async () => {
+    await assertFails(setDoc(doc(adminDb(), "auditLog/new"), entry({ method: "SCHEDULED" })));
+  });
+
   it("lets a superadmin record their own action", async () => {
     await assertSucceeds(setDoc(doc(adminDb(), "auditLog/new"), entry()));
   });
