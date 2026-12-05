@@ -30,6 +30,7 @@ import { marketplaceTemplates } from "@/lib/market-place";
 import { templateStyles } from "@/lib/market-place/styles";
 import {
   adminStoryAccounts,
+  adminStoryAuditEntries,
   adminStoryFeedback,
   adminStoryInvoiceRecords,
   adminStoryInvoiceRuns,
@@ -88,16 +89,23 @@ const seedSuperadmin = () => {
                 ? { accounts: adminStoryAccounts }
                 : url.includes("/api/admin/feedback")
                   ? { feedback: adminStoryFeedback }
-                  : url.includes("/api/admin/newsletter")
-                    ? { subscribers: adminStorySubscribers }
-                    : url.includes("/api/admin/system")
-                      ? { system: adminStorySystem }
-                      : url.includes("/api/templates")
-                        ? {
-                            styles: templateStyles,
-                            templates: marketplaceTemplates,
-                          }
-                        : { notifications: [] };
+                  : url.includes("/api/admin/audit")
+                    ? {
+                        page: {
+                          entries: adminStoryAuditEntries,
+                          nextCursor: null,
+                        },
+                      }
+                    : url.includes("/api/admin/newsletter")
+                      ? { subscribers: adminStorySubscribers }
+                      : url.includes("/api/admin/system")
+                        ? { system: adminStorySystem }
+                        : url.includes("/api/templates")
+                          ? {
+                              styles: templateStyles,
+                              templates: marketplaceTemplates,
+                            }
+                          : { notifications: [] };
     return new Response(JSON.stringify(body));
   }) as typeof window.fetch;
 };
@@ -600,5 +608,12 @@ export const AuditLog: Story = {
     area: "admin",
     children: <AdminAuditView />,
     title: "Audit log",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(await canvas.findByText("Sent invoice run")).toBeVisible();
+    await expect(canvas.getByText("Deleted account")).toBeVisible();
+    await expect(canvas.queryByText("Sample data")).toBeNull();
   },
 };

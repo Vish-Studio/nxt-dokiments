@@ -1,15 +1,13 @@
 /**
  * Marks every admin area that still shows sample data instead of Firestore.
  *
- * The admin portal shipped before some of its data had a home: there is no
- * audit-log collection, no campaign usage counters, and the per-user
- * collections (documents, push devices, shares) cannot be read across accounts
+ * The admin portal shipped before some of its data had a home: there are no
+ * campaign usage counters, and the per-user collections (documents, push devices, shares) cannot be read across accounts
  * with the REST helpers in `server-firestore.ts`. Those areas read typed sample
  * data from `src/lib/admin/<area>/dummy-data.ts`, each behind one getter, so
  * moving an area to Firestore means rewriting that getter and deleting its
  * entry here. The page shows a "Sample data" notice while its key is listed.
  *
- * - `audit`: no audit-log collection yet; admin actions are not recorded.
  * - `documents`: `users/{uid}/documents` is owner-only and needs a collection-group query.
  * - `marketplaceBanner`: the live banner's slides are code in `marketplace-promo-banner.tsx`.
  * - `notifications`: push devices are bearer credentials and stay owner-only.
@@ -18,7 +16,6 @@
  * - `sharing`: `sharedDocuments` is readable only by its owner and recipients.
  */
 export const sampleDataAreas = [
-  "audit",
   "documents",
   "marketplaceBanner",
   "notifications",

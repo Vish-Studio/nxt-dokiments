@@ -65,3 +65,37 @@ export type AdminSystemStatus = {
   /** `package.json` version of the running build, e.g. `0.1.0`. */
   version: string;
 };
+
+/**
+ * Which admin area an action happened in. Each maps to a sidebar section, so
+ * the audit log can link back to it.
+ */
+export type AdminAuditArea =
+  "Feedback" | "Invoices" | "Newsletter" | "System" | "Users";
+
+/** One recorded admin action, read from `auditLog/{id}`. */
+export type AdminAuditEntry = {
+  /** What was done, as a sentence fragment: "Viewed accounts". */
+  action: string;
+  /** Display name of the administrator at the time of the action. */
+  adminName: string;
+  /** UID of the administrator who made the request. */
+  adminUid: string;
+  area: AdminAuditArea;
+  /** Epoch milliseconds the request was made. */
+  at: number;
+  id: string;
+  /** Whether the action removed or blocked something, shown in red. */
+  isDestructive: boolean;
+  /** HTTP method of the request. */
+  method: string;
+  /** What it was done to: a UID or record ID from the URL, or `All` for a list. */
+  target: string;
+};
+
+/** One page of the audit log, newest first. */
+export type AdminAuditPage = {
+  entries: AdminAuditEntry[];
+  /** Pass as `before` to load the next, older page, or `null` on the last page. */
+  nextCursor: number | null;
+};

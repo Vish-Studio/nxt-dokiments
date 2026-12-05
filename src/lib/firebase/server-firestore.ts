@@ -568,7 +568,7 @@ export const appendFirestoreArrayElements = async (
 /** A single-field filter for `runFirestoreQuery`. */
 export type FirestoreQueryFilter = {
   field: string;
-  op: "ARRAY_CONTAINS" | "EQUAL";
+  op: "ARRAY_CONTAINS" | "EQUAL" | "LESS_THAN";
   value: FirestoreValue;
 };
 
@@ -584,7 +584,10 @@ export type FirestoreQueryFilter = {
  * @param filter - The condition documents must meet, or a list that all must meet.
  * @param idToken - Firebase ID token used to authorise the request.
  * @param limit - Maximum documents to return.
- * @returns The matching documents, in server-returned order.
+ * @param orderBy - Sort by one field instead of the server's order. A range
+ *   filter (`LESS_THAN`) must be on the same field.
+ * @returns The matching documents, in server-returned order, or in `orderBy`
+ *   order. An empty `filter` list matches every document.
  * @throws When the request fails, including a `FirestorePermissionDeniedError`.
  */
 export const runFirestoreQuery = async (
@@ -592,6 +595,7 @@ export const runFirestoreQuery = async (
   filter: FirestoreQueryFilter | FirestoreQueryFilter[],
   idToken: string,
   limit = 200,
+  orderBy?: { direction: "ASCENDING" | "DESCENDING"; field: string },
 ): Promise<FirestoreDocument[]> => {
   const filters = (Array.isArray(filter) ? filter : [filter]).map((entry) => ({
     fieldFilter: {
@@ -608,10 +612,24 @@ export const runFirestoreQuery = async (
         structuredQuery: {
           from: [{ collectionId }],
           limit,
-          where:
-            filters.length === 1
-              ? filters[0]
-              : { compositeFilter: { filters, op: "AND" } },
+          ...(orderBy
+            ? {
+                orderBy: [
+                  {
+                    direction: orderBy.direction,
+                    field: { fieldPath: orderBy.field },
+                  },
+                ],
+              }
+            : {}),
+          ...(filters.length === 0
+            ? {}
+            : {
+                where:
+                  filters.length === 1
+                    ? filters[0]
+                    : { compositeFilter: { filters, op: "AND" } },
+              }),
         },
       }),
       headers: {
