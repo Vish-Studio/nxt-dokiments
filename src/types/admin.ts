@@ -100,6 +100,26 @@ export type AdminAuditPage = {
   nextCursor: number | null;
 };
 
+/** Where the next page of accounts starts: just after the last account of this one. */
+export type AdminAccountCursor = {
+  /** The last account's `createdAt`, as Firestore's exact ISO timestamp. */
+  createdAt: string;
+  uid: string;
+};
+
+/** One page of the Users list, newest account first. */
+export type AdminAccountPage = {
+  accounts: AdminUserAccount[];
+  /** Pass as the next request's cursor, or `null` on the last page. */
+  nextCursor: AdminAccountCursor | null;
+  /**
+   * Every account, counted by Firestore. Sent with the first page only (`null`
+   * after that), so the screen can say how many accounts there are and how many
+   * it could not list.
+   */
+  total: number | null;
+};
+
 /** One week of sign-ups, for the Overview chart. */
 export type AdminSignupWeek = {
   count: number;

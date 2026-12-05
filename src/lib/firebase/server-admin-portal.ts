@@ -14,6 +14,7 @@ import {
   readTimestamp,
   runFirestoreQuery,
   toArrayValue,
+  toReferenceValue,
   toStringValue,
   toTimestampValue,
 } from "@/lib/firebase/server-firestore";
@@ -22,6 +23,8 @@ import { pushNotificationsEnabled } from "@/lib/push/feature-flag";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
 import type {
   AdminAccountCounts,
+  AdminAccountCursor,
+  AdminAccountPage,
   AdminHealthCheck,
   AdminSystemStatus,
   AdminUserAccount,
@@ -165,6 +168,62 @@ export const getAccountCounts = async (
       count: signupCounts[index],
       weekStart,
     })),
+    total,
+  };
+};
+
+/** How many accounts one page of the Users list holds. */
+export const ACCOUNT_PAGE_SIZE = 50;
+
+/**
+ * One page of accounts, newest first.
+ *
+ * Orders by `createdAt` then document ID and resumes after a cursor, so reading
+ * page N costs one page of reads however far back it is, and accounts created
+ * in the same instant are neither repeated nor skipped. It uses single-field
+ * indexes only, so it needs no composite index.
+ *
+ * Firestore leaves out documents that lack the ordered field, so a profile
+ * written before `createdAt` existed is not listed. The first page therefore
+ * carries a `total` from a count query, and the screen reports the difference.
+ *
+ * @param idToken - A superadmin's Firebase ID token.
+ * @param after - The previous page's `nextCursor`; omit for the newest page.
+ * @throws `FirestorePermissionDeniedError` for anyone but a superadmin.
+ */
+export const listAccountPage = async (
+  idToken: string,
+  after?: AdminAccountCursor,
+): Promise<AdminAccountPage> => {
+  const [documents, total] = await Promise.all([
+    runFirestoreQuery(
+      "users",
+      [],
+      idToken,
+      ACCOUNT_PAGE_SIZE + 1,
+      [
+        { direction: "DESCENDING", field: "createdAt" },
+        { direction: "DESCENDING", field: "__name__" },
+      ],
+      after
+        ? [
+            { timestampValue: after.createdAt },
+            toReferenceValue(`users/${after.uid}`),
+          ]
+        : undefined,
+    ),
+    after ? Promise.resolve(null) : countFirestoreDocuments("users", [], idToken),
+  ]);
+  const page = documents.slice(0, ACCOUNT_PAGE_SIZE);
+  const last = page[page.length - 1];
+  const lastCreatedAt = last ? readTimestamp(last.fields?.createdAt) : undefined;
+
+  return {
+    accounts: page.map(parseAccount),
+    nextCursor:
+      documents.length > ACCOUNT_PAGE_SIZE && last && lastCreatedAt
+        ? { createdAt: lastCreatedAt, uid: getDocumentId(last) }
+        : null,
     total,
   };
 };

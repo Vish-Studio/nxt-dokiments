@@ -7,7 +7,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { collection, doc, getCountFromServer, getDoc, getDocs, query, setDoc, Timestamp, where } from "firebase/firestore";
+import { collection, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, Timestamp, where } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 let env: RulesTestEnvironment;
@@ -89,6 +89,14 @@ describe("users list", () => {
 });
 
 describe("users count", () => {
+  it("lets a superadmin page accounts by creation date, and refuses a customer", async () => {
+    const newest = (db: ReturnType<typeof adminDb>) =>
+      query(collection(db, "users"), orderBy("createdAt", "desc"), limit(51));
+
+    await assertSucceeds(getDocs(newest(adminDb())));
+    await assertFails(getDocs(newest(aliceDb())));
+  });
+
   it("lets a superadmin count accounts, by plan and by sign-up date", async () => {
     const users = (db: ReturnType<typeof adminDb>) => collection(db, "users");
 
