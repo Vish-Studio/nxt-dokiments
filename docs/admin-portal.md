@@ -40,7 +40,7 @@ document sharing is switched off.
 | Route | Data | Source |
 | --- | --- | --- |
 | `/admin` Overview | Accounts, plans, feedback, sign-ups: real. Document mix: sample | `/api/admin/account-counts`, `/api/admin/feedback`, `/api/admin/audit` |
-| `/admin/users`, `/admin/users/[uid]` | Real | `/api/admin/users`, `/api/admin/users/{uid}` |
+| `/admin/users`, `/admin/users/[uid]` | Real | `/api/admin/account-list`, `/api/admin/users/{uid}` |
 | `/admin/plans` | Counts and features real; change history sample | `/api/admin/account-counts` + `getPlanFeatures` |
 | `/admin/invoices`, `/admin/invoices/[id]` | Real: subscribers, this month's status, runs, sending, every invoice (see Invoices) | `/api/admin/billing-accounts`, `/api/admin/invoices`, `/api/admin/invoices/history` |
 | `/admin/templates` | Real (what customers see) | `/api/templates` |
@@ -284,9 +284,17 @@ add a hook to `use-admin.ts`, swap the view's getter for the hook inside
 
 No plan changes, suspensions or deletions (the audit log now exists, but no write route uses it yet; banner and promotion edits stay in the browser session until their areas are real),
 no feedback statuses (the collection is append-only), no feature-flag toggles
-(they are build-time environment variables), and no paging on the users list
-(it still reads the whole collection, like the other list helpers). Four reads
-are already narrow: Overview and Plans read `GET /api/admin/account-counts`
+(they are build-time environment variables), and no search or plan filter that
+reaches past the pages already loaded on the users list (Firestore would need a
+composite index, which this project does not deploy yet). The Users list pages
+50 accounts at a time from `GET /api/admin/account-list` (`listAccountPage`),
+newest first, ordered by `createdAt` then document ID with a cursor, so it needs
+only single-field indexes. The plan tabs show exact Firestore counts, while the
+tabs, search and sort work on the accounts loaded so far. A profile with no
+`createdAt` cannot be ordered, so it is not listed; the first page carries a
+`total` and the screen says how many accounts it could not list. Newsletter
+still reads every account (`GET /api/admin/users`) for its "has an account"
+check. Five reads are narrow: Overview and Plans read `GET /api/admin/account-counts`
 (`getAccountCounts`), which asks Firestore to count (a total, each plan and each
 sign-up week, about 17 reads however many accounts there are) and returns
 numbers only; Invoices and the invoice run editor read
