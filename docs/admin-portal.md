@@ -42,7 +42,7 @@ document sharing is switched off.
 | `/admin` Overview | Accounts, plans, feedback, sign-ups: real. Document mix: sample | `/api/admin/account-counts`, `/api/admin/feedback`, `/api/admin/audit` |
 | `/admin/users`, `/admin/users/[uid]` | Real | `/api/admin/users`, `/api/admin/users/{uid}` |
 | `/admin/plans` | Counts and features real; change history sample | `/api/admin/account-counts` + `getPlanFeatures` |
-| `/admin/invoices`, `/admin/invoices/[id]` | Real: subscribers, this month's status, runs, sending, every invoice (see Invoices) | `/api/admin/users`, `/api/admin/invoices`, `/api/admin/invoices/history` |
+| `/admin/invoices`, `/admin/invoices/[id]` | Real: subscribers, this month's status, runs, sending, every invoice (see Invoices) | `/api/admin/billing-accounts`, `/api/admin/invoices`, `/api/admin/invoices/history` |
 | `/admin/templates` | Real (what customers see) | `/api/templates` |
 | `/admin/marketplace-banner`, `/admin/marketplace-banner/[id]` | Sample, editable in-session (see below) | `marketplace-banner/dummy-data.ts`, `admin-banner-store` |
 | `/admin/documents` | Sample | `documents/dummy-data.ts` |
@@ -285,11 +285,16 @@ add a hook to `use-admin.ts`, swap the view's getter for the hook inside
 No plan changes, suspensions or deletions (the audit log now exists, but no write route uses it yet; banner and promotion edits stay in the browser session until their areas are real),
 no feedback statuses (the collection is append-only), no feature-flag toggles
 (they are build-time environment variables), and no paging on the users list
-(it still reads the whole collection, like the other list helpers). Three reads
+(it still reads the whole collection, like the other list helpers). Four reads
 are already narrow: Overview and Plans read `GET /api/admin/account-counts`
 (`getAccountCounts`), which asks Firestore to count (a total, each plan and each
 sign-up week, about 17 reads however many accounts there are) and returns
-numbers only; the System page asks Firestore for `role == superadmin`
+numbers only; Invoices and the invoice run editor read
+`GET /api/admin/billing-accounts` (`listBillingAccounts`), which asks Firestore
+for `role in [silver, gold]` and, with `invoiced=true`, adds accounts that have
+an invoice on record so the history can still name someone who has left a paid
+plan (it refuses past 5,000 paying accounts rather than return a partial list);
+the System page asks Firestore for `role == superadmin`
 (`listAdministrators`), and an account page reads only that account's feedback
 (`listFeedbackForUser`).
 
