@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getAccountCounts,
+  listBillingAccounts,
+  MAX_BILLING_ACCOUNTS,
   getSystemStatus,
   getUserDetail,
   listAdministrators,
@@ -165,5 +167,69 @@ describe("getAccountCounts", () => {
     await expect(getAccountCounts("token", now)).rejects.toThrow(
       "PERMISSION_DENIED",
     );
+  });
+});
+
+describe("listBillingAccounts", () => {
+  it("queries only Silver and Gold, newest first", async () => {
+    firestore.runFirestoreQuery.mockResolvedValue([
+      account("old", "2026-01-01T00:00:00Z", "silver"),
+      account("new", "2026-06-01T00:00:00Z", "gold"),
+    ]);
+
+    const accounts = await listBillingAccounts("token");
+
+    expect(firestore.runFirestoreQuery).toHaveBeenCalledWith(
+      "users",
+      {
+        field: "role",
+        op: "IN",
+        value: {
+          arrayValue: {
+            values: [{ stringValue: "silver" }, { stringValue: "gold" }],
+          },
+        },
+      },
+      "token",
+      MAX_BILLING_ACCOUNTS + 1,
+    );
+    expect(accounts.map((entry) => entry.uid)).toEqual(["new", "old"]);
+    expect(firestore.listFirestoreCollection).not.toHaveBeenCalled();
+    expect(firestore.getFirestoreDocument).not.toHaveBeenCalled();
+  });
+
+  it("adds invoiced accounts the plan query missed, once each, and skips unknown UIDs", async () => {
+    firestore.runFirestoreQuery.mockResolvedValue([
+      account("paying", "2026-03-01T00:00:00Z", "gold"),
+    ]);
+    firestore.getFirestoreDocument.mockImplementation(async (path: string) =>
+      path === "users/exsub"
+        ? account("exsub", "2026-02-01T00:00:00Z", "free")
+        : null,
+    );
+
+    const accounts = await listBillingAccounts("token", [
+      "paying",
+      "exsub",
+      "exsub",
+      "deleted",
+    ]);
+
+    expect(accounts.map((entry) => entry.uid)).toEqual(["paying", "exsub"]);
+    expect(firestore.getFirestoreDocument).toHaveBeenCalledTimes(2);
+    expect(firestore.getFirestoreDocument).not.toHaveBeenCalledWith(
+      "users/paying",
+      "token",
+    );
+  });
+
+  it("refuses rather than returning a partial list past the cap", async () => {
+    firestore.runFirestoreQuery.mockResolvedValue(
+      Array.from({ length: MAX_BILLING_ACCOUNTS + 1 }, (_, i) =>
+        account(`u${i}`, "2026-01-01T00:00:00Z", "silver"),
+      ),
+    );
+
+    await expect(listBillingAccounts("token")).rejects.toThrow("Too many");
   });
 });

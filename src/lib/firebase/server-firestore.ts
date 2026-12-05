@@ -568,7 +568,7 @@ export const appendFirestoreArrayElements = async (
 /** A single-field filter for `runFirestoreQuery`. */
 export type FirestoreQueryFilter = {
   field: string;
-  op: "ARRAY_CONTAINS" | "EQUAL" | "GREATER_THAN_OR_EQUAL" | "LESS_THAN";
+  op: "ARRAY_CONTAINS" | "EQUAL" | "GREATER_THAN_OR_EQUAL" | "IN" | "LESS_THAN";
   value: FirestoreValue;
 };
 
