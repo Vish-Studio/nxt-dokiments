@@ -13,6 +13,7 @@ import {
   readString,
   readTimestamp,
   runFirestoreQuery,
+  toArrayValue,
   toStringValue,
   toTimestampValue,
 } from "@/lib/firebase/server-firestore";
@@ -166,6 +167,65 @@ export const getAccountCounts = async (
     })),
     total,
   };
+};
+
+/** The most paying accounts {@link listBillingAccounts} returns before it refuses. */
+export const MAX_BILLING_ACCOUNTS = 5000;
+
+/**
+ * Silver and Gold accounts, and optionally the accounts that have been invoiced.
+ *
+ * Billing screens (Invoices, the invoice run editor) only act on accounts on a
+ * monthly plan, so this asks Firestore for `role in [silver, gold]` instead of
+ * listing every account. The invoice history also names accounts that were
+ * billed and have since left a paid plan, so `extraUids` loads those by ID and
+ * adds the ones the plan query did not return.
+ *
+ * @param idToken - A superadmin's Firebase ID token.
+ * @param extraUids - Accounts to include whatever their plan; unknown UIDs are skipped.
+ * @returns The accounts, newest first.
+ * @throws `FirestorePermissionDeniedError` for anyone but a superadmin, and an
+ *   `Error` when more than {@link MAX_BILLING_ACCOUNTS} accounts are on a paid
+ *   plan, rather than silently returning a partial list.
+ */
+export const listBillingAccounts = async (
+  idToken: string,
+  extraUids: readonly string[] = [],
+): Promise<AdminUserAccount[]> => {
+  const documents = await runFirestoreQuery(
+    "users",
+    {
+      field: "role",
+      op: "IN",
+      value: toArrayValue([toStringValue("silver"), toStringValue("gold")]),
+    },
+    idToken,
+    MAX_BILLING_ACCOUNTS + 1,
+  );
+
+  if (documents.length > MAX_BILLING_ACCOUNTS) {
+    throw new Error("Too many paying accounts to list at once.");
+  }
+
+  const accounts = documents.map(parseAccount);
+  const known = new Set(accounts.map((account) => account.uid));
+  const missing = [...new Set(extraUids)].filter((uid) => !known.has(uid));
+  const extras = await Promise.all(
+    missing.map((uid) => getFirestoreDocument(`users/${uid}`, idToken)),
+  );
+
+  extras.forEach((document, index) => {
+    if (document) {
+      accounts.push(
+        parseAccount({
+          ...document,
+          name: document.name ?? `users/${missing[index]}`,
+        }),
+      );
+    }
+  });
+
+  return accounts.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 };
 
 /**

@@ -71,6 +71,14 @@ describe("users list", () => {
     await assertFails(getDocs(collection(aliceDb(), "users")));
   });
 
+  it("lets a superadmin query the paying plans, and refuses a customer", async () => {
+    const paying = (db: ReturnType<typeof adminDb>) =>
+      query(collection(db, "users"), where("role", "in", ["silver", "gold"]));
+
+    await assertSucceeds(getDocs(paying(adminDb())));
+    await assertFails(getDocs(paying(aliceDb())));
+  });
+
   it("lets a superadmin query just the administrators, and refuses a customer", async () => {
     const administrators = (db: ReturnType<typeof adminDb>) =>
       query(collection(db, "users"), where("role", "==", "superadmin"));
