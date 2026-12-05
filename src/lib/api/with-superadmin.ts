@@ -2,6 +2,7 @@ import "server-only";
 
 import { isSuperadmin } from "@/lib/admin/access";
 import { ApiError } from "@/lib/api/errors";
+import { assertSameOrigin } from "@/lib/api/same-origin";
 import { type AuthenticatedSession, withSession } from "@/lib/api/with-session";
 import { getFirestoreDocument, readString } from "@/lib/firebase/server-firestore";
 
@@ -16,6 +17,9 @@ import { getFirestoreDocument, readString } from "@/lib/firebase/server-firestor
  * Refuses with `404`, not `403`, so the admin API does not confirm it exists
  * to a customer who probes it. `firestore.rules` still checks the role on every
  * read, as the second gate.
+ *
+ * Requests that change data (anything but `GET`, `HEAD`, `OPTIONS`) must also
+ * come from this site's own origin, see {@link assertSameOrigin}; others get `403`.
  *
  * @example
  * export const GET = withSuperadmin(async (_request, _context, session) =>
@@ -43,6 +47,8 @@ export const withSuperadmin = <TContext = unknown>(
     if (role !== "superadmin") {
       throw new ApiError(404, "Not found.");
     }
+
+    assertSameOrigin(request);
 
     return handler(request, context, session);
   });
