@@ -25,6 +25,10 @@ export type FirestoreValue =
       mapValue: { fields?: Record<string, FirestoreValue> };
     }
   | {
+      /** Full document path, `projects/{id}/databases/(default)/documents/{path}`. */
+      referenceValue: string;
+    }
+  | {
       /** Plain UTF-8 string value. */
       stringValue: string;
     }
@@ -572,6 +576,17 @@ export type FirestoreQueryFilter = {
   value: FirestoreValue;
 };
 
+/** One sort key for {@link runFirestoreQuery}. `__name__` sorts by document ID. */
+export type FirestoreOrder = {
+  direction: "ASCENDING" | "DESCENDING";
+  field: string;
+};
+
+/** The full `referenceValue` for a document, as a query cursor needs it. */
+export const toReferenceValue = (path: string): FirestoreValue => ({
+  referenceValue: `projects/${serverFirebaseConfig.projectId}/databases/(default)/documents/${path}`,
+});
+
 /** The `where` clause for a list of filters: none, one as is, or several joined by AND. */
 const toWhere = (filters: FirestoreQueryFilter[]) => {
   const clauses = filters.map((entry) => ({
@@ -604,8 +619,11 @@ const toWhere = (filters: FirestoreQueryFilter[]) => {
  * @param filter - The condition documents must meet, or a list that all must meet.
  * @param idToken - Firebase ID token used to authorise the request.
  * @param limit - Maximum documents to return.
- * @param orderBy - Sort by one field instead of the server's order. A range
- *   filter (`LESS_THAN`) must be on the same field.
+ * @param orderBy - Sort by one field, or by several in priority order, instead
+ *   of the server's order. A range filter (`LESS_THAN`) must be on the first field.
+ *   Sorting by a field leaves out documents that do not have it.
+ * @param startAfter - Resume after a document: one value for each `orderBy`
+ *   field, taken from the last document of the previous page. Needs `orderBy`.
  * @returns The matching documents, in server-returned order, or in `orderBy`
  *   order. An empty `filter` list matches every document.
  * @throws When the request fails, including a `FirestorePermissionDeniedError`.
@@ -615,8 +633,10 @@ export const runFirestoreQuery = async (
   filter: FirestoreQueryFilter | FirestoreQueryFilter[],
   idToken: string,
   limit = 200,
-  orderBy?: { direction: "ASCENDING" | "DESCENDING"; field: string },
+  orderBy?: FirestoreOrder | FirestoreOrder[],
+  startAfter?: FirestoreValue[],
 ): Promise<FirestoreDocument[]> => {
+  const orders = orderBy === undefined ? [] : [orderBy].flat();
   const response = await fetchUpstream(
     `${firestoreBaseUrl()}/projects/${serverFirebaseConfig.projectId}/databases/(default)/documents:runQuery`,
     {
@@ -624,15 +644,16 @@ export const runFirestoreQuery = async (
         structuredQuery: {
           from: [{ collectionId }],
           limit,
-          ...(orderBy
+          ...(orders.length > 0
             ? {
-                orderBy: [
-                  {
-                    direction: orderBy.direction,
-                    field: { fieldPath: orderBy.field },
-                  },
-                ],
+                orderBy: orders.map((order) => ({
+                  direction: order.direction,
+                  field: { fieldPath: order.field },
+                })),
               }
+            : {}),
+          ...(startAfter
+            ? { startAt: { before: false, values: startAfter } }
             : {}),
           ...toWhere(Array.isArray(filter) ? filter : [filter]),
         },
