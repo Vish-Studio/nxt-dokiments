@@ -17,6 +17,11 @@ const areas: Record<
     plural: "account counts",
     singular: "account counts",
   },
+  "account-list": {
+    area: "Users",
+    plural: "account list",
+    singular: "account list",
+  },
   "billing-accounts": {
     area: "Users",
     plural: "billing accounts",

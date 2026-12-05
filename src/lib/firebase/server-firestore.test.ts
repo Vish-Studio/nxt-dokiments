@@ -8,6 +8,7 @@ vi.hoisted(() => {
 import {
   countFirestoreDocuments,
   runFirestoreQuery,
+  toReferenceValue,
   toStringValue,
 } from "./server-firestore";
 
@@ -137,5 +138,39 @@ describe("runFirestoreQuery", () => {
       { direction: "DESCENDING", field: { fieldPath: "at" } },
     ]);
     expect(query.limit).toBe(50);
+  });
+
+  it("sorts by several fields and resumes after a cursor", async () => {
+    const fetchMock = vi.fn(async () => respond([]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await runFirestoreQuery(
+      "users",
+      [],
+      "token",
+      51,
+      [
+        { direction: "DESCENDING", field: "createdAt" },
+        { direction: "DESCENDING", field: "__name__" },
+      ],
+      [
+        { timestampValue: "2026-01-01T00:00:00.000Z" },
+        toReferenceValue("users/u2"),
+      ],
+    );
+
+    const query = sentBody(fetchMock).structuredQuery;
+    expect(
+      query.orderBy.map(
+        (order: { field: { fieldPath: string } }) => order.field.fieldPath,
+      ),
+    ).toEqual(["createdAt", "__name__"]);
+    expect(query.startAt.before).toBe(false);
+    expect(query.startAt.values[0]).toEqual({
+      timestampValue: "2026-01-01T00:00:00.000Z",
+    });
+    expect(query.startAt.values[1].referenceValue).toMatch(
+      /^projects\/test-project\/databases\/\(default\)\/documents\/users\/u2$/,
+    );
   });
 });

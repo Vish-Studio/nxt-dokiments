@@ -11,6 +11,8 @@ export const queryKeys = {
   admin: {
     /** Prefix covering every admin query. */
     all: () => ["admin"] as const,
+    /** The Users list, every page. */
+    accountList: () => ["admin", "account-list"] as const,
     /** Account totals for Overview and Plans. */
     accountCounts: () => ["admin", "account-counts"] as const,
     /** Silver and Gold accounts, with or without the accounts that were invoiced. */

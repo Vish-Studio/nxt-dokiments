@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ACCOUNT_PAGE_SIZE,
   getAccountCounts,
+  listAccountPage,
   listBillingAccounts,
   MAX_BILLING_ACCOUNTS,
   getSystemStatus,
@@ -231,5 +233,77 @@ describe("listBillingAccounts", () => {
     );
 
     await expect(listBillingAccounts("token")).rejects.toThrow("Too many");
+  });
+});
+
+describe("listAccountPage", () => {
+  const rows = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      account(
+        `u${index}`,
+        `2026-06-${String(28 - index).padStart(2, "0")}T00:00:00.123456Z`,
+        "free",
+      ),
+    );
+
+  it("asks for newest first, one extra row, and counts the total on the first page", async () => {
+    firestore.runFirestoreQuery.mockResolvedValue(rows(3));
+    firestore.countFirestoreDocuments.mockResolvedValue(3);
+
+    const page = await listAccountPage("token");
+
+    expect(firestore.runFirestoreQuery).toHaveBeenCalledWith(
+      "users",
+      [],
+      "token",
+      ACCOUNT_PAGE_SIZE + 1,
+      [
+        { direction: "DESCENDING", field: "createdAt" },
+        { direction: "DESCENDING", field: "__name__" },
+      ],
+      undefined,
+    );
+    expect(page.accounts).toHaveLength(3);
+    expect(page.nextCursor).toBeNull();
+    expect(page.total).toBe(3);
+  });
+
+  it("hands back a cursor at the exact timestamp when more remain, without the extra row", async () => {
+    firestore.runFirestoreQuery.mockResolvedValue(rows(ACCOUNT_PAGE_SIZE + 1));
+    firestore.countFirestoreDocuments.mockResolvedValue(120);
+
+    const page = await listAccountPage("token");
+
+    expect(page.accounts).toHaveLength(ACCOUNT_PAGE_SIZE);
+    expect(page.nextCursor).toEqual({
+      createdAt: `2026-06-${String(28 - (ACCOUNT_PAGE_SIZE - 1)).padStart(2, "0")}T00:00:00.123456Z`,
+      uid: `u${ACCOUNT_PAGE_SIZE - 1}`,
+    });
+  });
+
+  it("resumes after a cursor and skips the count", async () => {
+    firestore.runFirestoreQuery.mockResolvedValue(rows(2));
+
+    const page = await listAccountPage("token", {
+      createdAt: "2026-06-10T00:00:00.123456Z",
+      uid: "u9",
+    });
+    const startAfter = firestore.runFirestoreQuery.mock.calls[0][5];
+
+    expect(startAfter[0]).toEqual({
+      timestampValue: "2026-06-10T00:00:00.123456Z",
+    });
+    expect(startAfter[1].referenceValue).toMatch(/\/documents\/users\/u9$/);
+    expect(firestore.countFirestoreDocuments).not.toHaveBeenCalled();
+    expect(page.total).toBeNull();
+  });
+
+  it("passes a refusal through", async () => {
+    firestore.runFirestoreQuery.mockRejectedValue(
+      new Error("PERMISSION_DENIED"),
+    );
+    firestore.countFirestoreDocuments.mockResolvedValue(0);
+
+    await expect(listAccountPage("token")).rejects.toThrow("PERMISSION_DENIED");
   });
 });
