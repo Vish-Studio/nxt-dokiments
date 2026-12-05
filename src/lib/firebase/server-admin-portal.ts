@@ -2,7 +2,7 @@ import "server-only";
 
 import packageJson from "../../../package.json";
 
-import { listFeedback } from "@/lib/firebase/server-feedback";
+import { listFeedbackForUser } from "@/lib/firebase/server-feedback";
 import { hasServerFirebaseConfig } from "@/lib/firebase/server-config";
 import {
   type FirestoreDocument,
@@ -11,6 +11,8 @@ import {
   listFirestoreCollection,
   readString,
   readTimestamp,
+  runFirestoreQuery,
+  toStringValue,
 } from "@/lib/firebase/server-firestore";
 import { tierLocksDisabled } from "@/lib/market-place";
 import { pushNotificationsEnabled } from "@/lib/push/feature-flag";
@@ -82,6 +84,31 @@ export const listUserAccounts = async (idToken: string): Promise<AdminUserAccoun
 };
 
 /**
+ * Every administrator, newest first.
+ *
+ * Asks Firestore for `role == superadmin` rather than listing every account, so
+ * the System page costs the reads of the administrators, not of the whole user
+ * base. The rules let only a superadmin run the query.
+ *
+ * @param idToken - A superadmin's Firebase ID token.
+ * @returns Up to 200 administrators.
+ * @throws `FirestorePermissionDeniedError` for anyone else.
+ */
+export const listAdministrators = async (
+  idToken: string,
+): Promise<AdminUserAccount[]> => {
+  const documents = await runFirestoreQuery(
+    "users",
+    { field: "role", op: "EQUAL", value: toStringValue("superadmin") },
+    idToken,
+  );
+
+  return documents
+    .map(parseAccount)
+    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+};
+
+/**
  * One account and everything the portal can see about it.
  *
  * Only the profile and feedback are real: the account's documents, shares and
@@ -98,14 +125,14 @@ export const getUserDetail = async (
 ): Promise<AdminUserDetail | null> => {
   const [document, feedback] = await Promise.all([
     getFirestoreDocument(`users/${uid}`, session.idToken),
-    listFeedback(session),
+    listFeedbackForUser(session, uid),
   ]);
 
   if (!document) return null;
 
   return {
     account: parseAccount({ ...document, name: document.name ?? `users/${uid}` }),
-    feedback: feedback.filter((entry) => entry.uid === uid),
+    feedback,
   };
 };
 
@@ -196,10 +223,8 @@ const buildHealthChecks = (): AdminHealthCheck[] => {
  * @param idToken - A superadmin's Firebase ID token, used to list administrators.
  */
 export const getSystemStatus = async (idToken: string): Promise<AdminSystemStatus> => {
-  const accounts = await listUserAccounts(idToken);
-
   return {
-    administrators: accounts.filter((account) => account.role === "superadmin"),
+    administrators: await listAdministrators(idToken),
     checks: buildHealthChecks(),
     flags: [
       {

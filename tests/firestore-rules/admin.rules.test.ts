@@ -7,7 +7,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { collection, doc, getDoc, getDocs, setDoc, Timestamp } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, Timestamp, where } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 let env: RulesTestEnvironment;
@@ -70,11 +70,27 @@ describe("users list", () => {
   it("refuses a customer listing everyone", async () => {
     await assertFails(getDocs(collection(aliceDb(), "users")));
   });
+
+  it("lets a superadmin query just the administrators, and refuses a customer", async () => {
+    const administrators = (db: ReturnType<typeof adminDb>) =>
+      query(collection(db, "users"), where("role", "==", "superadmin"));
+
+    await assertSucceeds(getDocs(administrators(adminDb())));
+    await assertFails(getDocs(administrators(aliceDb())));
+  });
 });
 
 describe("feedback list", () => {
   it("lets a superadmin read feedback and refuses a customer", async () => {
     await assertSucceeds(getDocs(collection(adminDb(), "feedback")));
     await assertFails(getDocs(collection(aliceDb(), "feedback")));
+  });
+
+  it("lets a superadmin query one account's feedback, and refuses another customer", async () => {
+    const forAlice = (db: ReturnType<typeof adminDb>) =>
+      query(collection(db, "feedback"), where("uid", "==", ALICE));
+
+    await assertSucceeds(getDocs(forAlice(adminDb())));
+    await assertFails(getDocs(forAlice(env.authenticatedContext("mallory-uid").firestore())));
   });
 });
