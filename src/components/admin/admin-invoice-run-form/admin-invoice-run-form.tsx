@@ -19,7 +19,7 @@ import {
   type InvoiceRunInput,
   useSaveInvoiceRunMutation,
   useSendInvoiceRunMutation,
-} from "@/hooks/queries/use-admin";
+} from "@/hooks/queries/use-admin-invoices";
 import { formatDate, pluralise } from "@/lib/admin/format";
 import {
   describeInvoiceSchedule,

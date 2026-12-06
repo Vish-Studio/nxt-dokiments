@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog/confirm-dialog";
 import { Input } from "@/components/commons/input/input";
-import { useSetInvoicePaymentMutation } from "@/hooks/queries/use-admin";
+import { useSetInvoicePaymentMutation } from "@/hooks/queries/use-admin-invoices";
 import {
   formatInvoicePeriod,
   type InvoiceRecord,

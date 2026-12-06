@@ -7,7 +7,7 @@ import { AdminInvoiceRunForm } from "@/components/admin/admin-invoice-run-form/a
 import { AdminQueryState } from "@/components/admin/admin-query-state/admin-query-state";
 import { EmptyState } from "@/components/commons/empty-state/empty-state";
 import { LinkButton } from "@/components/commons/link-button/link-button";
-import { useAdminInvoiceRunQuery } from "@/hooks/queries/use-admin";
+import { useAdminInvoiceRunQuery } from "@/hooks/queries/use-admin-invoices";
 import { useAdminBillingAccountsQuery } from "@/hooks/queries/use-admin-billing-accounts";
 import { usePageHeader } from "@/hooks/use-page-header";
 import { createInvoiceRun } from "@/lib/admin/invoices/subscriber-invoice";
