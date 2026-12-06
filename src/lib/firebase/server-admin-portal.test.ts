@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   ACCOUNT_PAGE_SIZE,
   getAccountCounts,
+  getNewsletterSummary,
   listAccountPage,
   listBillingAccounts,
   MAX_BILLING_ACCOUNTS,
@@ -19,6 +20,11 @@ const firestore = vi.hoisted(() => ({
   runFirestoreQuery: vi.fn(),
 }));
 const feedback = vi.hoisted(() => ({ listFeedbackForUser: vi.fn() }));
+const adminAccess = vi.hoisted(() => ({ getAdminAccessToken: vi.fn() }));
+const accountLookup = vi.hoisted(() => ({ findEmailsWithAccount: vi.fn() }));
+
+vi.mock("@/lib/firebase/server-admin", () => adminAccess);
+vi.mock("@/lib/firebase/server-admin-accounts", () => accountLookup);
 
 vi.mock("@/lib/firebase/server-firestore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/firebase/server-firestore")>()),
@@ -305,5 +311,61 @@ describe("listAccountPage", () => {
     firestore.countFirestoreDocuments.mockResolvedValue(0);
 
     await expect(listAccountPage("token")).rejects.toThrow("PERMISSION_DENIED");
+  });
+});
+
+describe("getNewsletterSummary", () => {
+  const subscriber = (id: string, email: string) => ({
+    fields: {
+      createdAt: { timestampValue: "2026-06-01T00:00:00Z" },
+      email: { stringValue: email },
+      status: { stringValue: "subscribed" },
+    },
+    name: `projects/p/databases/(default)/documents/newsletter/${id}`,
+  });
+
+  beforeEach(() => {
+    firestore.listFirestoreCollection.mockResolvedValue([
+      subscriber("n1", "maya@laurent.test"),
+      subscriber("n2", "web@only.test"),
+    ]);
+    adminAccess.getAdminAccessToken.mockResolvedValue("admin-token");
+  });
+
+  it("names the subscribers that have an account, by ID, ignoring address case", async () => {
+    accountLookup.findEmailsWithAccount.mockResolvedValue(
+      new Set(["maya@laurent.test"]),
+    );
+
+    const summary = await getNewsletterSummary("token");
+
+    expect(accountLookup.findEmailsWithAccount).toHaveBeenCalledWith(
+      ["maya@laurent.test", "web@only.test"],
+      "admin-token",
+    );
+    expect(summary.withAccount).toEqual(["n1"]);
+    expect(summary.subscribers).toHaveLength(2);
+    expect(JSON.stringify(summary.withAccount)).not.toContain("@");
+  });
+
+  it("still returns the subscribers, with withAccount null, when the lookup cannot be trusted", async () => {
+    accountLookup.findEmailsWithAccount.mockResolvedValue(null);
+
+    const summary = await getNewsletterSummary("token");
+
+    expect(summary.withAccount).toBeNull();
+    expect(summary.subscribers).toHaveLength(2);
+  });
+
+  it("returns null when there is no admin service account", async () => {
+    adminAccess.getAdminAccessToken.mockRejectedValue(
+      new Error("No service account is configured."),
+    );
+
+    const summary = await getNewsletterSummary("token");
+
+    expect(summary.withAccount).toBeNull();
+    expect(accountLookup.findEmailsWithAccount).not.toHaveBeenCalled();
+    expect(summary.subscribers).toHaveLength(2);
   });
 });

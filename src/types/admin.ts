@@ -39,6 +39,21 @@ export type NewsletterSubscriber = {
   status: string;
 };
 
+/**
+ * What the Newsletter page shows: every subscriber, and which of them also have
+ * an account. The check is made on the server, so no account or account email
+ * reaches the browser.
+ */
+export type NewsletterSummary = {
+  subscribers: NewsletterSubscriber[];
+  /**
+   * IDs of the subscribers whose address belongs to an account, matched without
+   * regard to case. `null` when it could not be checked reliably (no admin
+   * service account, a refused lookup, or too many subscribers to check).
+   */
+  withAccount: string[] | null;
+};
+
 /** One switch that changes how the product behaves, as the System page shows it. */
 export type AdminFeatureFlag = {
   description: string;
