@@ -21,13 +21,22 @@ export class ApiError extends Error {
   /** HTTP status code to respond with. */
   readonly status: number;
 
+  /** Seconds to send as `Retry-After`, for a `429` or `503` that tells the client when to try again. */
+  readonly retryAfterSeconds?: number;
+
   /**
    * @param status - HTTP status code to respond with.
    * @param publicMessage - User-safe message sent verbatim in the response body.
    * Never pass raw provider/internal errors here (e.g. Firebase messages).
+   * @param options.retryAfterSeconds - Sent as the `Retry-After` header when given.
    */
-  constructor(status: number, publicMessage: string) {
+  constructor(
+    status: number,
+    publicMessage: string,
+    options?: { retryAfterSeconds?: number },
+  ) {
     super(publicMessage);
+    this.retryAfterSeconds = options?.retryAfterSeconds;
     this.status = status;
     this.name = "ApiError";
   }
@@ -54,7 +63,16 @@ export class ApiError extends Error {
  */
 export const handleApiError = (error: unknown): Response => {
   if (error instanceof ApiError) {
-    return Response.json({ error: error.message }, { status: error.status });
+    return Response.json(
+      { error: error.message },
+      {
+        headers:
+          error.retryAfterSeconds === undefined
+            ? undefined
+            : { "Retry-After": String(error.retryAfterSeconds) },
+        status: error.status,
+      },
+    );
   }
 
   // Logged like a 500 — an outage still needs investigating — but reported as 503 so
