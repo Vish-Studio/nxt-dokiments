@@ -265,6 +265,17 @@ same as reading the newest page. Each admin request adds one small write.
 Before any admin write route is added (plan change, suspend), check it is
 described well in `describe-request.ts`: its action reads as a sentence.
 
+The daily invoice job (`/api/cron/invoices`) does not go through
+`withSuperadmin`, so it records itself: after it sends, `recordScheduledInvoiceRuns`
+writes one entry per run it handled, such as "Scheduled invoice run: 12 sent, 1
+failed", with the run ID as the target. The actor is the fixed "Scheduled invoice
+send" (uid `system:invoice-scheduler`, a colon no Firebase UID can contain), not
+the billing account, and the method is `SCHEDULED`. The job writes with the
+billing superadmin's token, so `firestore.rules` accepts that one shape (Invoices
+area, `SCHEDULED`, an action starting "Scheduled invoice run", not destructive)
+under the scheduler's uid and refuses every other entry that does not carry the
+caller's own uid. A failed write is logged and never changes what the job returns.
+
 ## Moving a sample area to Firestore
 
 Each `src/lib/admin/<area>/dummy-data.ts` exposes one getter and says, in its
