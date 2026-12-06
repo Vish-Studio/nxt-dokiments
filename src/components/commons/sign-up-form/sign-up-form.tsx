@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/analytics/track";
 import { syncAutofilledFields } from "@/lib/forms/autofill";
 import { withNext } from "@/lib/auth/auth-link";
 import { apiFetch } from "@/lib/http/api-fetch";
+import { readApiError } from "@/lib/http/read-api-error";
 import { withOnboarding } from "@/lib/onboarding/onboarding";
 import { withPromoStatus } from "@/lib/promo/promo-status";
 import { queryKeys } from "@/lib/query/keys";
@@ -91,8 +92,8 @@ export const SignUpForm = ({ onSubmit }: SignUpFormProps) => {
         headers: { "Content-Type": "application/json" },
         method: "POST",
       });
+      if (!res.ok) throw new Error(await readApiError(res, "Unable to create account."));
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Unable to create account.");
       queryClient.setQueryData(queryKeys.session(), data.user);
       setUser(data.user);
       trackEvent("sign_up", { method: "email" });
