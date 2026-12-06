@@ -57,7 +57,7 @@ const sectionTitle = "font-title text-xl font-bold text-nox-noir";
  *
  * There is no payment system yet, so a superadmin invoices monthly
  * subscribers, checks payments by hand against **All invoices** and changes
- * plans by hand. Subscribers come from `/api/admin/users` (Silver and Gold,
+ * plans by hand. Subscribers come from `/api/admin/billing-accounts` (Silver and Gold,
  * priced by `monthlyPlanPrices`), runs from `/api/admin/invoices`, invoices
  * from `/api/admin/invoices/history`.
  */

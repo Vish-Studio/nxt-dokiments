@@ -38,8 +38,6 @@ export const queryKeys = {
     system: () => ["admin", "system"] as const,
     /** One account's detail page. */
     user: (uid: string) => ["admin", "users", uid] as const,
-    /** Every account. */
-    users: () => ["admin", "users"] as const,
   },
 
   /** The current signed-in user's session (`GET /api/auth/me`). */

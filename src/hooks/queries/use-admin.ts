@@ -11,9 +11,8 @@ import {
 import { queryKeys } from "@/lib/query/keys";
 import type {
   AdminSystemStatus,
-  AdminUserAccount,
   AdminUserDetail,
-  NewsletterSubscriber,
+  NewsletterSummary,
 } from "@/types/admin";
 import type { FeedbackEntry } from "@/types/feedback";
 
@@ -43,20 +42,6 @@ export type InvoiceSendSummary = {
   total: number;
   undeliverable: number;
 };
-
-/** Every account, newest first. Shared by Overview, Users, Plans and System. */
-export const useAdminUsersQuery = () =>
-  useQuery({
-    queryFn: () =>
-      fetchAdmin<AdminUserAccount[]>(
-        "/api/admin/users",
-        "accounts",
-        "Unable to load accounts.",
-      ),
-    queryKey: queryKeys.admin.users(),
-    refetchOnWindowFocus: false,
-    staleTime: ADMIN_STALE_MS,
-  });
 
 /**
  * One account's profile and feedback.
@@ -91,13 +76,13 @@ export const useAdminFeedbackQuery = () =>
     staleTime: ADMIN_STALE_MS,
   });
 
-/** Every newsletter subscriber, newest first. */
+/** Every newsletter subscriber, newest first, and how many also have an account. */
 export const useAdminNewsletterQuery = () =>
   useQuery({
     queryFn: () =>
-      fetchAdmin<NewsletterSubscriber[]>(
+      fetchAdmin<NewsletterSummary>(
         "/api/admin/newsletter",
-        "subscribers",
+        "newsletter",
         "Unable to load subscribers.",
       ),
     queryKey: queryKeys.admin.newsletter(),

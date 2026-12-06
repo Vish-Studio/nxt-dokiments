@@ -86,9 +86,7 @@ const seedSuperadmin = () => {
             ? { run: adminStoryInvoiceRuns[0] }
             : url.includes("/api/admin/invoices")
               ? { runs: adminStoryInvoiceRuns }
-              : url.includes("/api/admin/users")
-                ? { accounts: adminStoryAccounts }
-                : url.includes("/api/admin/feedback")
+              : url.includes("/api/admin/feedback")
                   ? { feedback: adminStoryFeedback }
                   : url.includes("/api/admin/account-list")
                     ? {
@@ -110,7 +108,14 @@ const seedSuperadmin = () => {
                           },
                         }
                       : url.includes("/api/admin/newsletter")
-                        ? { subscribers: adminStorySubscribers }
+                        ? {
+                            newsletter: {
+                              subscribers: adminStorySubscribers,
+                            withAccount: adminStorySubscribers
+                              .slice(0, 2)
+                              .map((subscriber) => subscriber.id),
+                            },
+                          }
                         : url.includes("/api/admin/system")
                           ? { system: adminStorySystem }
                           : url.includes("/api/templates")
@@ -527,6 +532,8 @@ export const Newsletter: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("jo@harbour.test")).toBeVisible();
+    await expect(await canvas.findByText("Also have an account")).toBeVisible();
+    await expect(canvas.queryByText("Not available")).toBeNull();
   },
 };
 
