@@ -34,7 +34,7 @@ export type SignInFormProps = {
   /**
    * Informational message shown above the form, for arriving at sign-in for a
    * reason other than clicking "Sign in" — currently a session that hit its
-   * 1-day cap. Defaults to whatever `?expired=1` in the URL implies; pass it
+   * time limit (1 day, or a few hours for a superadmin). Defaults to whatever `?expired=1` in the URL implies; pass it
    * explicitly to render a fixed message (stories, tests).
    */
   notice?: string;
@@ -42,8 +42,7 @@ export type SignInFormProps = {
 };
 
 /** Shown when `proxy.ts` or `useSessionTimeout` bounced the user here with `?expired=1`. */
-const EXPIRED_NOTICE =
-  "Your session expired after 24 hours. Please sign in again.";
+const EXPIRED_NOTICE = "Your session expired. Please sign in again.";
 
 /**
  * The registered fields a password manager fills. Drives both halves of the
