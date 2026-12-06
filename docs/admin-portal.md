@@ -49,7 +49,7 @@ document sharing is switched off.
 | `/admin/sharing` | Sample totals only (see Privacy) | `sharing/dummy-data.ts` |
 | `/admin/sharing/[id]` | Sample support lookup: status only, after a recorded reason | `sharing/dummy-data.ts`, `admin-share-lookup-store` |
 | `/admin/feedback` | Real: totals, type tabs, search and sort over a `DashboardList`; the message opens beside the list (a `SidePanel` on phones), with Reply by email and Open account | `/api/admin/feedback` |
-| `/admin/newsletter` | Real, with CSV export | `/api/admin/newsletter` |
+| `/admin/newsletter` | Real, with CSV export; the "also have an account" count is made on the server | `/api/admin/newsletter` |
 | `/admin/promotions`, `/admin/promotions/[id]` | Campaigns start from the real registry (`promo-codes.ts`), editable in-session; usage sample | `promotions/dummy-data.ts`, `admin-promotions-store` |
 | `/admin/notifications` | Push flag real; devices and sends sample | `notifications/dummy-data.ts` |
 | `/admin/system` | Real: flags, config checks (presence only), version, administrators | `/api/admin/system` |
@@ -292,9 +292,17 @@ newest first, ordered by `createdAt` then document ID with a cursor, so it needs
 only single-field indexes. The plan tabs show exact Firestore counts, while the
 tabs, search and sort work on the accounts loaded so far. A profile with no
 `createdAt` cannot be ordered, so it is not listed; the first page carries a
-`total` and the screen says how many accounts it could not list. Newsletter
-still reads every account (`GET /api/admin/users`) for its "has an account"
-check. Five reads are narrow: Overview and Plans read `GET /api/admin/account-counts`
+`total` and the screen says how many accounts it could not list. Newsletter's
+"Also have an account" tile and its per-row "Has an account" pill are worked out
+on the server: `GET /api/admin/newsletter` looks the subscribers' addresses up in
+Firebase Auth, which ignores the case of an address (a Firestore query on the
+profile would miss an account saved as `Maya@x.com`), in batches of 100 with the
+admin service account, and returns only the IDs of the subscribers that match as
+`withAccount`. It is `null` (the tile reads "Not available" and the pills are
+hidden) when no admin service account is configured, a lookup is refused, or
+there are more than 3,000 subscribers to check; the subscriber list still loads. A subscriber
+counts as having an account when Firebase Auth has one, even if its profile
+document is missing. Six reads are narrow: Overview and Plans read `GET /api/admin/account-counts`
 (`getAccountCounts`), which asks Firestore to count (a total, each plan and each
 sign-up week, about 17 reads however many accounts there are) and returns
 numbers only; Invoices and the invoice run editor read
