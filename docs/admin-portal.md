@@ -25,6 +25,27 @@ components.
   sign-in first.
 - The dev auth bypass user has role `special`, so the portal 404s under it. Sign
   in with a real superadmin account to test.
+- A superadmin session lasts **4 hours** from sign-in, not the 24 hours of a
+  customer's, and nothing extends it (`sessionDeadline`, see
+  `docs/firebase-auth.md`, "Session lifetime"). The sign-in page then says "Your
+  session expired. Please sign in again."
+
+### Hardening not built yet
+
+Two further steps would tighten the portal. Neither is needed to go live, and
+each has a cost, so they are written down rather than built.
+
+- **Recent re-authentication for sensitive actions.** Ask for the password again
+  before an action such as sending an invoice run or marking an invoice paid, if
+  the last sign-in or password check was more than about 10 minutes ago.
+  `POST /api/auth/reauthenticate` already re-checks a password without extending
+  the session, so the work is a "last verified" time in the session and a check in
+  `withSuperadmin` for write methods. It matters more as admin write actions
+  (plan changes, suspensions) are added.
+- **Multi-factor sign-in for superadmins.** Firebase Auth supports it, but it needs
+  the Identity Platform upgrade, which can cost money beyond the free tier, and a
+  second-factor step in the sign-in flow (and the Java API if it serves sign-in).
+  Decide on the cost first; the code follows.
 
 ## Shell
 

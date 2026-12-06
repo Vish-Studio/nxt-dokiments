@@ -29,17 +29,17 @@ export const Default: Story = {
   },
 };
 
-/** How sign-in looks after a session hits its 1-day cap and the user is bounced
+/** How sign-in looks after a session hits its time limit and the user is bounced
  * back here with `?expired=1`. The `notice` prop is passed directly so the story
  * doesn't depend on the URL. */
 export const SessionExpired: Story = {
   args: {
-    notice: "Your session expired after 24 hours. Please sign in again.",
+    notice: "Your session expired. Please sign in again.",
     onSubmit: async () => undefined,
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("status")).toHaveTextContent(
-      /session expired after 24 hours/i,
+      /session expired\. please sign in again/i,
     );
   },
 };
