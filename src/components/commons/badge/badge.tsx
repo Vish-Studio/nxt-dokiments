@@ -6,6 +6,7 @@ export type BadgeVariant =
   | "accent"
   | "free"
   | "gold"
+  | "grey"
   | "neutral"
   | "noir"
   | "silver"
@@ -24,6 +25,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   accent: "bg-golden-harvest text-nox-noir",
   free: "bg-success text-success-content",
   gold: "bg-golden-harvest text-nox-noir ",
+  grey: "bg-steel-mist text-nox-noir",
   neutral: "bg-base-200 text-nox-noir/65",
   noir: "bg-nox-noir text-white",
   silver: "bg-nox-noir text-white",

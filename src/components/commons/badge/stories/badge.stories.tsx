@@ -43,3 +43,10 @@ export const Neutral: Story = {
     variant: "neutral",
   },
 };
+
+export const Grey: Story = {
+  args: {
+    children: "Most Popular",
+    variant: "grey",
+  },
+};
