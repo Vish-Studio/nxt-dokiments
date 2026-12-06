@@ -2,6 +2,8 @@ import "server-only";
 
 import packageJson from "../../../package.json";
 
+import { getAdminAccessToken } from "@/lib/firebase/server-admin";
+import { findEmailsWithAccount } from "@/lib/firebase/server-admin-accounts";
 import { listFeedbackForUser } from "@/lib/firebase/server-feedback";
 import { hasServerFirebaseConfig } from "@/lib/firebase/server-config";
 import {
@@ -21,6 +23,7 @@ import {
 import { tierLocksDisabled } from "@/lib/market-place";
 import { pushNotificationsEnabled } from "@/lib/push/feature-flag";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
+import { normaliseEmail } from "@/lib/sharing/email";
 import type {
   AdminAccountCounts,
   AdminAccountCursor,
@@ -30,6 +33,7 @@ import type {
   AdminUserAccount,
   AdminUserDetail,
   NewsletterSubscriber,
+  NewsletterSummary,
 } from "@/types/admin";
 import type { AuthProviderId, AuthSession, UserRole } from "@/types/auth";
 import { userRoles } from "@/types/auth";
@@ -337,6 +341,42 @@ export const getUserDetail = async (
   return {
     account: parseAccount({ ...document, name: document.name ?? `users/${uid}` }),
     feedback,
+  };
+};
+
+/**
+ * Every newsletter subscriber, and which of them also have an account.
+ *
+ * The account check runs against Firebase Auth with the admin service account,
+ * which matches addresses without regard to case, and only the IDs of matching
+ * subscribers leave this function. It never fails the page: with no admin
+ * service account, a refused lookup or too many subscribers to check,
+ * `withAccount` is `null` and the subscribers are returned as usual.
+ *
+ * @param idToken - A superadmin's Firebase ID token.
+ * @throws Like {@link listNewsletterSubscribers} when the subscribers cannot be read.
+ */
+export const getNewsletterSummary = async (
+  idToken: string,
+): Promise<NewsletterSummary> => {
+  const subscribers = await listNewsletterSubscribers(idToken);
+  const matched = await getAdminAccessToken()
+    .then((token) =>
+      findEmailsWithAccount(
+        subscribers.map((subscriber) => subscriber.email),
+        token,
+      ),
+    )
+    .catch(() => null);
+
+  return {
+    subscribers,
+    withAccount:
+      matched === null
+        ? null
+        : subscribers
+            .filter((subscriber) => matched.has(normaliseEmail(subscriber.email)))
+            .map((subscriber) => subscriber.id),
   };
 };
 

@@ -51,7 +51,7 @@ import type { AdminUserAccount } from "@/types/admin";
 import { useToastStore } from "@/stores/toast-store";
 
 export interface AdminInvoiceRunFormProps {
-  /** Every account, from `/api/admin/users`; the form picks the subscribers. */
+  /** The paying accounts, from `/api/admin/billing-accounts`; the form picks the subscribers. */
   accounts: readonly AdminUserAccount[];
   /** The run as stored, or a blank draft (`id: ""`) for a new one. */
   initial: InvoiceRun;

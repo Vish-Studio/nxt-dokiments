@@ -11,7 +11,7 @@ import CollectionToolbar from "@/components/commons/collection-toolbar/collectio
 import { EmptyState } from "@/components/commons/empty-state/empty-state";
 import { DashboardList } from "@/components/dashboard/dashboard-list/dashboard-list";
 import { DashboardListRow } from "@/components/dashboard/dashboard-list-row/dashboard-list-row";
-import { useAdminNewsletterQuery, useAdminUsersQuery } from "@/hooks/queries/use-admin";
+import { useAdminNewsletterQuery } from "@/hooks/queries/use-admin";
 import { formatCount, formatDate, pluralise } from "@/lib/admin/format";
 import { toSubscribersCsv } from "@/lib/admin/newsletter/subscribers-csv";
 import { iconSize } from "@/lib/icons";
@@ -34,13 +34,15 @@ const columns = [
  */
 export const AdminNewsletterView = () => {
   const newsletter = useAdminNewsletterQuery();
-  const users = useAdminUsersQuery();
   const [search, setSearch] = useState("");
 
-  const subscribers = useMemo(() => newsletter.data ?? [], [newsletter.data]);
-  const accountEmails = useMemo(
-    () => new Set((users.data ?? []).map((account) => account.email.toLowerCase())),
-    [users.data],
+  const subscribers = useMemo(
+    () => newsletter.data?.subscribers ?? [],
+    [newsletter.data],
+  );
+  const withAccount = useMemo(
+    () => (newsletter.data?.withAccount ? new Set(newsletter.data.withAccount) : null),
+    [newsletter.data],
   );
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -50,7 +52,6 @@ export const AdminNewsletterView = () => {
   // "Now" is when the list was loaded, so the count matches the data on screen.
   const now = newsletter.dataUpdatedAt;
   const lastMonth = subscribers.filter((subscriber) => (subscriber.createdAt ?? 0) >= now - 30 * DAY_MS).length;
-  const withAccount = subscribers.filter((subscriber) => accountEmails.has(subscriber.email.toLowerCase())).length;
 
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([toSubscribersCsv(subscribers)], { type: "text/csv" }));
@@ -84,9 +85,9 @@ export const AdminNewsletterView = () => {
           />
           <AdminStatTile
             label="Also have an account"
-            note={users.isPending ? "Checking accounts" : undefined}
+            note={withAccount === null ? "Couldn't be checked right now" : undefined}
             toneClassName="bg-play-purple"
-            value={formatCount(withAccount)}
+            value={withAccount === null ? "Not available" : formatCount(withAccount.size)}
           />
         </div>
 
@@ -129,10 +130,12 @@ export const AdminNewsletterView = () => {
               <DashboardListRow key={subscriber.id}>
                 <span className="truncate font-title text-sm font-bold sm:col-span-6">{subscriber.email}</span>
                 <span className="sm:col-span-3">
-                  <AdminStatusPill
-                    label={accountEmails.has(subscriber.email.toLowerCase()) ? "Has an account" : "Website only"}
-                    tone={accountEmails.has(subscriber.email.toLowerCase()) ? "success" : "neutral"}
-                  />
+                  {withAccount === null ? null : (
+                    <AdminStatusPill
+                      label={withAccount.has(subscriber.id) ? "Has an account" : "Website only"}
+                      tone={withAccount.has(subscriber.id) ? "success" : "neutral"}
+                    />
+                  )}
                 </span>
                 <span className="text-sm text-nox-noir/70 sm:col-span-3 sm:text-right">{formatDate(subscriber.createdAt)}</span>
               </DashboardListRow>
