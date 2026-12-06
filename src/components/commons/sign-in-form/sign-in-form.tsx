@@ -14,6 +14,7 @@ import { PromoCodeDisclosure } from "@/components/commons/promo-code-disclosure/
 import { trackEvent } from "@/lib/analytics/track";
 import { syncAutofilledFields } from "@/lib/forms/autofill";
 import { apiFetch } from "@/lib/http/api-fetch";
+import { readApiError } from "@/lib/http/read-api-error";
 import { withPromoStatus } from "@/lib/promo/promo-status";
 import { queryKeys } from "@/lib/query/keys";
 import { useAuthStore } from "@/stores/auth-store";
@@ -112,8 +113,8 @@ export const SignInForm = ({ notice, onSubmit }: SignInFormProps) => {
         headers: { "Content-Type": "application/json" },
         method: "POST",
       });
+      if (!res.ok) throw new Error(await readApiError(res, "Unable to sign in."));
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Unable to sign in.");
       queryClient.setQueryData(queryKeys.session(), data.user);
       setUser(data.user);
       trackEvent("login", { method: "email" });
