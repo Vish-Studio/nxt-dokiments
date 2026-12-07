@@ -2,7 +2,9 @@ import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 
 import packageJson from "./package.json" with { type: "json" };
+import { analyticsConfig } from "./src/lib/analytics/config";
 import { javaApiRewrites } from "./src/lib/java-api/routing";
+import { buildContentSecurityPolicy } from "./src/lib/security/csp";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.100.*"],
@@ -26,6 +28,15 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          // Report-only for now: the browser logs what it would block and
+          // blocks nothing. See docs/content-security-policy.md.
+          {
+            key: "Content-Security-Policy-Report-Only",
+            value: buildContentSecurityPolicy({
+              analytics: analyticsConfig,
+              isDevelopment: process.env.NODE_ENV === "development",
+            }),
+          },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
