@@ -16,7 +16,7 @@ import { DashboardListRow } from "@/components/dashboard/dashboard-list-row/dash
 import {
   useAdminInvoiceHistoryQuery,
   useAdminInvoiceRunsQuery,
-} from "@/hooks/queries/use-admin";
+} from "@/hooks/queries/use-admin-invoices";
 import { useAdminBillingAccountsQuery } from "@/hooks/queries/use-admin-billing-accounts";
 import { formatCount } from "@/lib/admin/format";
 import {

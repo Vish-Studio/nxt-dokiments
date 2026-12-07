@@ -21,8 +21,8 @@ import { SettingsCard } from "@/components/dashboard/settings-card/settings-card
 import {
   useAdminInvoiceHistoryQuery,
   useAdminInvoiceRunsQuery,
-  useAdminUserQuery,
-} from "@/hooks/queries/use-admin";
+} from "@/hooks/queries/use-admin-invoices";
+import { useAdminUserQuery } from "@/hooks/queries/use-admin";
 import { usePageHeader } from "@/hooks/use-page-header";
 import { formatDate, formatDateTime } from "@/lib/admin/format";
 import { toDayKey } from "@/lib/admin/schedule";
