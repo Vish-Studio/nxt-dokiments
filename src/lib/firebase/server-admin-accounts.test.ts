@@ -5,7 +5,12 @@ vi.hoisted(() => {
   process.env.FIREBASE_PROJECT_ID = "test-project";
 });
 
-import { findVerifiedUidByEmail } from "./server-admin-accounts";
+import {
+  ACCOUNT_LOOKUP_BATCH_SIZE,
+  findEmailsWithAccount,
+  findVerifiedUidByEmail,
+  MAX_ACCOUNT_LOOKUP_EMAILS,
+} from "./server-admin-accounts";
 
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
@@ -77,5 +82,103 @@ describe("findVerifiedUidByEmail", () => {
       }),
     );
     expect(await findVerifiedUidByEmail("a@b.c", "admin")).toBeNull();
+  });
+});
+
+describe("findEmailsWithAccount", () => {
+  const sentEmails = (fetchMock: ReturnType<typeof vi.fn>, call: number) =>
+    JSON.parse(
+      (fetchMock.mock.calls[call] as unknown as [string, RequestInit])[1]
+        .body as string,
+    ).email as string[];
+
+  it("matches without regard to case, counts each address once, and returns only the addresses it was given", async () => {
+    const fetchMock = vi.fn(async () =>
+      respond({
+        users: [
+          { email: "Maya@Laurent.test", localId: "u1" },
+          { email: "sam@x.test", localId: "u2" },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const found = await findEmailsWithAccount(
+      [
+        "maya@laurent.test",
+        "MAYA@laurent.test",
+        " sam@x.test ",
+        "nobody@x.test",
+        "",
+      ],
+      "admin",
+    );
+
+    expect([...(found ?? [])].sort()).toEqual([
+      "maya@laurent.test",
+      "sam@x.test",
+    ]);
+    expect(sentEmails(fetchMock, 0)).toEqual([
+      "maya@laurent.test",
+      "sam@x.test",
+      "nobody@x.test",
+    ]);
+  });
+
+  it("sends addresses in batches", async () => {
+    const fetchMock = vi.fn(async () => respond({ users: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const emails = Array.from(
+      { length: ACCOUNT_LOOKUP_BATCH_SIZE * 2 + 5 },
+      (_, index) => `s${index}@x.test`,
+    );
+
+    expect(await findEmailsWithAccount(emails, "admin")).toEqual(new Set());
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(sentEmails(fetchMock, 0)).toHaveLength(ACCOUNT_LOOKUP_BATCH_SIZE);
+  });
+
+  it("makes no request when there is nothing to check", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await findEmailsWithAccount([], "admin")).toEqual(new Set());
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("gives up with null rather than a partial count past the cap", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const emails = Array.from(
+      { length: MAX_ACCOUNT_LOOKUP_EMAILS + 1 },
+      (_, index) => `s${index}@x.test`,
+    );
+
+    expect(await findEmailsWithAccount(emails, "admin")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns null when any batch is refused or the network fails", async () => {
+    const emails = Array.from(
+      { length: ACCOUNT_LOOKUP_BATCH_SIZE + 1 },
+      (_, i) => `s${i}@x.test`,
+    );
+
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(respond({ users: [{ email: "s0@x.test" }] }))
+        .mockResolvedValueOnce(respond({}, 403)),
+    );
+    expect(await findEmailsWithAccount(emails, "admin")).toBeNull();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("network");
+      }),
+    );
+    expect(await findEmailsWithAccount(["a@b.c"], "admin")).toBeNull();
   });
 });

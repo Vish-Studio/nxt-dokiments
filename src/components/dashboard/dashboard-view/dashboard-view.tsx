@@ -318,6 +318,7 @@ export const DashboardView = () => {
                 <TemplateThumbnail
                   compact
                   className="mx-auto hidden md:flex w-28 sm:justify-self-end"
+                  logo={latestDocument.branding?.logo}
                   template={latestDocumentTemplate}
                   values={latestDocument.values}
                 />

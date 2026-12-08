@@ -14,6 +14,7 @@ import { PromoCodeDisclosure } from "@/components/commons/promo-code-disclosure/
 import { trackEvent } from "@/lib/analytics/track";
 import { syncAutofilledFields } from "@/lib/forms/autofill";
 import { apiFetch } from "@/lib/http/api-fetch";
+import { readApiError } from "@/lib/http/read-api-error";
 import { withPromoStatus } from "@/lib/promo/promo-status";
 import { queryKeys } from "@/lib/query/keys";
 import { useAuthStore } from "@/stores/auth-store";
@@ -34,7 +35,7 @@ export type SignInFormProps = {
   /**
    * Informational message shown above the form, for arriving at sign-in for a
    * reason other than clicking "Sign in" — currently a session that hit its
-   * 1-day cap. Defaults to whatever `?expired=1` in the URL implies; pass it
+   * time limit (1 day, or a few hours for a superadmin). Defaults to whatever `?expired=1` in the URL implies; pass it
    * explicitly to render a fixed message (stories, tests).
    */
   notice?: string;
@@ -42,8 +43,7 @@ export type SignInFormProps = {
 };
 
 /** Shown when `proxy.ts` or `useSessionTimeout` bounced the user here with `?expired=1`. */
-const EXPIRED_NOTICE =
-  "Your session expired after 24 hours. Please sign in again.";
+const EXPIRED_NOTICE = "Your session expired. Please sign in again.";
 
 /**
  * The registered fields a password manager fills. Drives both halves of the
@@ -112,8 +112,8 @@ export const SignInForm = ({ notice, onSubmit }: SignInFormProps) => {
         headers: { "Content-Type": "application/json" },
         method: "POST",
       });
+      if (!res.ok) throw new Error(await readApiError(res, "Unable to sign in."));
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Unable to sign in.");
       queryClient.setQueryData(queryKeys.session(), data.user);
       setUser(data.user);
       trackEvent("login", { method: "email" });

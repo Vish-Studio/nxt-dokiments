@@ -62,6 +62,7 @@ import {
   useDuplicateDocumentMutation,
   useUpdateDocumentMutation,
 } from "@/hooks/queries/use-documents";
+import { useBrandingQuery } from "@/hooks/queries/use-branding";
 import {
   useClientsQuery,
   useCreateClientMutation,
@@ -92,6 +93,9 @@ import {
 import { buildDuplicateDraft } from "@/lib/documents/duplicate-draft";
 import { getDocumentDetails } from "@/lib/documents/document-details";
 import { getEmptyDocumentFields } from "@/lib/documents/empty-fields";
+import { brandingEnabled } from "@/lib/branding/feature-flag";
+import { editorLogo } from "@/lib/branding/editor-logo";
+import { visibleLogo } from "@/lib/branding/visible-logo";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
 import {
   senderSignatureOf,
@@ -105,11 +109,13 @@ import {
   useSharedDocumentsQuery,
 } from "@/hooks/queries/use-shared-documents";
 import { useToastStore } from "@/stores/toast-store";
+import { cn } from "@/lib/utils";
 import {
   SharedDocumentList,
   sharedDocumentListColumns,
   sharedDocumentSkeletonRow,
 } from "@/components/dashboard/shared-document-list/shared-document-list";
+import { LogoVisibilityToggle } from "@/components/dashboard/logo-visibility-toggle/logo-visibility-toggle";
 import { TabMenu } from "@/components/commons/tab-menu/tab-menu";
 import type { SharedDocument } from "@/types/sharing";
 import {
@@ -240,6 +246,9 @@ export const DocumentsView = () => {
     null,
   );
   const [draftName, setDraftName] = useState("");
+  // Whether the document draws its logo. Saved with the document, so it can be
+  // changed any time the document is edited.
+  const [draftShowLogo, setDraftShowLogo] = useState(true);
   const [draftValues, setDraftValues] = useState<Record<string, string>>({});
   // Set by the `?shared=` deep link from `/share-target`; consumed once by
   // `startNewDocument` and cleared so a later template pick in the same
@@ -358,6 +367,23 @@ export const DocumentsView = () => {
   const activeSharedCopy = activeDocumentId
     ? sharedByMe.find((shared) => shared.sourceDocumentId === activeDocumentId)
     : undefined;
+
+  // Only a new draft needs the account's current logo; a saved document and
+  // a duplicate show the logo they already have.
+  const isNewDraft = mode === "editor" && !activeDocumentId && !duplicateSource;
+  const { data: branding } = useBrandingQuery({
+    enabled: brandingEnabled && isNewDraft,
+  });
+  const availableEditorLogo = editorLogo({
+    // A document still loading shows no logo until the list arrives.
+    activeDocument: activeDocumentId
+      ? (documents.find((document) => document.id === activeDocumentId) ?? {})
+      : null,
+    brandingEnabled,
+    currentLogo: branding?.logo,
+    duplicateSource,
+  });
+  const editorLogoSource = draftShowLogo ? availableEditorLogo : undefined;
 
   const documentTypeOptions = useMemo(
     () =>
@@ -649,6 +675,7 @@ export const DocumentsView = () => {
       setActiveTemplate(template);
       setActiveDocumentId(null);
       setDuplicateSource(null);
+      setDraftShowLogo(true);
       setDraftName(getTemplateDisplayName(template));
       // Seeds the sender block from the user's own profile — identical on every
       // document they create, so there's nothing to pick. Only on a new document:
@@ -788,6 +815,7 @@ export const DocumentsView = () => {
     setActiveDocumentId(document.id);
     setDuplicateSource(null);
     setDraftName(document.name);
+    setDraftShowLogo(document.showLogo !== false);
     setDraftValues(valuesWithSignedSender(document));
     setClientModeChoice(null);
     setAskedClientName("");
@@ -842,6 +870,7 @@ export const DocumentsView = () => {
     setActiveDocumentId(null);
     setDuplicateSource(document);
     setDraftName(draft.name);
+    setDraftShowLogo(document.showLogo !== false);
     setDraftValues(draft.values);
     setIsSaveConfirmationOpen(false);
     setIsEmptyFieldsHighlighted(false);
@@ -888,7 +917,11 @@ export const DocumentsView = () => {
     if (activeDocumentId) {
       updateDocument({
         documentId: activeDocumentId,
-        patch: { name: draftName, values: draftValues },
+        patch: {
+          name: draftName,
+          showLogo: draftShowLogo,
+          values: draftValues,
+        },
       });
       setIsSaveConfirmationOpen(true);
       return;
@@ -903,6 +936,7 @@ export const DocumentsView = () => {
         {
           documentId: duplicateSource.id,
           name: draftName || "Untitled document",
+          showLogo: draftShowLogo,
           values: draftValues,
         },
         {
@@ -924,6 +958,7 @@ export const DocumentsView = () => {
     createDocument(
       {
         name: draftName || "Untitled document",
+        showLogo: draftShowLogo,
         templateId: activeTemplate.id,
         values: draftValues,
       },
@@ -1139,6 +1174,12 @@ export const DocumentsView = () => {
             </div>
 
             <div className="mt-6 grid gap-5">
+              {availableEditorLogo ? (
+                <LogoVisibilityToggle
+                  checked={draftShowLogo}
+                  onChange={setDraftShowLogo}
+                />
+              ) : null}
               <TemplateForm
                 documentNameField={
                   <Input
@@ -1188,6 +1229,7 @@ export const DocumentsView = () => {
               <TemplateDocument
                 density="compact"
                 highlightedFields={highlightedFields}
+                logo={editorLogoSource}
                 showPlaceholders
                 template={editorTemplate}
                 values={draftValues}
@@ -1268,6 +1310,7 @@ export const DocumentsView = () => {
               <TemplateDocument
                 density="compact"
                 highlightedFields={highlightedFields}
+                logo={editorLogoSource}
                 showPlaceholders
                 template={editorTemplate}
                 values={draftValues}
@@ -1328,6 +1371,7 @@ export const DocumentsView = () => {
 
         <DocumentExportDialog
           documentName={draftValues.title?.trim() || draftName || "Document"}
+          logo={editorLogoSource}
           onClose={() => setIsEditorExportOpen(false)}
           open={isEditorExportOpen}
           template={editorTemplate}
@@ -1398,10 +1442,18 @@ export const DocumentsView = () => {
 
   // --- Document list --------------------------------------------------------
 
-  // Grows with its content (no `min-h-0`): the pinned tabs can only stick
-  // while their parent is still on screen, so it must span every card.
+  // Phones: grows with its content (no `min-h-0`), because the pinned tabs can
+  // only stick while their parent is still on screen, so it must span every
+  // card. From `sm`, the table tabs stop at the bottom of the screen instead
+  // (`sm:min-h-0`) and only `DashboardList`'s rows scroll. Companies keeps
+  // growing, since its stack of cards scrolls the whole page.
   return (
-    <div className="flex w-full flex-1 flex-col gap-2 pt-6">
+    <div
+      className={cn(
+        "flex w-full flex-1 flex-col gap-2 pt-6",
+        !isCompaniesTab && "sm:min-h-0",
+      )}
+    >
       <Suspense fallback={null}>
         <ListTabLink onOpen={openListTab} />
       </Suspense>
@@ -1610,6 +1662,7 @@ export const DocumentsView = () => {
         documentName={
           previewDocument?.values.title?.trim() || previewDocument?.name
         }
+        logo={previewDocument ? visibleLogo(previewDocument) : undefined}
         mode="document"
         onClose={() => setPreviewDocument(null)}
         onDelete={() => {
@@ -1657,6 +1710,7 @@ export const DocumentsView = () => {
           exportDocument?.name ||
           "Document"
         }
+        logo={exportDocument ? visibleLogo(exportDocument) : undefined}
         onClose={() => setExportDocument(null)}
         open={Boolean(exportDocument)}
         template={exportDocument ? templateOf(exportDocument) : null}

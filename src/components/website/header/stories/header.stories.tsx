@@ -17,7 +17,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Five section links in page order; the bar shows from `lg` up. */
+/** Six section links in page order; the bar shows from `lg` up. */
 export const Default: Story = {
   play: async ({ canvas }) => {
     const nav = canvas.getByRole("navigation", { name: "Website navigation" });
@@ -30,6 +30,7 @@ export const Default: Story = {
       ["Features", "/#overview"],
       ["CVs", "/#cvs"],
       ["Templates", "/#marketplace"],
+      ["Subscription", "/#pricing"],
       ["FAQ", "/#faq"],
     ]);
     await expect(

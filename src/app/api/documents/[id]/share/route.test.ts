@@ -41,6 +41,7 @@ const OWNER_EMAIL = "owner@example.com";
 
 type FirestoreStub = {
   ledger: string[];
+  logo: boolean;
   sharedDocument: "absent" | "denied" | Record<string, unknown>;
   senderField: boolean;
   signable: boolean;
@@ -51,7 +52,12 @@ let stub: FirestoreStub;
 let commits: {
   writes: {
     currentDocument?: { exists: boolean };
-    update?: { fields?: { values?: { mapValue?: { fields?: object } } } };
+    update?: {
+      fields?: {
+        branding?: object;
+        values?: { mapValue?: { fields?: object } };
+      };
+    };
   }[];
 }[];
 let commitStatus: number;
@@ -65,8 +71,28 @@ const field = (key: string, label: string) => ({
   },
 });
 
+const LOGO_FILE = "AbCdEfGhIjKlMnOpQrSt_-.png";
+const brandingValue = {
+  mapValue: {
+    fields: {
+      logo: {
+        mapValue: {
+          fields: {
+            contentType: string("image/png"),
+            height: { integerValue: "300" },
+            path: string(`branding/owneruid/${LOGO_FILE}`),
+            url: string(`/logos/owneruid/${LOGO_FILE}`),
+            width: { integerValue: "770" },
+          },
+        },
+      },
+    },
+  },
+};
+
 const buildUserDocument = (signable: boolean, senderField: boolean) => ({
   fields: {
+    ...(stub.logo ? { branding: brandingValue } : {}),
     createdAt: timestamp("2026-10-01T00:00:00.000Z"),
     name: string("NDA"),
     templateId: string("nda"),
@@ -268,6 +294,7 @@ beforeEach(() => {
   commitStatus = 200;
   stub = {
     ledger: [],
+    logo: false,
     sharedDocument: "denied",
     senderField: false,
     signable: true,
@@ -458,6 +485,22 @@ describe("POST /api/documents/:id/share", () => {
       expect((await post({ email: "bob@example.com" })).status).toBe(201);
       expect(writtenSignatures()).toEqual({});
     });
+  });
+
+  it("carries the document's logo into the shared copy", async () => {
+    stub.logo = true;
+
+    await post({ email: "bob@example.com" });
+
+    expect(commits[0].writes[0].update?.fields?.branding).toEqual(
+      brandingValue,
+    );
+  });
+
+  it("writes no logo into the copy of a document without one", async () => {
+    await post({ email: "bob@example.com" });
+
+    expect(commits[0].writes[0].update?.fields).not.toHaveProperty("branding");
   });
 
   it("treats an absent shared document the same as a refused read", async () => {

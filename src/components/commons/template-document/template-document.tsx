@@ -1,11 +1,16 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import type { DocumentLogoSource } from "@/types/branding";
 import type { MarketplaceTemplate, TemplateStyleId } from "@/types/template";
 import { partyFieldKeys, TemplateParties } from "./template-parties";
 import { CvDocument } from "@/components/commons/cv-document/cv-document";
 import { DocumentItems } from "@/components/commons/document-items/document-items";
+import { DocumentLogo } from "@/components/commons/document-logo/document-logo";
+import { documentLogoAlt } from "@/lib/branding/document-logo-alt";
 import { getTemplateDisplayName } from "@/lib/market-place/document-labels";
+import { templateEngineRendererEnabled } from "@/lib/template-engine-flag";
+import { EngineTemplateDocument } from "./engine-template-document";
 import { missingFieldClassName } from "./missing-field-class-name";
 
 export type TemplateDocumentProps = {
@@ -20,6 +25,12 @@ export type TemplateDocumentProps = {
    */
   highlightedFields?: ReadonlySet<string>;
   layout?: "print" | "responsive";
+  /**
+   * The document's frozen logo, drawn at the far right of its header. Never
+   * pass one for a template preview: only documents have a logo. Without
+   * one, the header markup is exactly what it was before logos existed.
+   */
+  logo?: DocumentLogoSource;
   /**
    * Editor preview only: render each empty field's placeholder (e.g. "Client
    * address") in muted italics so the author can see what is still needed.
@@ -101,11 +112,28 @@ export const templateInsetClassName: Record<TemplateStyleId, string> = {
   modern: "px-6",
 };
 
-export const TemplateDocument = (props: TemplateDocumentProps) =>
+/**
+ * The document as the old renderer drew it. Kept, unchanged, as the
+ * reference the engine's parity test compares against and as the path used
+ * while `NEXT_PUBLIC_TEMPLATE_ENGINE_RENDERER` is off.
+ */
+export const LegacyTemplateDocument = (props: TemplateDocumentProps) =>
   props.template.documentType === "cv" ? (
     <CvDocument {...props} />
   ) : (
     <StandardDocument {...props} />
+  );
+
+/**
+ * A template or document, drawn as a page. Renders through the templating
+ * engine when `NEXT_PUBLIC_TEMPLATE_ENGINE_RENDERER` is on, through the old
+ * renderer otherwise; both produce the same markup.
+ */
+export const TemplateDocument = (props: TemplateDocumentProps) =>
+  templateEngineRendererEnabled ? (
+    <EngineTemplateDocument {...props} />
+  ) : (
+    <LegacyTemplateDocument {...props} />
   );
 
 const StandardDocument = ({
@@ -114,6 +142,7 @@ const StandardDocument = ({
   fieldSlots,
   highlightedFields,
   layout = "responsive",
+  logo,
   showPlaceholders = false,
   template,
   values = {},
@@ -181,6 +210,16 @@ const StandardDocument = ({
       text
     );
 
+  // The eyebrow and title, the same with or without a logo beside them.
+  const heading = (
+    <>
+      <p className={cn(config.eyebrow, isCompact && "text-[11px]!")}>
+        {getTemplateDisplayName(template)}
+      </p>
+      <h2 className={cn(config.title, isCompact && "text-xl!")}>{title}</h2>
+    </>
+  );
+
   return (
     <article
       className={cn(
@@ -189,12 +228,33 @@ const StandardDocument = ({
         className,
       )}
     >
-      <header className={cn(config.header, isCompact && "px-5! py-4!")}>
-        <p className={cn(config.eyebrow, isCompact && "text-[11px]!")}>
-          {getTemplateDisplayName(template)}
-        </p>
-        <h2 className={cn(config.title, isCompact && "text-xl!")}>{title}</h2>
-      </header>
+      {logo ? (
+        <header
+          className={cn(
+            config.header,
+            isCompact && "px-5! py-4!",
+            "flex items-center justify-between",
+            layout === "print"
+              ? "gap-6"
+              : isCompact
+                ? "gap-4"
+                : "gap-4 sm:gap-6",
+          )}
+        >
+          <div className="min-w-0 flex-1">{heading}</div>
+          <DocumentLogo
+            alt={documentLogoAlt(template.documentType, values)}
+            density={density}
+            layout={layout}
+            logo={logo}
+            variant="standard"
+          />
+        </header>
+      ) : (
+        <header className={cn(config.header, isCompact && "px-5! py-4!")}>
+          {heading}
+        </header>
+      )}
 
       <div className={cn(config.body, isCompact && "p-5!")}>
         <TemplateParties

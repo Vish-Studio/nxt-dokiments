@@ -23,11 +23,18 @@ const ValuesSchema = z
 const UpdateDocumentSchema = z
   .object({
     name: z.string().min(1).max(200).optional(),
+    showLogo: z.boolean().optional(),
     values: ValuesSchema.optional(),
   })
-  .refine((patch) => patch.name !== undefined || patch.values !== undefined, {
-    message: "Provide at least one of name or values to update.",
-  });
+  .refine(
+    (patch) =>
+      patch.name !== undefined ||
+      patch.values !== undefined ||
+      patch.showLogo !== undefined,
+    {
+      message: "Provide at least one of name, values or showLogo to update.",
+    },
+  );
 
 /**
  * `GET /api/documents/:id`
@@ -55,8 +62,9 @@ export const GET = withSession<Context>(async (_request, context, session) => {
 /**
  * `PATCH /api/documents/:id`
  *
- * Updates a document's `name` and/or `values`. Never touches `templateId` or
- * `templateSnapshot` — those are immutable after creation.
+ * Updates a document's `name`, `values` and/or `showLogo` (whether its frozen
+ * logo is drawn). Never touches `templateId`, `templateSnapshot` or `branding`
+ * — those are immutable after creation.
  *
  * @returns `{ document: UserDocument }` on success.
  * @returns `{ error: string }` with status `400` when the body is malformed, empty,

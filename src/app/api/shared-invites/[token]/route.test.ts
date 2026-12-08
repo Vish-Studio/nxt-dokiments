@@ -61,6 +61,16 @@ describe("GET /api/shared-invites/:token", () => {
   it("returns only the safe preview, uncached", async () => {
     state.lookup.mockResolvedValue({
       invite: {
+        // Carried by the invite, never returned by the public preview.
+        branding: {
+          logo: {
+            contentType: "image/png",
+            height: 300,
+            path: "branding/owneruid/AbCdEfGhIjKlMnOpQrSt_-.png",
+            url: "/logos/owneruid/AbCdEfGhIjKlMnOpQrSt_-.png",
+            width: 770,
+          },
+        },
         email: "bob@example.com",
         name: "NDA",
         ownerEmail: "alice@example.com",

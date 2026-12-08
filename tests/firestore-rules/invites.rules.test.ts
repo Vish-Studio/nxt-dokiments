@@ -209,6 +209,38 @@ describe("sharedInvites — write", () => {
     );
   });
 
+  it("accepts only an invite carrying exactly its shared copy's logo", async () => {
+    const logo = (owner: string, file = "AbCdEfGhIjKlMnOpQrSt_-.png") => ({
+      contentType: "image/png",
+      height: 300,
+      path: `branding/${owner}/${file}`,
+      url: `/logos/${owner}/${file}`,
+      width: 770,
+    });
+    await seed(sharedDoc({ branding: { logo: logo(OWNER) } }), null);
+    const create = (extra: Record<string, unknown>) =>
+      setDoc(doc(ownerDb(), `sharedInvites/${HASH}`), invite(extra));
+
+    await assertFails(create({ branding: { logo: logo(EVE) } }));
+    await assertFails(
+      create({
+        branding: { logo: logo(OWNER, "ZyXwVuTsRqPoNmLkJiHg_-.png") },
+      }),
+    );
+    await assertFails(create({}));
+    await assertSucceeds(create({ branding: { logo: logo(OWNER) } }));
+
+    // A refresh keeps the logo; changing or dropping it is refused.
+    await assertSucceeds(
+      updateDoc(doc(ownerDb(), `sharedInvites/${HASH}`), { name: "NDA v2" }),
+    );
+    await assertFails(
+      updateDoc(doc(ownerDb(), `sharedInvites/${HASH}`), {
+        branding: { logo: logo(OWNER, "ZyXwVuTsRqPoNmLkJiHg_-.png") },
+      }),
+    );
+  });
+
   it("lets only the owner delete an invite", async () => {
     await seed();
     await assertFails(deleteDoc(doc(eveDb(), `sharedInvites/${HASH}`)));

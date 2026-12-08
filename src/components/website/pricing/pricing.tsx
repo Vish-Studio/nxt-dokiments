@@ -1,59 +1,37 @@
 import type { CSSProperties } from "react";
 
 import { Carousel } from "@/components/commons/carousel/carousel";
-import type { PlanCardVariant } from "@/components/commons/plan-card/plan-card";
 import { PlanCard } from "@/components/commons/plan-card/plan-card";
+import type { PlanCardAction } from "@/components/commons/plan-card/plan-card";
+import { CONTACT_US_LABEL, pricingPlans } from "@/lib/subscription/plans";
+import type { PlanId, PlanPricing } from "@/lib/subscription/plans";
 
-type PricingPlan = {
-  description: string;
-  features: string[];
-  name: string;
-  period?: string;
-  price: string;
-  variant: PlanCardVariant;
+/** One-line summary under each plan's price on this page. */
+const planDescriptions: Record<PlanId, string> = {
+  free: "For individuals getting started with reusable business documents.",
+  silver: "For freelancers and small teams creating documents every week.",
+  gold: "For businesses that need more control, consistency, and support.",
+  custom: "For businesses that need more control, consistency, and support.",
 };
 
-const plans: PricingPlan[] = [
-  {
-    description:
-      "For individuals getting started with reusable business documents.",
-    features: [
-      "Browse free templates",
-      "Save up to 2 templates",
-      "Create up to 5 documents",
-    ],
-    name: "Free",
-    price: "$0",
-    variant: "default",
-  },
-  {
-    description:
-      "For freelancers and small teams creating documents every week.",
-    features: [
-      "Full template marketplace",
-      "Unlimited documents",
-      "Saved template library",
-    ],
-    name: "Silver",
-    period: "/mo",
-    price: "$12",
-    variant: "accent",
-  },
-  {
-    description:
-      "For businesses that need more control, consistency, and support.",
-    features: [
-      "Everything in Silver",
-      "Workspace libraries",
-      "Priority support",
-    ],
-    name: "Gold",
-    period: "/mo",
-    price: "$29",
-    variant: "featured",
-  },
-];
+/** Contact plans get "Contact us"; every other plan sends visitors to sign in. */
+const getAction = (plan: PlanPricing): PlanCardAction => {
+  const analytics = {
+    event: "cta_click" as const,
+    params: { placement: `pricing_${plan.id}` },
+  };
 
+  // TODO(draft): "Contact us" has no destination yet.
+  return plan.contactSales
+    ? { analytics, label: CONTACT_US_LABEL }
+    : { analytics, href: "/sign-in", label: "Sign in to choose" };
+};
+
+/**
+ * The homepage's pricing section (`#pricing`, linked as "Subscription" in the
+ * header): one {@link PlanCard} per plan in {@link pricingPlans}, in a carousel
+ * on phones and a single row from `lg`.
+ */
 export const Pricing = () => {
   return (
     <section
@@ -66,8 +44,9 @@ export const Pricing = () => {
             Start free, then upgrade when your document library grows.
           </h2>
           <p className="mt-5 text-base leading-7 text-nox-noir/70">
-            Roles map directly to plan access in the app: free, silver, gold,
-            plus special access for selected users and superadmin control.
+            Start free with Classic templates. Upgrade for more template styles
+            and an unlimited template library, or contact us for a custom
+            package.
           </p>
         </div>
 
@@ -75,26 +54,21 @@ export const Pricing = () => {
           ariaLabel="Pricing plans"
           className="mt-14"
         >
-          {plans.map((plan, index) => (
+          {pricingPlans.map((plan, index) => (
             <div
               className="flex min-w-0 shrink-0 basis-[88%] sm:basis-[48%] lg:basis-0 lg:flex-1"
-              key={plan.name}
+              key={plan.id}
             >
               <PlanCard
-                action={{
-                  analytics: {
-                    event: "cta_click",
-                    params: { placement: `pricing_${plan.name.toLowerCase()}` },
-                  },
-                  href: "/sign-in",
-                  label: "Sign in to choose",
-                }}
+                action={getAction(plan)}
                 className="website-reveal h-full w-full"
-                description={plan.description}
+                description={planDescriptions[plan.id]}
                 features={plan.features}
+                highlight={plan.highlight}
                 name={plan.name}
                 period={plan.period}
                 price={plan.price}
+                pricePrefix={plan.pricePrefix}
                 style={
                   { "--reveal-delay": `${index * 100}ms` } as CSSProperties
                 }

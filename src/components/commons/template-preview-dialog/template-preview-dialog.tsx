@@ -17,6 +17,7 @@ import { TemplateDocument } from "@/components/commons/template-document/templat
 import type { DocumentDetail } from "@/lib/documents/document-details";
 import { iconSize } from "@/lib/icons";
 import { getSampleValues, tierLabels } from "@/lib/market-place";
+import type { DocumentLogoSource } from "@/types/branding";
 import type { MarketplaceTemplate } from "@/types/template";
 import { getTemplateDisplayName } from "@/lib/market-place/document-labels";
 
@@ -31,6 +32,11 @@ export type TemplatePreviewDialogProps = {
   details?: DocumentDetail[];
   documentName?: string;
   locked?: boolean;
+  /**
+   * The document's frozen logo, in `document` mode only. Never pass one for
+   * a marketplace or library template: templates have no logo.
+   */
+  logo?: DocumentLogoSource;
   mode?: "document" | "marketplace" | "library";
   onClose: () => void;
   onDelete?: () => void;
@@ -50,6 +56,7 @@ export const TemplatePreviewDialog = ({
   details,
   documentName,
   locked = false,
+  logo,
   mode = "marketplace",
   onClose,
   onDelete,
@@ -238,6 +245,7 @@ export const TemplatePreviewDialog = ({
           <DocumentPaper className="px-2 pb-2 sm:px-4">
             <TemplateDocument
               density="compact"
+              logo={logo}
               template={template}
               values={resolvedValues}
             />

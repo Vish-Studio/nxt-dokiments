@@ -72,3 +72,10 @@ Once the Java API is deployed and tested: set `API_ORIGIN` on the environment,
 then `JAVA_API_FOR_EVERYONE=true`, and redeploy. Every user signs in again
 once. To go back, unset `JAVA_API_FOR_EVERYONE` (or `API_ORIGIN`) and redeploy:
 the data is the same Firestore, so nothing needs moving back.
+
+## Company logos
+
+The Java API must answer `GET /api/branding`, `PUT /api/branding/logo` and
+`DELETE /api/branding/logo` exactly as this app does (`docs/branding.md`).
+Logo files themselves are served at `/logos/*`, outside `/api`, so they are
+always served by this app whichever backend answers `/api`.

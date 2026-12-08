@@ -29,17 +29,17 @@ export const Default: Story = {
   },
 };
 
-/** How sign-in looks after a session hits its 1-day cap and the user is bounced
+/** How sign-in looks after a session hits its time limit and the user is bounced
  * back here with `?expired=1`. The `notice` prop is passed directly so the story
  * doesn't depend on the URL. */
 export const SessionExpired: Story = {
   args: {
-    notice: "Your session expired after 24 hours. Please sign in again.",
+    notice: "Your session expired. Please sign in again.",
     onSubmit: async () => undefined,
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("status")).toHaveTextContent(
-      /session expired after 24 hours/i,
+      /session expired\. please sign in again/i,
     );
   },
 };
@@ -261,5 +261,39 @@ export const WithPromoCode: Story = {
       password: "secret",
       promoCode: "ViSHDOK2026!",
     });
+  },
+};
+
+/**
+ * The firewall refuses a sign-in with `429` and a page that is not JSON. The
+ * form must show a clear message, not a parse error.
+ */
+export const RateLimited: Story = {
+  beforeEach: () => {
+    const original = window.fetch;
+    window.fetch = (async () =>
+      new Response("<html>Too Many Requests</html>", {
+        headers: { "Content-Type": "text/html", "Retry-After": "60" },
+        status: 429,
+      })) as typeof window.fetch;
+
+    return () => {
+      window.fetch = original;
+    };
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      canvas.getByPlaceholderText("you@company.com"),
+      "someone@example.com",
+    );
+    await userEvent.type(
+      canvas.getByPlaceholderText("Enter your password"),
+      "secret",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: /sign in/i }));
+
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      /too many attempts\. please try again in 1 minute/i,
+    );
   },
 };

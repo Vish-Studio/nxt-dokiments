@@ -57,6 +57,8 @@ type DocumentsApiError = { error: string };
 
 export type CreateDocumentInput = {
   name: string;
+  /** `false` hides the logo the document is created with. */
+  showLogo?: boolean;
   templateId: string;
   values: Record<string, string>;
 };
@@ -113,6 +115,8 @@ export type DuplicateDocumentVariables = {
   documentId: string;
   /** Name of the copy, as edited in the draft. */
   name: string;
+  /** Whether the copy draws its logo, as set in the draft. */
+  showLogo?: boolean;
   /** Field values of the copy, as edited in the draft. */
   values: Record<string, string>;
 };
@@ -120,12 +124,13 @@ export type DuplicateDocumentVariables = {
 const postDuplicateDocument = async ({
   documentId,
   name,
+  showLogo,
   values,
 }: DuplicateDocumentVariables): Promise<UserDocument> => {
   const response = await apiFetch(
     `/api/documents/${encodeURIComponent(documentId)}/duplicate`,
     {
-      body: JSON.stringify({ name, values }),
+      body: JSON.stringify({ name, showLogo, values }),
       headers: { "Content-Type": "application/json" },
       method: "POST",
     },
@@ -168,6 +173,8 @@ export const useDuplicateDocumentMutation = () => {
 
 export type UpdateDocumentInput = {
   name?: string;
+  /** Shows or hides the document's frozen logo. */
+  showLogo?: boolean;
   values?: Record<string, string>;
 };
 
@@ -193,7 +200,7 @@ const patchDocument = async (
 };
 
 /**
- * Updates a document's `name` and/or `values`.
+ * Updates a document's `name`, `values` and/or `showLogo`.
  *
  * Optimistically applies the patch to both the detail cache and any matching
  * entry in the list cache, rolling back both on failure.

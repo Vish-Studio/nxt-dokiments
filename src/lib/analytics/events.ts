@@ -119,6 +119,15 @@ export type AnalyticsEventMap = {
   login: {
     method: "email";
   };
+  /**
+   * A PDF export left out the document's logo because it couldn't be inlined
+   * (missing file, network error, an image that doesn't decode). The export
+   * itself still succeeds; this makes the silent fallback visible. Never
+   * carries the logo's URL.
+   */
+  logo_inline_failed: {
+    template_id: string;
+  };
   password_reset_requested: EmptyAnalyticsParams;
   password_updated: EmptyAnalyticsParams;
   pdf_export_download: {

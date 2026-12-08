@@ -7,7 +7,7 @@ import {
   DEV_SESSION,
   isDevAuthBypass,
   SESSION_MAX_AGE_MS,
-  SESSION_MAX_AGE_SECONDS,
+  sessionDeadline,
   sessionOptions,
   type SessionData,
 } from "@/lib/session";
@@ -42,7 +42,8 @@ const secondsUntil = (absoluteExpiresAt: number) =>
   Math.max(1, Math.ceil((absoluteExpiresAt - Date.now()) / 1000));
 
 /**
- * Opens a brand-new session and starts the 1-day clock.
+ * Opens a brand-new session and starts the clock: 1 day, or 4 hours for a
+ * superadmin (see {@link sessionDeadline}).
  *
  * Only the three routes that actually authenticate someone — sign-in, sign-up
  * and the Google callback — may call this, because it is the one place that
@@ -67,6 +68,9 @@ export const startSession = async (
   const absoluteExpiresAt = isBypass
     ? DEV_SESSION.absoluteExpiresAt
     : Date.now() + SESSION_MAX_AGE_MS;
+  // What the browser's timer and the seal's lifetime follow: shorter than
+  // `absoluteExpiresAt` for a superadmin, the same for everyone else.
+  const deadline = sessionDeadline({ absoluteExpiresAt, user: data.user });
   const session = await getIronSession<SessionData>(
     request,
     response,
@@ -79,6 +83,8 @@ export const startSession = async (
     // `ttl: 0` disables the seal's expiry entirely, so a bypass session doesn't
     // start failing after a day just because the seal aged out.
     session.updateConfig({ ...sessionOptions, ttl: 0 });
+  } else {
+    session.updateConfig({ ...sessionOptions, ttl: secondsUntil(deadline) });
   }
 
   await session.save();
@@ -86,8 +92,8 @@ export const startSession = async (
   response.headers.append(
     "Set-Cookie",
     expiryCookie(
-      String(absoluteExpiresAt),
-      isBypass ? NEVER_MAX_AGE : SESSION_MAX_AGE_SECONDS,
+      String(deadline),
+      isBypass ? NEVER_MAX_AGE : secondsUntil(deadline),
     ),
   );
 };
@@ -120,7 +126,7 @@ export const saveSession = async (
   Object.assign(session, data);
   session.updateConfig({
     ...sessionOptions,
-    ttl: secondsUntil(data.absoluteExpiresAt),
+    ttl: secondsUntil(sessionDeadline(data)),
   });
   await session.save();
 };

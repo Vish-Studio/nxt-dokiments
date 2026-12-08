@@ -1,0 +1,66 @@
+# Deploys Firestore rules whenever they change on a promotion branch.
+#
+#   staging -> Firebase project `nonprod` (shared with local dev)
+#   prod    -> Firebase project `prod`
+#
+# Project aliases come from .firebaserc. Each GitHub Environment (`Preview` for
+# staging, `Production` for prod) must hold a `FIREBASE_SERVICE_ACCOUNT` secret:
+# the JSON key of a service account with the "Firebase Rules Admin" role on that
+# project only. Add required reviewers to `Production` for a manual gate.
+name: Deploy Firebase rules
+
+on:
+  push:
+    branches:
+      - staging
+      - prod
+    paths:
+      - firestore.rules
+      - firebase.json
+      - .firebaserc
+      - .github/workflows/deploy-firebase-rules.yml
+  workflow_dispatch:
+
+# Pushes only deploy from `staging` and `prod`. A manual run from any other
+# branch deploys to `nonprod`; only the `prod` branch can reach production.
+# Rules are a single global document per project, so deploys must not overlap.
+concurrency:
+  group: firebase-rules-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy rules (${{ github.ref_name }})
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'prod' && 'Production' || 'Preview' }}
+    env:
+      FIREBASE_PROJECT: ${{ github.ref_name == 'prod' && 'prod' || 'nonprod' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Write service account key
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT is not set on this environment."
+            exit 1
+          fi
+
+          key="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          chmod 600 "$key"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$key" >> "$GITHUB_ENV"
+
+      - name: Deploy Firestore rules
+        run: npx --yes firebase-tools@15 deploy --only firestore:rules --project "$FIREBASE_PROJECT" --non-interactive
+
+      - name: Remove service account key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"

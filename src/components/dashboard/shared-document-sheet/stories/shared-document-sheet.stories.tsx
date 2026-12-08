@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import type { SharedDocument } from "@/types/sharing";
+import { logoFixtures } from "@/lib/storybook/logo-fixtures";
 
 import { SharedDocumentSheet } from "../shared-document-sheet";
 
@@ -259,5 +260,29 @@ export const BothSigned: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Alex Morgan")).toBeVisible();
     await expect(canvas.getByText("Sam Rivera")).toBeVisible();
+  },
+};
+
+/** The sender's logo travels with the shared copy, so the recipient sees it. */
+export const WithSendersLogo: Story = {
+  args: {
+    document: {
+      ...baseDocument,
+      branding: {
+        logo: {
+          contentType: "image/png",
+          height: logoFixtures.wide.height,
+          path: "branding/owner1/AbCdEfGhIjKlMnOpQrSt_-.png",
+          url: logoFixtures.wide.url,
+          width: logoFixtures.wide.width,
+        },
+      },
+      values: { ...baseDocument.values, fromName: "Kestrel Studio" },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("img", { name: "Kestrel Studio logo" }),
+    ).toBeVisible();
   },
 };

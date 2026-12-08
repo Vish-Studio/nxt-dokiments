@@ -1,5 +1,6 @@
 import { clampLevel, visibleCvRows } from "@/lib/market-place/cv-lists";
 import { cn } from "@/lib/utils";
+import type { DocumentLogoSource } from "@/types/branding";
 import type { MarketplaceTemplate } from "@/types/template";
 
 import { CvHeader } from "./cv-header";
@@ -13,6 +14,8 @@ export interface CvDocumentProps {
   className?: string;
   density?: "default" | "compact";
   layout?: "print" | "responsive";
+  /** The document's frozen logo; see `TemplateDocumentProps.logo`. */
+  logo?: DocumentLogoSource;
   template: MarketplaceTemplate;
   values?: Record<string, string>;
 }
@@ -21,6 +24,7 @@ export const CvDocument = ({
   className,
   density = "default",
   layout = "responsive",
+  logo,
   template,
   values = {},
 }: CvDocumentProps) => {
@@ -73,6 +77,8 @@ export const CvDocument = ({
       <CvHeader
         config={config}
         isCompact={isCompact}
+        layout={layout}
+        logo={logo}
         values={values}
       />
       <div

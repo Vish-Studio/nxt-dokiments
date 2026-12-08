@@ -1,3 +1,4 @@
+import type { DocumentBranding } from "@/types/branding";
 import type { TemplateSnapshot } from "@/types/template";
 
 /**
@@ -76,6 +77,8 @@ export type ShareView = {
  * read it; the owner's original in `users/{uid}/documents` is left untouched.
  */
 export type SharedDocument = {
+  /** The source document's frozen logo, copied with it; see `DocumentBranding`. */
+  branding?: DocumentBranding;
   createdAt: number;
   id: string;
   /** Once true nobody — including the owner — can change the document. */
@@ -93,6 +96,8 @@ export type SharedDocument = {
    * `recipients`. Absent on documents parsed before it existed.
    */
   recipientUids?: string[];
+  /** Copied from the source document at share time; absent means shown. */
+  showLogo?: boolean;
   /** Keyed by the signer's uid. */
   signatures: Record<string, ShareSignature>;
   /** The document the share was made from. */
@@ -134,6 +139,10 @@ export type ShareLedgerEntry = {
  * not let an unauthenticated visitor read `sharedDocuments`.
  */
 export type SharedInvite = {
+  /** The shared copy's logo, kept so the invite mirrors the copy. */
+  branding?: DocumentBranding;
+  /** Mirrors the shared copy's `showLogo`; absent means shown. */
+  showLogo?: boolean;
   /** Epoch milliseconds after which the link no longer works (14 days). */
   expiresAt: number;
   /** Normalised address the invitation was sent to. */

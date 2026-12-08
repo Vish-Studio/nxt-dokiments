@@ -223,6 +223,36 @@ body:has([data-layout="sheet"]) .toaster {
   padding-top: 1rem;
 }
 
+/*
+ * The closed chat bubble (`ChatbotWidget`) sits directly above a page's
+ * floating action button: same 3rem size, same right edge, a 0.75rem gap.
+ * The offsets mirror `FloatingActionButton` (`right-5 sm:right-10`,
+ * `bottom-6 lg:bottom-10`, `size-12`), so change both together. From `lg`, a
+ * FAB hidden with `lg:hidden` doesn't count and the bubble stays in its corner.
+ */
+body:has(.floating-action-button) .chatbot-launcher {
+  right: 1.25rem;
+  bottom: 5.25rem; /* 1.5rem FAB offset + 3rem FAB + 0.75rem gap */
+}
+
+@media (width >= 40rem) {
+  body:has(.floating-action-button) .chatbot-launcher {
+    right: 2.5rem;
+  }
+}
+
+@media (width >= 64rem) {
+  body:has(.floating-action-button) .chatbot-launcher {
+    right: 1.5rem;
+    bottom: 1.5rem;
+  }
+
+  body:has(.floating-action-button:not(.lg\:hidden)) .chatbot-launcher {
+    right: 2.5rem;
+    bottom: 6.25rem; /* 2.5rem FAB offset + 3rem FAB + 0.75rem gap */
+  }
+}
+
 /* Slide only, no fade: the toast is readable from its first frame. */
 @keyframes toast-item-in {
   from {
@@ -773,4 +803,24 @@ body:has([data-layout="sheet"]) .toaster {
     animation: none;
     transform: translateX(100%);
   }
+}
+
+/* Thin, quiet scrollbar for the dark sidebar's scrolling nav (admin portal).
+   The browser default is wide and light, and fights the chrome. */
+.sidebar-scroll {
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  scrollbar-width: thin;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.18);
+  border-radius: 9999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }

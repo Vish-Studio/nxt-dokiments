@@ -1,11 +1,10 @@
 name: PR Checks
 
+# Every pull request, whatever its base, so a stacked PR (one based on
+# another feature branch) is checked before review, not only once it is
+# retargeted to dev. Retargeting does not start a run by itself.
 on:
   pull_request:
-    branches:
-      - dev
-      - staging
-      - prod
 
 concurrency:
   group: pr-checks-${{ github.ref }}
@@ -37,13 +36,16 @@ jobs:
       - name: Node tests
         run: npx vitest run --project=node
 
+      - name: Engine JSON Schema is up to date
+        run: npm run engine:json-schema && git diff --exit-code -- schemas/
+
       - name: Setup Java (Firestore emulator)
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Firestore rules tests
+      - name: Firebase rules tests
         run: npm run test:rules
 
       - name: Build

@@ -41,11 +41,25 @@ export const Default: Story = {
 };
 
 export const Accent: Story = {
-  args: { variant: "accent", badge: "Popular" },
+  args: { variant: "accent", highlight: "Most Popular" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Most Popular")).toBeVisible();
+  },
 };
 
 export const Featured: Story = {
   args: { variant: "featured" },
+};
+
+export const Muted: Story = {
+  args: {
+    action: { label: "Contact us" },
+    period: "/month incl. VAT",
+    price: "$100",
+    pricePrefix: "Starting from",
+    variant: "muted",
+  },
 };
 
 export const CurrentPlan: Story = {
@@ -56,6 +70,8 @@ export const CurrentPlan: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: /current plan/i })).toBeDisabled();
+    await expect(
+      canvas.getByRole("button", { name: /current plan/i }),
+    ).toBeDisabled();
   },
 };

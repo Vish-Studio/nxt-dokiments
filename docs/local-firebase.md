@@ -1,8 +1,7 @@
 # Local Firebase (emulators)
 
 Run Auth and Firestore on your machine instead of the cloud project. Nothing you
-do here touches real users or data, and your `firestore.rules` are enforced
-exactly as in the cloud.
+do here touches real users or data, and your `firestore.rules` are enforced exactly as in the cloud.
 
 ## How it works
 
