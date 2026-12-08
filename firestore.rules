@@ -28,6 +28,37 @@ service cloud.firestore {
       return signedIn() && currentUserRole() == 'superadmin';
     }
 
+    // A logo as stored on a branding record: the file's Storage path under its
+    // owner's folder, the same-origin URL derived from that path, an accepted
+    // image type and its size in pixels.
+    function validLogo(logo, ownerId) {
+      return logo is map
+        && logo.keys().hasOnly(['contentType', 'height', 'path', 'url', 'width'])
+        && logo.keys().hasAll(['contentType', 'height', 'path', 'url', 'width'])
+        && logo.contentType in ['image/jpeg', 'image/png', 'image/webp']
+        && logo.width is int && logo.width >= 1 && logo.width <= 2000
+        && logo.height is int && logo.height >= 1 && logo.height <= 2000
+        && logo.path is string
+        && logo.path.matches('^branding/' + ownerId + '/[A-Za-z0-9_-]{22}[.](png|jpg|webp)$')
+        && logo.url == '/logos/' + logo.path.split('/')[1] + '/' + logo.path.split('/')[2];
+    }
+
+    // A document's frozen branding: absent (no logo), or exactly one valid
+    // logo from the owner's own folder. Shared copies and invites use it too.
+    function validDocumentBranding(data, ownerId) {
+      return !('branding' in data)
+        || (data.branding is map
+          && data.branding.keys().hasOnly(['logo'])
+          && data.branding.keys().hasAll(['logo'])
+          && validLogo(data.branding.logo, ownerId));
+    }
+
+    // Whether a document draws its logo. Absent means shown. Unlike `branding`
+    // it can change at any time, on documents, shared copies and invites.
+    function validShowLogo(data) {
+      return !('showLogo' in data) || data.showLogo is bool;
+    }
+
     // --- users/{uid} — profile document -----------------------------------------
 
     match /users/{uid} {
@@ -47,6 +78,40 @@ service cloud.firestore {
       // Only a superadmin may change a `role` (or anything else) on someone's profile.
       allow update: if isSuperadmin();
 
+      // --- users/{uid}/branding/profile — the logo new documents get -----------
+      //
+      // One record per account. Replacing or removing the logo rewrites it; the
+      // stored file is never touched, so documents that already show a logo keep
+      // it. There is no delete: removing the logo clears its fields instead.
+
+      match /branding/{recordId} {
+        allow read: if isOwner(uid) && recordId == 'profile';
+        allow create, update: if isOwner(uid)
+          && recordId == 'profile'
+          && request.resource.data.keys().hasOnly(['logo', 'logoFile', 'updatedAt', 'uploads'])
+          && request.resource.data.updatedAt is timestamp
+          && (!('logo' in request.resource.data) || validLogo(request.resource.data.logo, uid))
+          && (!('logoFile' in request.resource.data) || (
+            request.resource.data.logoFile is map
+            && request.resource.data.logoFile.keys().hasOnly(['name', 'sizeBytes', 'uploadedAt'])
+            && request.resource.data.logoFile.name is string
+            && request.resource.data.logoFile.name.size() >= 1
+            && request.resource.data.logoFile.name.size() <= 200
+            && request.resource.data.logoFile.sizeBytes is int
+            && request.resource.data.logoFile.sizeBytes >= 1
+            && request.resource.data.logoFile.sizeBytes <= 1048576
+            && request.resource.data.logoFile.uploadedAt is timestamp
+          ))
+          // The upload count the route uses to limit uploads per hour.
+          && (!('uploads' in request.resource.data) || (
+            request.resource.data.uploads is map
+            && request.resource.data.uploads.keys().hasOnly(['count', 'windowStartedAt'])
+            && request.resource.data.uploads.count is int
+            && request.resource.data.uploads.count >= 0
+            && request.resource.data.uploads.windowStartedAt is timestamp
+          ));
+      }
+
       // --- users/{uid}/savedTemplates/{templateId} — personal template library ---
       //
       // Doc ID is the templateId itself: save = create/no-op upsert, remove = delete.
@@ -58,8 +123,19 @@ service cloud.firestore {
 
       // --- users/{uid}/documents/{docId} — user-created documents -----------------
 
+      //
+      // `branding` is the logo frozen when the document was created (server-documents.ts).
+      // It may only be set on create, from the owner's own logo folder, and never added,
+      // changed or removed afterwards, so replacing the account's logo never alters a
+      // finished document.
       match /documents/{docId} {
-        allow read, create, update, delete: if isOwner(uid);
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && validDocumentBranding(request.resource.data, uid)
+          && validShowLogo(request.resource.data);
+        allow update: if isOwner(uid)
+          && validShowLogo(request.resource.data)
+          && request.resource.data.get('branding', null) == resource.data.get('branding', null);
       }
 
       // --- users/{uid}/promoRedemptions/{promoId} — redeemed promo codes ----------
@@ -194,9 +270,9 @@ service cloud.firestore {
 
     function sharedDocumentKeys() {
       return [
-        'createdAt', 'locked', 'name', 'ownerEmail', 'ownerId', 'ownerName',
+        'branding', 'createdAt', 'locked', 'name', 'ownerEmail', 'ownerId', 'ownerName',
         'recipientEmails', 'recipientUids', 'recipients', 'signatures',
-        'sourceDocumentId', 'templateId', 'templateSnapshot', 'updatedAt', 'values',
+        'showLogo', 'sourceDocumentId', 'templateId', 'templateSnapshot', 'updatedAt', 'values',
         'views', 'acceptedInvite'
       ];
     }
@@ -265,14 +341,20 @@ service cloud.firestore {
         && request.resource.data.recipientEmails.size() <= 100
         && request.resource.data.recipientUids is list
         && request.resource.data.createdAt is timestamp
-        && request.resource.data.updatedAt is timestamp;
+        && request.resource.data.updatedAt is timestamp
+        // The source document's frozen logo, from the owner's own folder.
+        && validDocumentBranding(request.resource.data, request.auth.uid)
+        && validShowLogo(request.resource.data);
 
       allow update: if isSharedOwner(resource.data)
         && resource.data.locked == false
         && request.resource.data.keys().hasOnly(sharedDocumentKeys())
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.locked == false
+        && validShowLogo(request.resource.data)
         && ownerSignatureUnchangedOrReplaced(resource.data, request.resource.data)
+        // A copy keeps the logo it was shared with; a re-share writes the same one.
+        && request.resource.data.get('branding', null) == resource.data.get('branding', null)
         // The owner can clear a view (a re-share starts afresh) but never add or alter one.
         && request.resource.data.get('views', {}).keys()
           .hasOnly(resource.data.get('views', {}).keys())
@@ -349,8 +431,9 @@ service cloud.firestore {
 
     function inviteKeys() {
       return [
-        'createdAt', 'email', 'expiresAt', 'name', 'ownerEmail', 'ownerId',
-        'ownerName', 'sharedDocumentId', 'templateId', 'templateSnapshot', 'values'
+        'branding', 'createdAt', 'email', 'expiresAt', 'name', 'ownerEmail', 'ownerId',
+        'ownerName', 'sharedDocumentId', 'showLogo', 'templateId', 'templateSnapshot',
+        'values'
       ];
     }
 
@@ -369,8 +452,14 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt > request.time
+        && validDocumentBranding(request.resource.data, request.auth.uid)
+        && validShowLogo(request.resource.data)
         && get(/databases/$(database)/documents/sharedDocuments/$(request.resource.data.sharedDocumentId))
-          .data.ownerId == request.auth.uid;
+          .data.ownerId == request.auth.uid
+        // The invite mirrors its shared copy's logo exactly.
+        && request.resource.data.get('branding', null)
+          == get(/databases/$(database)/documents/sharedDocuments/$(request.resource.data.sharedDocumentId))
+            .data.get('branding', null);
 
       // The owner refreshes the snapshot when the shared copy changes, but can
       // neither retarget an invite nor extend it.
@@ -381,7 +470,10 @@ service cloud.firestore {
         && request.resource.data.sharedDocumentId == resource.data.sharedDocumentId
         && request.resource.data.email == resource.data.email
         && request.resource.data.expiresAt == resource.data.expiresAt
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validShowLogo(request.resource.data)
+        // A copy's logo never changes, so neither does its invite's.
+        && request.resource.data.get('branding', null) == resource.data.get('branding', null);
 
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
@@ -461,6 +553,10 @@ service cloud.firestore {
     // public site, and the schema is deliberately narrow to prevent this collection
     // from becoming a general public write surface.
     match /newsletter/{subscriberId} {
+      // The admin portal's Newsletter page lists subscribers. Nobody else reads
+      // this collection — the public site only ever writes to it.
+      allow read: if isSuperadmin();
+
       allow create, update: if request.resource.data.keys().hasOnly([
           'createdAt', 'email', 'status'
         ])
@@ -468,6 +564,121 @@ service cloud.firestore {
         && request.resource.data.email.size() <= 254
         && request.resource.data.createdAt is timestamp
         && request.resource.data.status == 'subscribed';
+    }
+
+    // --- auditLog/{entryId} — what administrators did, append-only ---------------
+    //
+    // Written by `withSuperadmin` as the administrator who made the request, so
+    // an entry always carries that administrator's own uid. Nobody edits or
+    // deletes one: the log is only useful if it cannot be rewritten. Entries
+    // hold the method, an area, an action and an ID, never a request body.
+    //
+    // One exception: the daily invoice job signs in as the billing superadmin
+    // and records its sends under a fixed system actor instead of that
+    // account's uid. The exception is exactly one shape (the Invoices area, the
+    // SCHEDULED method, an action that starts "Scheduled invoice run", not
+    // destructive), so it cannot be used to write an entry in a person's name.
+    match /auditLog/{entryId} {
+      function entryKeys() {
+        return ['action', 'adminName', 'adminUid', 'area', 'at',
+          'isDestructive', 'method', 'target'];
+      }
+
+      function isScheduledInvoiceEntry() {
+        let entry = request.resource.data;
+        return entry.adminUid == 'system:invoice-scheduler'
+          && entry.adminName == 'Scheduled invoice send'
+          && entry.area == 'Invoices'
+          && entry.method == 'SCHEDULED'
+          && entry.isDestructive == false
+          && entry.action.matches('Scheduled invoice run.*');
+      }
+
+      allow read: if isSuperadmin();
+      allow create: if isSuperadmin()
+        && request.resource.data.keys().hasOnly(entryKeys())
+        && request.resource.data.keys().hasAll(entryKeys())
+        && request.resource.data.at is timestamp
+        && request.resource.data.isDestructive is bool
+        && request.resource.data.action is string
+        && request.resource.data.action.size() <= 120
+        && request.resource.data.adminName is string
+        && request.resource.data.adminName.size() <= 120
+        && request.resource.data.area in ['Feedback', 'Invoices', 'Newsletter', 'System', 'Users']
+        && request.resource.data.method is string
+        && request.resource.data.target is string
+        && request.resource.data.target.size() <= 300
+        && ((request.resource.data.adminUid == request.auth.uid
+            && request.resource.data.method in ['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
+          || isScheduledInvoiceEntry());
+      allow update, delete: if false;
+    }
+
+    // --- invoiceRuns/{runId} — invoices Dokiments sends its own subscribers ------
+    //
+    // Written by the admin portal (/api/admin/invoices) and the daily scheduled
+    // send (/api/cron/invoices), both as a superadmin: the cron job signs in as a
+    // dedicated superadmin billing account, the same trust model as
+    // scripts/seed-templates.ts. Customers never read or write runs.
+    match /invoiceRuns/{runId} {
+      allow read, create, update: if isSuperadmin();
+      // Runs are paused (state: draft), never deleted, so their sends keep a parent.
+      allow delete: if false;
+
+      // --- invoiceRuns/{runId}/sends/{sendId} — one record per invoice emailed ---
+      //
+      // The id is `<issueDay>_<uid>`, so creating it is the claim that makes a
+      // retried send skip anyone already billed for that day. `update` either
+      // moves a record from 'pending' or 'failed' to its outcome, or marks a
+      // 'sent' one paid (or unpaid) by hand.
+      match /sends/{sendId} {
+        function sendKeys() {
+          return ['amount', 'attempts', 'claimedAt', 'createdAt',
+            'invoiceNumber', 'issueDay', 'paidAt', 'paidBy', 'paymentNote',
+            'plan', 'settledAt', 'status', 'uid'];
+        }
+
+        // Only a superadmin's own mark, on the three payment fields.
+        function validPayment() {
+          let data = request.resource.data;
+          return data.diff(resource.data).affectedKeys()
+              .hasOnly(['paidAt', 'paidBy', 'paymentNote'])
+            && (('paidAt' in data) == ('paidBy' in data))
+            && (!('paidAt' in data) || data.paidAt is timestamp)
+            && (!('paidBy' in data) || data.paidBy == request.auth.uid)
+            && (!('paymentNote' in data)
+              || (data.paymentNote is string && data.paymentNote.size() <= 200));
+        }
+
+        allow read: if isSuperadmin();
+
+        // A claim: always 'pending', and named after its own day and account.
+        allow create: if isSuperadmin()
+          && request.resource.data.keys().hasOnly(sendKeys())
+          && request.resource.data.status == 'pending'
+          && !('paidAt' in request.resource.data)
+          && sendId == request.resource.data.issueDay + '_' + request.resource.data.uid;
+
+        // Only an unfinished record changes, and never whose or which number.
+        allow update: if isSuperadmin()
+          && resource.data.status in ['failed', 'pending']
+          && request.resource.data.keys().hasOnly(sendKeys())
+          && request.resource.data.status in ['failed', 'pending', 'sent', 'undeliverable']
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.issueDay == resource.data.issueDay
+          && request.resource.data.invoiceNumber == resource.data.invoiceNumber
+          && request.resource.data.get('amount', '') == resource.data.get('amount', '')
+          && request.resource.data.get('plan', '') == resource.data.get('plan', '')
+          && !('paidAt' in request.resource.data);
+
+        // Payments are checked by hand: a superadmin marks a sent invoice paid
+        // (or unpaid again), and nothing else about it changes.
+        allow update: if isSuperadmin()
+          && resource.data.status == 'sent'
+          && validPayment();
+
+        allow delete: if false;
+      }
     }
   }
 }

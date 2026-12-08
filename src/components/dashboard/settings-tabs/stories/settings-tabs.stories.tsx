@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
+import { brandingEnabled } from "@/lib/branding/feature-flag";
 import { useAuthStore } from "@/stores/auth-store";
 
 import { SettingsTabs } from "../settings-tabs";
@@ -67,5 +68,23 @@ export const Default: Story = {
 export const Mobile: Story = {
   globals: {
     viewport: { value: "mobile1", isRotated: false },
+  },
+};
+
+/** The Branding tab exists only while branding is on (off in CI), second after My profile. */
+export const BrandingFollowsTheFlag: Story = {
+  play: async ({ canvasElement }) => {
+    const tabs = within(canvasElement).getAllByRole("tab");
+    const branding = tabs.find(
+      (tab) =>
+        /branding/i.test(tab.textContent ?? "") ||
+        /branding/i.test(tab.getAttribute("aria-label") ?? ""),
+    );
+
+    if (brandingEnabled) {
+      await expect(tabs.indexOf(branding!)).toBe(1);
+    } else {
+      await expect(branding).toBeUndefined();
+    }
   },
 };

@@ -44,5 +44,13 @@ export const Default: Story = {
     await expect(
       canvas.getByRole("button", { name: /current plan/i }),
     ).toBeDisabled();
+    await expect(
+      canvas.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(["Plans", "Free", "Silver", "Gold", "Custom"]);
+    await expect(
+      canvas.getByRole("button", { name: "Contact us" }),
+    ).toBeEnabled();
+    // Silver is both the current plan and the most popular: both tags show.
+    await expect(canvas.getByText("Most Popular")).toBeVisible();
   },
 };

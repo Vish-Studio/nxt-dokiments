@@ -12,6 +12,7 @@ import { ShareTimeline } from "@/components/dashboard/share-timeline/share-timel
 import { ShareStatusBadge } from "@/components/dashboard/share-status-badge/share-status-badge";
 import { SignatureField } from "@/components/dashboard/signature-field/signature-field";
 import { SignedSignature } from "@/components/dashboard/signed-signature/signed-signature";
+import { visibleLogo } from "@/lib/branding/visible-logo";
 import {
   currentRecipient,
   resolveRecipientStatus,
@@ -188,6 +189,7 @@ export const SharedDocumentSheet = ({
             <DocumentPaper>
               <TemplateDocument
                 fieldSlots={fieldSlots}
+                logo={visibleLogo(document)}
                 template={template}
                 values={values}
               />
@@ -241,6 +243,7 @@ export const SharedDocumentSheet = ({
                 <SignedSignature signature={signature} />
               ),
             }}
+            logo={visibleLogo(document)}
             onClose={() => setIsExporting(false)}
             open={isExporting}
             template={template}

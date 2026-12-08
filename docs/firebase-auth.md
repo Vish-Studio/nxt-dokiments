@@ -47,14 +47,23 @@ also connected" note in Settings and never gates access).
 
 ## Session lifetime
 
-A session lives for **24 hours from sign-in, absolutely**. This is a hard cap, not
+A session lives for **24 hours from sign-in, absolutely**, and a **superadmin**
+session for **4 hours**. This is a hard cap, not
 an idle timeout: using the app does not extend it, so every user re-authenticates
-at least once a day. It is separate from — and always wins over — the ~1 hour
+at least once a day, and an administrator at least every four hours. It is separate from — and always wins over — the ~1 hour
 Firebase `idToken` lifetime, which is still refreshed transparently in the
 background.
 
 The deadline is stored as `absoluteExpiresAt` on `SessionData`
-(`src/lib/session.ts`), stamped once by `startSession` and never moved.
+(`src/lib/session.ts`), stamped once by `startSession` and never moved. It is
+always sign-in plus 24 hours. `sessionDeadline` turns it into the deadline to
+enforce: the same for everyone except a superadmin, whose deadline is sign-in
+plus `SUPERADMIN_SESSION_MAX_AGE_SECONDS` (4 hours). It works that out from the
+role in the session instead of stamping a second field, so it also covers
+sessions signed in before it existed and an account promoted to superadmin while
+signed in (the role in the session is refreshed with the Firebase token, within
+about an hour). `isSessionExpired` uses it everywhere, including `proxy.ts`,
+`withSession` and `requireSuperadmin`.
 
 `absoluteExpiresAt` is deliberately **not** on `AuthSession` in
 `src/types/auth.ts`. Every token-rotation path assigns a freshly-built
@@ -82,8 +91,8 @@ session usable:
 
 | Cookie | Contents | Flags |
 | --- | --- | --- |
-| `dokiments-session` | Sealed session (tokens, user, `absoluteExpiresAt`) | `HttpOnly`, `SameSite=Lax`, `Secure` in prod, `ttl` 24 h (iron-session derives `Max-Age` = `ttl - 60`) |
-| `dokiments-session-expiry` | `absoluteExpiresAt` as plain epoch-ms | **No** `HttpOnly` — the client reads it to schedule its own sign-out |
+| `dokiments-session` | Sealed session (tokens, user, `absoluteExpiresAt`) | `HttpOnly`, `SameSite=Lax`, `Secure` in prod, `ttl` = time left to the deadline: 24 h, or 4 h for a superadmin (iron-session derives `Max-Age` = `ttl - 60`) |
+| `dokiments-session-expiry` | The deadline (`sessionDeadline`) as plain epoch-ms | **No** `HttpOnly` — the client reads it to schedule its own sign-out |
 
 The plaintext cookie is a scheduling hint only. It is trivially editable, so every
 authorisation decision reads the sealed cookie instead. Its name and reader live in
@@ -91,6 +100,14 @@ authorisation decision reads the sealed cookie instead. Its name and reader live
 
 ### Notes
 
+- A superadmin who signed in before the four-hour limit shipped is signed out as
+  soon as four hours have passed since *their* sign-in, which may be at the first
+  request after deploying. Their browser's timer still holds the old 24-hour
+  deadline, but the server refuses the session first and the app signs them out
+  on the resulting `401`.
+- This covers requests served by the Next.js app. When a request is routed to the
+  Java API (`API_ORIGIN`, `docs/java-api.md`), that service owns the session and
+  needs the same change.
 - Sessions sealed before `absoluteExpiresAt` existed are treated as expired, so
   deploying this signs existing users out once.
 - Under `DEV_AUTH_BYPASS`, the deadline is pinned to a far-future sentinel and the

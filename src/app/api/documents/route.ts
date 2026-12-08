@@ -22,6 +22,7 @@ const ListDocumentsQuerySchema = z.object({
 
 const CreateDocumentSchema = z.object({
   name: z.string().min(1).max(200),
+  showLogo: z.boolean().optional(),
   templateId: z.string().min(1),
   values: ValuesSchema,
 });
@@ -50,7 +51,8 @@ export const GET = withSession(async (request, _context, session) => {
  * Creates a new document from a template. The template's current `name`,
  * `style`, and `fields` are snapshotted onto the document at this moment —
  * see `TemplateSnapshot` — so later catalog edits or deactivation cannot
- * retroactively change or break it.
+ * retroactively change or break it. While branding is on, the account's
+ * current logo is frozen onto it the same way (never taken from the body).
  *
  * @returns `{ document: UserDocument }` with status `201` on success.
  * @returns `{ error: string }` with status `400` when the request body is malformed
@@ -58,6 +60,8 @@ export const GET = withSession(async (request, _context, session) => {
  * @returns `{ error: string }` with status `401` when no session is present.
  * @returns `{ error: string }` with status `404` when `templateId` does not resolve
  *   to an active template.
+ * @returns `{ error: string }` with status `500` when the account's logo can't
+ *   be read, so a document is never created silently without it.
  */
 export const POST = withSession(async (request, _context, session) => {
   const input = await parseBody(request, CreateDocumentSchema);

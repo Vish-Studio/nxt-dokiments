@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { trackEvent } from "@/lib/analytics/track";
 import { apiFetch } from "@/lib/http/api-fetch";
+import { readApiError } from "@/lib/http/read-api-error";
 import { queryKeys } from "@/lib/query/keys";
 import type { AuthProfileDetails, AuthUser } from "@/types/auth";
 
@@ -122,8 +123,7 @@ const postForgotPassword = async (email: string): Promise<void> => {
   });
 
   if (!response.ok) {
-    const data = (await response.json()) as Partial<AuthApiError>;
-    throw new Error(data.error ?? "Unable to send reset email.");
+    throw new Error(await readApiError(response, "Unable to send reset email."));
   }
 };
 

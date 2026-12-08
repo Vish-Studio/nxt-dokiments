@@ -52,8 +52,46 @@ export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24;
 export const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_SECONDS * 1000;
 
 /**
- * Returns `true` when the session has hit its absolute 1-day deadline and must
- * no longer be honoured.
+ * How long a superadmin session may live, measured from sign-in. Shorter than
+ * {@link SESSION_MAX_AGE_SECONDS} because the admin portal can read every
+ * account's personal data, so a stolen cookie or an unattended signed-in laptop
+ * should be good for hours, not a day.
+ */
+export const SUPERADMIN_SESSION_MAX_AGE_SECONDS = 60 * 60 * 4;
+
+export const SUPERADMIN_SESSION_MAX_AGE_MS =
+  SUPERADMIN_SESSION_MAX_AGE_SECONDS * 1000;
+
+/**
+ * The moment a session must stop being honoured.
+ *
+ * `absoluteExpiresAt` is always sign-in plus {@link SESSION_MAX_AGE_MS}, so a
+ * superadmin's deadline is that minus the difference between the two lifetimes,
+ * which is sign-in plus {@link SUPERADMIN_SESSION_MAX_AGE_MS}. Working it out
+ * here, from the role in the session, instead of stamping a second field means it
+ * also covers sessions signed in before this existed and an account promoted to
+ * superadmin while signed in. Nothing extends it: a token refresh keeps
+ * `absoluteExpiresAt` and so keeps this.
+ *
+ * @param session - The session to judge; anything without an
+ *   `absoluteExpiresAt` has a deadline of `0`, so it is already past.
+ * @returns Epoch milliseconds.
+ */
+export const sessionDeadline = (
+  session: Partial<SessionData> | null | undefined,
+): number => {
+  if (!session?.absoluteExpiresAt) return 0;
+
+  return session.user?.role === "superadmin"
+    ? session.absoluteExpiresAt -
+        (SESSION_MAX_AGE_MS - SUPERADMIN_SESSION_MAX_AGE_MS)
+    : session.absoluteExpiresAt;
+};
+
+/**
+ * Returns `true` when the session has hit its deadline ({@link sessionDeadline}:
+ * 1 day from sign-in, or {@link SUPERADMIN_SESSION_MAX_AGE_SECONDS} for a
+ * superadmin) and must no longer be honoured.
  *
  * A session with no `absoluteExpiresAt` at all is treated as expired. That
  * covers cookies sealed before this field existed — those users are signed out
@@ -62,7 +100,11 @@ export const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_SECONDS * 1000;
  */
 export const isSessionExpired = (
   session: Partial<SessionData> | null | undefined,
-) => !session?.absoluteExpiresAt || session.absoluteExpiresAt <= Date.now();
+) => {
+  const deadline = sessionDeadline(session);
+
+  return !deadline || deadline <= Date.now();
+};
 
 /**
  * iron-session configuration shared by all Route Handlers and `proxy.ts`.

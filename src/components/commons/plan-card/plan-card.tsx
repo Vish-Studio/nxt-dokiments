@@ -8,7 +8,7 @@ import type { AnalyticsTrigger } from "@/lib/analytics/events";
 import { toAnalyticsAttributes } from "@/lib/analytics/events";
 import { cn } from "@/lib/utils";
 
-export type PlanCardVariant = "default" | "featured" | "accent";
+export type PlanCardVariant = "default" | "featured" | "accent" | "muted";
 
 export type PlanCardAction = {
   analytics?: AnalyticsTrigger;
@@ -24,9 +24,16 @@ export type PlanCardProps = {
   className?: string;
   description: string;
   features: string[];
+  /**
+   * Grey tag beside the name that sets this plan apart, e.g. "Most Popular".
+   * Shown before `badge` when both are set.
+   */
+  highlight?: string;
   name: string;
   period?: string;
   price: string;
+  /** Small text before the price, e.g. "Starting from". */
+  pricePrefix?: string;
   style?: CSSProperties;
   variant?: PlanCardVariant;
 };
@@ -61,6 +68,13 @@ const variantStyles: Record<PlanCardVariant, VariantStyle> = {
     cta: "bg-nox-noir text-golden-harvest hover:bg-nox-noir",
     muted: "text-nox-noir/70",
   },
+  muted: {
+    badge: "noir",
+    card: "border-steel-mist bg-steel-mist text-nox-noir",
+    check: "text-nox-noir",
+    cta: "bg-nox-noir text-white hover:bg-nox-noir",
+    muted: "text-nox-noir/70",
+  },
 };
 
 export const PlanCard = ({
@@ -69,9 +83,11 @@ export const PlanCard = ({
   className,
   description,
   features,
+  highlight,
   name,
   period,
   price,
+  pricePrefix,
   style,
   variant = "default",
 }: PlanCardProps) => {
@@ -93,13 +109,29 @@ export const PlanCard = ({
     >
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-title text-lg font-bold">{name}</h3>
-        {badge ? <Badge variant={styles.badge}>{badge}</Badge> : null}
+        {highlight || badge ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            {highlight ? <Badge variant="grey">{highlight}</Badge> : null}
+            {badge ? <Badge variant={styles.badge}>{badge}</Badge> : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-4 font-title text-3xl font-bold">
+        {pricePrefix ? (
+          <span className={cn("mr-1.5 text-sm font-semibold", styles.muted)}>
+            {pricePrefix}
+          </span>
+        ) : null}
         {price}
         {period ? (
-          <span className={cn("text-sm font-semibold", styles.muted)}>
+          // Moves to its own line as one piece rather than splitting mid-phrase.
+          <span
+            className={cn(
+              "inline-block text-sm font-semibold whitespace-nowrap",
+              styles.muted,
+            )}
+          >
             {period}
           </span>
         ) : null}

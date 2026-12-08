@@ -50,3 +50,88 @@ export const findVerifiedUidByEmail = async (
     return null;
   }
 };
+
+/** Addresses sent in one `accounts:lookup`, the most the Admin SDK allows for one call. */
+export const ACCOUNT_LOOKUP_BATCH_SIZE = 100;
+
+/** The most distinct addresses {@link findEmailsWithAccount} will check before it gives up. */
+export const MAX_ACCOUNT_LOOKUP_EMAILS = 3000;
+
+/** How many lookups run at once. */
+const ACCOUNT_LOOKUP_CONCURRENCY = 5;
+
+/**
+ * Finds which of the given addresses belong to a Firebase Auth account.
+ *
+ * Firebase Auth matches addresses without regard to case, unlike a Firestore
+ * query on the profile, which would miss an account saved as `Maya@x.com` when
+ * the address is `maya@x.com`. Addresses are normalised and de-duplicated, sent
+ * in batches of {@link ACCOUNT_LOOKUP_BATCH_SIZE}, and only addresses the caller
+ * already supplied come back: no account, UID or other address is returned.
+ *
+ * Never throws. An answer that cannot be trusted is `null`, never a partial
+ * one: a failed or refused batch, or more than
+ * {@link MAX_ACCOUNT_LOOKUP_EMAILS} distinct addresses.
+ *
+ * @param emails - Addresses to check, in any case. Blank entries are ignored.
+ * @param adminToken - Bearer token from `getAdminAccessToken`.
+ * @returns The normalised addresses that have an account, or `null`.
+ */
+export const findEmailsWithAccount = async (
+  emails: readonly string[],
+  adminToken: string,
+): Promise<Set<string> | null> => {
+  const wanted = [...new Set(emails.map(normaliseEmail).filter(Boolean))];
+
+  if (wanted.length > MAX_ACCOUNT_LOOKUP_EMAILS) return null;
+
+  const batches: string[][] = [];
+  for (
+    let index = 0;
+    index < wanted.length;
+    index += ACCOUNT_LOOKUP_BATCH_SIZE
+  ) {
+    batches.push(wanted.slice(index, index + ACCOUNT_LOOKUP_BATCH_SIZE));
+  }
+
+  const found = new Set<string>();
+
+  try {
+    for (
+      let index = 0;
+      index < batches.length;
+      index += ACCOUNT_LOOKUP_CONCURRENCY
+    ) {
+      const group = batches.slice(index, index + ACCOUNT_LOOKUP_CONCURRENCY);
+      const replies = await Promise.all(
+        group.map(async (batch) => {
+          const response = await fetchUpstream(
+            `${resolveFirebaseEndpoints().identity}/projects/${serverFirebaseConfig.projectId}/accounts:lookup`,
+            {
+              body: JSON.stringify({ email: batch }),
+              headers: {
+                Authorization: `Bearer ${adminToken}`,
+                "Content-Type": "application/json",
+              },
+              method: "POST",
+            },
+          );
+
+          if (!response.ok) throw new Error("Account lookup refused.");
+
+          return (await response.json()) as { users?: { email?: string }[] };
+        }),
+      );
+
+      for (const reply of replies) {
+        for (const user of reply.users ?? []) {
+          if (user.email) found.add(normaliseEmail(user.email));
+        }
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return new Set(wanted.filter((email) => found.has(email)));
+};

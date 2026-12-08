@@ -11,6 +11,7 @@ import { Hero } from "@/components/website/hero/hero";
 import { MarketplaceShowcase } from "@/components/website/marketplace-showcase/marketplace-showcase";
 import { MobileShowcase } from "@/components/website/mobile-showcase/mobile-showcase";
 import { NewsletterModal } from "@/components/website/newsletter-modal/newsletter-modal";
+import { Pricing } from "@/components/website/pricing/pricing";
 import { SignShowcase } from "@/components/website/sign-showcase/sign-showcase";
 import { StyleSwitcher } from "@/components/website/style-switcher/style-switcher";
 import { TemplateStrip } from "@/components/website/template-strip/template-strip";
@@ -43,6 +44,7 @@ export const Landing = () => {
       <StyleSwitcher />
       <MobileShowcase />
       <Testimonials />
+      <Pricing />
       {/* <ConversionCta
         description="Start with your existing account or create one in seconds. Either path takes you to the same focused document workspace."
         eyebrow="Final step"

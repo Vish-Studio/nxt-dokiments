@@ -5,12 +5,14 @@ import {
   CrownSimpleIcon,
   GiftIcon,
   LockKeyIcon,
+  PaletteIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
+import { BrandingSettings } from "@/components/dashboard/branding-settings/branding-settings";
 import { PasswordSettings } from "@/components/dashboard/password-settings/password-settings";
 import { PlanAccessCard } from "@/components/dashboard/plan-access-card/plan-access-card";
 import { ProfileSettings } from "@/components/dashboard/profile-settings/profile-settings";
@@ -21,12 +23,15 @@ import {
   SettingsNav,
 } from "@/components/dashboard/settings-nav/settings-nav";
 import { signOutAndRedirect } from "@/lib/auth/sign-out";
+import { brandingEnabled } from "@/lib/branding/feature-flag";
 import { pushNotificationsEnabled } from "@/lib/push/feature-flag";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AuthUser } from "@/types/auth";
 
+import { visibleSettingsSections } from "./settings-sections";
+
 type SettingsTabId =
-  "notifications" | "plan" | "profile" | "promotions" | "security";
+  "branding" | "notifications" | "plan" | "profile" | "promotions" | "security";
 
 type SettingsSection = SettingsNavItem & {
   description: string;
@@ -42,6 +47,13 @@ const allSections: SettingsSection[] = [
     id: "profile",
     label: "My profile",
     panel: <ProfileSettings />,
+  },
+  {
+    description: "How your business appears on the documents you create.",
+    icon: PaletteIcon,
+    id: "branding",
+    label: "Branding",
+    panel: <BrandingSettings />,
   },
   {
     description: "Your current plan and the features it unlocks.",
@@ -73,10 +85,11 @@ const allSections: SettingsSection[] = [
   },
 ];
 
-/** The Notifications section only exists while push notifications are switched on. */
-const sections = allSections.filter(
-  (section) => section.id !== "notifications" || pushNotificationsEnabled,
-);
+/** Branding and Notifications only exist while their features are switched on. */
+const sections = visibleSettingsSections(allSections, {
+  brandingEnabled,
+  pushNotificationsEnabled,
+});
 
 export type SettingsTabsProps = {
   defaultTab?: SettingsTabId;

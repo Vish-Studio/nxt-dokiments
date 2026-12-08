@@ -54,6 +54,12 @@ Items opens. Picking "Saved client" instead fills the fields from My Clients.
 **E. Sign something sent to me.** Notification bell, or My Documents → Shared with
 me → open → sign.
 
+**F. Add a company logo** (behind `NEXT_PUBLIC_BRANDING_ENABLED`). Settings →
+Branding → Upload logo → pick the file (it saves straight away). Every document
+created afterwards shows it at the far right of the header; existing documents
+keep how they look. Replace and remove live on the same card. Full flow, states,
+copy and header placement: `docs/branding.md`.
+
 ## 3. Information architecture
 
 The sidebar follows the order of the journey, not the alphabet:
@@ -64,6 +70,11 @@ The sidebar follows the order of the journey, not the alphabet:
 4. **My Clients**: the people documents are for.
 5. **Marketplace**: discovery, feeding My Templates.
 6. **Subscription**, then Getting started, Send feedback, Settings.
+
+Settings sections, in order: My profile, Branding (only while
+`NEXT_PUBLIC_BRANDING_ENABLED` is on), Plan, Security, Notifications (only with
+push notifications on), Promotions. Branding sits beside My profile because both
+change what goes on documents.
 
 Every list page answers three questions in the same order: *what is this*
 (top-bar title), *how do I find something* (search, filters, sort), *what can I

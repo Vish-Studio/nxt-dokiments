@@ -1,3 +1,5 @@
+import type { DocumentBranding } from "@/types/branding";
+
 export const documentTypes = [
   "contract",
   "proposal",
@@ -108,9 +110,17 @@ export const snapshotToMarketplaceTemplate = (
 
 /** A concrete document the user created from one of their saved templates. */
 export type UserDocument = {
+  /** The logo the document was created with; see `DocumentBranding`. Absent means no logo. */
+  branding?: DocumentBranding;
   createdAt: number;
   id: string;
   name: string;
+  /**
+   * Whether the document draws its logo. Absent means shown, so documents made
+   * before the toggle existed are unchanged. Unlike `branding` this can change
+   * at any time; it hides the frozen logo without removing it.
+   */
+  showLogo?: boolean;
   /** ID of the template this document was created from — kept only for "recreate from this template" convenience. */
   templateId: string;
   updatedAt: number;

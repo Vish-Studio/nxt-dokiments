@@ -66,6 +66,45 @@ describe("getInviteByToken", () => {
     expect(JSON.stringify(init.headers)).not.toContain("Bearer");
   });
 
+  it("reads the logo the invite mirrors from the shared copy", async () => {
+    const FILE = "AbCdEfGhIjKlMnOpQrSt_-.png";
+    const invite = inviteDocument(5_000);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        respond({
+          ...invite,
+          fields: {
+            ...invite.fields,
+            branding: {
+              mapValue: {
+                fields: {
+                  logo: {
+                    mapValue: {
+                      fields: {
+                        contentType: string("image/png"),
+                        height: { integerValue: "300" },
+                        path: string(`branding/owneruid/${FILE}`),
+                        url: string(`/logos/owneruid/${FILE}`),
+                        width: { integerValue: "770" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        }),
+      ),
+    );
+
+    const lookup = await getInviteByToken(generateInviteToken().token, 2_000);
+
+    expect(lookup.state === "valid" && lookup.invite.branding).toEqual({
+      logo: expect.objectContaining({ url: `/logos/owneruid/${FILE}` }),
+    });
+  });
+
   it("is expired once the window has passed", async () => {
     vi.stubGlobal(
       "fetch",

@@ -199,6 +199,16 @@ When a recipient signs, the sign route schedules `notifyDocumentSigned` (`src/li
 
 The notifier returns `{ sent: true }` or `{ sent: false, reason }`, where `reason` is `no-signature` or a `sendEmail` failure reason.
 
+## Subscriber invoice email
+
+Sent by `sendInvoiceRun` (`src/lib/invoices/send-invoice-run.ts`) for each monthly subscriber in an invoice run, from the admin portal's Send now or the daily scheduled send (`/api/cron/invoices`). See `docs/admin-portal.md` ("Invoices").
+
+- **Recipient:** the account email on `users/{uid}`, for Silver and Gold accounts only.
+- **Template:** `InvoiceEmail` (`src/lib/email/templates/invoice-email.tsx`) on `EmailLayout`. The invoice is in the body (number, issue and due dates, from and to, every line, subtotal, tax, total, payment note), built from the same values as the admin preview. No attachment: the PDF export runs in the browser.
+- **Idempotency key:** `invoice-<sha256 of "runId|issueDay|uid">`, so one subscriber is billed once per issue day even if a send is retried.
+- **Pace:** 550 ms between emails, under Resend's default two requests a second.
+- **Bookkeeping:** `invoiceRuns/{runId}/sends/{issueDay}_{uid}` is claimed as `pending` before each email and settled `sent`, `failed` (retried up to 3 times) or `undeliverable` (blocked or invalid; final). A `pending` record is never resent; after 15 minutes it is left for a person to check.
+
 ## Testing
 
 Node tests live next to the code (`*.test.ts`, which is what the Node project matches) and mock `resend`. They cover the three modes, the allow-list, idempotency pass-through and the layout.

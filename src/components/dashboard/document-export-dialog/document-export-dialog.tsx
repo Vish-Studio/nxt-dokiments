@@ -14,11 +14,14 @@ import {
   templateInsetClassName,
 } from "@/components/commons/template-document/template-document";
 import { PdfWatermark } from "@/components/dashboard/pdf-watermark/pdf-watermark";
+import { useInlinedLogo } from "@/hooks/use-inlined-logo";
 import { trackEvent } from "@/lib/analytics/track";
 import {
   generateDocumentPdf,
   type GenerateDocumentPdfOptions,
 } from "@/lib/pdf/generate-document-pdf";
+import { inlineImage } from "@/lib/pdf/inline-image";
+import type { DocumentLogoSource } from "@/types/branding";
 import type { MarketplaceTemplate } from "@/types/template";
 
 type ExportStatus = "error" | "generating" | "ready";
@@ -30,6 +33,16 @@ export interface DocumentExportDialogProps {
     element: HTMLElement,
     options?: GenerateDocumentPdfOptions,
   ) => Promise<Blob>;
+  /**
+   * Turns the logo into an inline image before capture. Defaults to
+   * {@link inlineImage}; stories inject their own.
+   */
+  inlineLogo?: (url: string) => Promise<string | null>;
+  /**
+   * The document's frozen logo. It is inlined before the PDF is captured,
+   * and left out of the PDF (never failing the export) when that fails.
+   */
+  logo?: DocumentLogoSource;
   onClose: () => void;
   open: boolean;
   template: MarketplaceTemplate | null;
@@ -50,6 +63,8 @@ export const DocumentExportDialog = ({
   documentName,
   fieldSlots,
   generatePdf = generateDocumentPdf,
+  inlineLogo = inlineImage,
+  logo,
   onClose,
   open,
   template,
@@ -60,9 +75,17 @@ export const DocumentExportDialog = ({
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [status, setStatus] = useState<ExportStatus>("generating");
+  const { isSettled: isLogoSettled, logo: exportLogo } = useInlinedLogo({
+    inline: inlineLogo,
+    logo,
+    open,
+    templateId: template?.id,
+  });
 
   useEffect(() => {
-    if (!open || !template || !exportRef.current) {
+    // Captures only once the logo is inlined or known to be left out, so
+    // html-to-image never has to fetch it.
+    if (!open || !template || !exportRef.current || !isLogoSettled) {
       return;
     }
 
@@ -112,7 +135,15 @@ export const DocumentExportDialog = ({
       cancelled = true;
       window.cancelAnimationFrame(frameId);
     };
-  }, [generatePdf, open, retryCount, template, values]);
+  }, [
+    exportLogo?.url,
+    generatePdf,
+    isLogoSettled,
+    open,
+    retryCount,
+    template,
+    values,
+  ]);
 
   useEffect(() => {
     if (!open) {
@@ -269,6 +300,7 @@ export const DocumentExportDialog = ({
           className="rounded-none border-0"
           fieldSlots={fieldSlots}
           layout="print"
+          logo={exportLogo}
           template={template}
           values={values}
         />

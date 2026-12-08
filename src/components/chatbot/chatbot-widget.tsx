@@ -89,8 +89,8 @@ const readStoredMessages = (): ChatMessage[] => {
 function ChatIcon({ close = false }: { close?: boolean }) {
   return (
     <svg
-      width="28"
-      height="28"
+      width="22"
+      height="22"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -469,7 +469,8 @@ export function ChatbotWidget() {
         While closed it steps around other things pinned to the bottom of the page:
         - it hides while a bottom notice (cookie consent, install, update) is showing,
           the same "one thing at a time" rule BottomNotices follows;
-        - it moves above a page's floating action button instead of covering it.
+        - it sits directly above a page's floating action button (same size and
+          right edge), via the `.chatbot-launcher` rules in globals.css.
         Detected with :has() so new pages and notices need no wiring here.
       */}
       <button
@@ -479,10 +480,10 @@ export function ChatbotWidget() {
         aria-expanded={isOpen}
         aria-controls="dokiments-ai-panel"
         aria-label={isOpen ? "Close Docsy" : "Open Docsy"}
-        className={`bottom-6 right-6 grid h-16 w-16 place-items-center rounded-full border border-[#E8BA4D] bg-[#FFD066] text-black shadow-xl transition-transform duration-200 hover:scale-105 hover:bg-[#F4C04B] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFD066] ${
+        className={`bottom-6 right-6 grid h-12 w-12 place-items-center rounded-full border border-[#E8BA4D] bg-[#FFD066] text-black shadow-xl transition-transform duration-200 hover:scale-105 hover:bg-[#F4C04B] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFD066] ${
           isOpen
             ? "max-sm:hidden"
-            : "[body:has(.cookie-consent,.install-nudge,.app-update-banner)_&]:hidden [body:has(.floating-action-button)_&]:bottom-24 lg:[body:has(.floating-action-button)_&]:bottom-32"
+            : "chatbot-launcher [body:has(.cookie-consent,.install-nudge,.app-update-banner)_&]:hidden"
         }`}
         style={{ position: "fixed", zIndex: 2147483647 }}
       >

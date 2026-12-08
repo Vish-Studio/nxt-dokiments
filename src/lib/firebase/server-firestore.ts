@@ -25,6 +25,10 @@ export type FirestoreValue =
       mapValue: { fields?: Record<string, FirestoreValue> };
     }
   | {
+      /** Full document path, `projects/{id}/databases/(default)/documents/{path}`. */
+      referenceValue: string;
+    }
+  | {
       /** Plain UTF-8 string value. */
       stringValue: string;
     }
@@ -42,6 +46,12 @@ export type FirestoreDocument = {
   fields?: FirestoreFields;
   /** Full resource path (e.g. `projects/{id}/databases/(default)/documents/users/{uid}`), not a display name. */
   name?: string;
+  /**
+   * RFC 3339 time of the document's last write, as Firestore returns it. Pass
+   * it back to {@link patchFirestoreDocumentIfUnchanged} to write only if
+   * nobody wrote in between.
+   */
+  updateTime?: string;
 };
 
 /** Shape of a Firestore REST error response body. */
@@ -316,6 +326,46 @@ export const patchFirestoreDocument = async (
  * this code should depend on — the meaningful signal is that the write was
  * refused for the reason we requested, not which of the two names it was given.
  */
+/**
+ * Patches a document only if it has not been written since `updateTime` (the
+ * value read with it): Firestore's optimistic lock. Use it to take a record
+ * over safely when two callers might try at once.
+ *
+ * @returns The written document, or `null` when someone else wrote first (or
+ *   the document is gone), so the caller backs off.
+ * @throws Like {@link patchFirestoreDocument} for any other failure.
+ */
+export const patchFirestoreDocumentIfUnchanged = async (
+  path: string,
+  fields: FirestoreFields,
+  idToken: string,
+  fieldMask: string[],
+  updateTime: string,
+): Promise<FirestoreDocument | null> => {
+  const query = [
+    ...fieldMask.map((field) => `updateMask.fieldPaths=${field}`),
+    `currentDocument.updateTime=${encodeURIComponent(updateTime)}`,
+  ].join("&");
+
+  const { body, response } = await writeDocument(
+    `${documentUrl(path)}?${query}`,
+    fields,
+    idToken,
+  );
+
+  if (response.ok) return body as FirestoreDocument;
+
+  const status = body?.error?.status;
+  if (status === "FAILED_PRECONDITION" || status === "NOT_FOUND") return null;
+
+  throw toFirestoreError(
+    response,
+    body?.error?.message,
+    "Unable to write the requested document.",
+    idToken,
+  );
+};
+
 const DOCUMENT_EXISTS_STATUSES = new Set([
   "ALREADY_EXISTS",
   "FAILED_PRECONDITION",
@@ -522,8 +572,39 @@ export const appendFirestoreArrayElements = async (
 /** A single-field filter for `runFirestoreQuery`. */
 export type FirestoreQueryFilter = {
   field: string;
-  op: "ARRAY_CONTAINS" | "EQUAL";
+  op: "ARRAY_CONTAINS" | "EQUAL" | "GREATER_THAN_OR_EQUAL" | "IN" | "LESS_THAN";
   value: FirestoreValue;
+};
+
+/** One sort key for {@link runFirestoreQuery}. `__name__` sorts by document ID. */
+export type FirestoreOrder = {
+  direction: "ASCENDING" | "DESCENDING";
+  field: string;
+};
+
+/** The full `referenceValue` for a document, as a query cursor needs it. */
+export const toReferenceValue = (path: string): FirestoreValue => ({
+  referenceValue: `projects/${serverFirebaseConfig.projectId}/databases/(default)/documents/${path}`,
+});
+
+/** The `where` clause for a list of filters: none, one as is, or several joined by AND. */
+const toWhere = (filters: FirestoreQueryFilter[]) => {
+  const clauses = filters.map((entry) => ({
+    fieldFilter: {
+      field: { fieldPath: entry.field },
+      op: entry.op,
+      value: entry.value,
+    },
+  }));
+
+  if (clauses.length === 0) return {};
+
+  return {
+    where:
+      clauses.length === 1
+        ? clauses[0]
+        : { compositeFilter: { filters: clauses, op: "AND" } },
+  };
 };
 
 /**
@@ -538,7 +619,13 @@ export type FirestoreQueryFilter = {
  * @param filter - The condition documents must meet, or a list that all must meet.
  * @param idToken - Firebase ID token used to authorise the request.
  * @param limit - Maximum documents to return.
- * @returns The matching documents, in server-returned order.
+ * @param orderBy - Sort by one field, or by several in priority order, instead
+ *   of the server's order. A range filter (`LESS_THAN`) must be on the first field.
+ *   Sorting by a field leaves out documents that do not have it.
+ * @param startAfter - Resume after a document: one value for each `orderBy`
+ *   field, taken from the last document of the previous page. Needs `orderBy`.
+ * @returns The matching documents, in server-returned order, or in `orderBy`
+ *   order. An empty `filter` list matches every document.
  * @throws When the request fails, including a `FirestorePermissionDeniedError`.
  */
 export const runFirestoreQuery = async (
@@ -546,15 +633,10 @@ export const runFirestoreQuery = async (
   filter: FirestoreQueryFilter | FirestoreQueryFilter[],
   idToken: string,
   limit = 200,
+  orderBy?: FirestoreOrder | FirestoreOrder[],
+  startAfter?: FirestoreValue[],
 ): Promise<FirestoreDocument[]> => {
-  const filters = (Array.isArray(filter) ? filter : [filter]).map((entry) => ({
-    fieldFilter: {
-      field: { fieldPath: entry.field },
-      op: entry.op,
-      value: entry.value,
-    },
-  }));
-
+  const orders = orderBy === undefined ? [] : [orderBy].flat();
   const response = await fetchUpstream(
     `${firestoreBaseUrl()}/projects/${serverFirebaseConfig.projectId}/databases/(default)/documents:runQuery`,
     {
@@ -562,10 +644,18 @@ export const runFirestoreQuery = async (
         structuredQuery: {
           from: [{ collectionId }],
           limit,
-          where:
-            filters.length === 1
-              ? filters[0]
-              : { compositeFilter: { filters, op: "AND" } },
+          ...(orders.length > 0
+            ? {
+                orderBy: orders.map((order) => ({
+                  direction: order.direction,
+                  field: { fieldPath: order.field },
+                })),
+              }
+            : {}),
+          ...(startAfter
+            ? { startAt: { before: false, values: startAfter } }
+            : {}),
+          ...toWhere(Array.isArray(filter) ? filter : [filter]),
         },
       }),
       headers: {
@@ -591,6 +681,70 @@ export const runFirestoreQuery = async (
   }
 
   return body.flatMap((entry) => (entry.document ? [entry.document] : []));
+};
+
+/**
+ * Counts the documents in a top-level collection that match every filter, using
+ * Firestore's server-side `count` aggregation (`documents:runAggregationQuery`).
+ *
+ * The count is computed in Firestore and only the number comes back, so no
+ * document, and no personal data, crosses the wire. It is billed at one read per
+ * 1,000 index entries counted (at least one), instead of one read per document.
+ * Security rules are evaluated against the query as for {@link runFirestoreQuery}.
+ *
+ * @param collectionId - Top-level collection name, e.g. `users`.
+ * @param filter - Conditions documents must meet, all of them; none counts the whole collection.
+ * @param idToken - Firebase ID token used to authorise the request.
+ * @returns How many documents match.
+ * @throws When the request fails, including a `FirestorePermissionDeniedError`,
+ *   or when the reply has no count.
+ */
+export const countFirestoreDocuments = async (
+  collectionId: string,
+  filter: FirestoreQueryFilter | FirestoreQueryFilter[],
+  idToken: string,
+): Promise<number> => {
+  const response = await fetchUpstream(
+    `${firestoreBaseUrl()}/projects/${serverFirebaseConfig.projectId}/databases/(default)/documents:runAggregationQuery`,
+    {
+      body: JSON.stringify({
+        structuredAggregationQuery: {
+          aggregations: [{ alias: "total", count: {} }],
+          structuredQuery: {
+            from: [{ collectionId }],
+            ...toWhere(Array.isArray(filter) ? filter : [filter]),
+          },
+        },
+      }),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      method: "POST",
+    },
+  );
+
+  const body = (await response.json().catch(() => null)) as
+    | (FirestoreErrorBody & { length?: undefined })
+    | { result?: { aggregateFields?: { total?: FirestoreValue } } }[]
+    | null;
+
+  if (!response.ok || !Array.isArray(body)) {
+    throw toFirestoreError(
+      response,
+      Array.isArray(body) ? undefined : body?.error?.message,
+      "Unable to count the requested collection.",
+      idToken,
+    );
+  }
+
+  const total = readInteger(body[0]?.result?.aggregateFields?.total);
+
+  if (total === undefined) {
+    throw new Error("Firestore returned no count.");
+  }
+
+  return total;
 };
 
 /**
@@ -686,3 +840,60 @@ export const readArray = (
 /** Reads a `mapValue` field's nested fields, or `{}` if absent. */
 export const readMap = (value: FirestoreValue | undefined): FirestoreFields =>
   value && "mapValue" in value ? (value.mapValue.fields ?? {}) : {};
+
+/**
+ * Adds `by` to an integer field atomically (Firestore's `increment`
+ * transform), and writes `fields` in the same commit. Concurrent callers each
+ * add their own amount instead of overwriting one another's total.
+ *
+ * @param fields - Other fields to set at the same time; only these are touched.
+ * @throws Like {@link commitFirestoreWrites} when the write is refused.
+ */
+export const incrementFirestoreField = async (
+  path: string,
+  field: string,
+  by: number,
+  fields: FirestoreFields,
+  idToken: string,
+): Promise<void> => {
+  const databasePath = `projects/${serverFirebaseConfig.projectId}/databases/(default)/documents`;
+
+  const response = await fetchUpstream(
+    `${firestoreBaseUrl()}/${databasePath}:commit`,
+    {
+      body: JSON.stringify({
+        writes: [
+          {
+            currentDocument: { exists: true },
+            update: { fields, name: `${databasePath}/${path}` },
+            updateMask: { fieldPaths: Object.keys(fields) },
+            updateTransforms: [
+              { fieldPath: field, increment: { integerValue: String(by) } },
+            ],
+          },
+        ],
+      }),
+      headers: {
+        "Content-Type": "application/json",
+        ...(serverFirebaseConfig.apiKey
+          ? { "X-Goog-Api-Key": serverFirebaseConfig.apiKey }
+          : {}),
+        Authorization: `Bearer ${idToken}`,
+      },
+      method: "POST",
+    },
+  );
+
+  if (response.ok) return;
+
+  const body = (await response
+    .json()
+    .catch(() => null)) as FirestoreErrorBody | null;
+
+  throw toFirestoreError(
+    response,
+    body?.error?.message,
+    "Unable to write the requested document.",
+    idToken,
+  );
+};
