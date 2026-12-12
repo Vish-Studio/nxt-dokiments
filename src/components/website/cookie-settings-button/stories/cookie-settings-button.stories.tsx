@@ -18,8 +18,12 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const listener = fn();
-    window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, listener, { once: true });
-    await userEvent.click(canvas.getByRole("button", { name: "Cookie settings" }));
+    window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, listener, {
+      once: true,
+    });
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Cookie settings" }),
+    );
     await expect(listener).toHaveBeenCalledOnce();
   },
 };

@@ -17,21 +17,22 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const footerLogo = canvas.getByRole("link", { name: "Dokiments home" }).firstElementChild;
+    const footerLogo = canvas.getByRole("link", {
+      name: "Dokiments home",
+    }).firstElementChild;
 
     await expect(footerLogo).toHaveClass("footer-logo");
-    await expect(canvas.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
-      "href",
-      "/privacy",
-    );
-    await expect(canvas.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute(
-      "href",
-      "/cookies",
-    );
-    await expect(canvas.getByRole("button", { name: "Cookie settings" })).toBeVisible();
-    await expect(canvas.getByRole("link", { name: /vish studio/i })).toHaveAttribute(
-      "href",
-      "https://www.vish.studio",
-    );
+    await expect(
+      canvas.getByRole("link", { name: "Privacy Policy" }),
+    ).toHaveAttribute("href", "/privacy");
+    await expect(
+      canvas.getByRole("link", { name: "Cookie Policy" }),
+    ).toHaveAttribute("href", "/cookies");
+    await expect(
+      canvas.getByRole("button", { name: "Cookie settings" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: /vish studio/i }),
+    ).toHaveAttribute("href", "https://www.vish.studio");
   },
 };

@@ -15,7 +15,7 @@ export const FeatureTabs = () => {
       className="feature-tabs bg-base-200 px-5 py-24 text-nox-noir sm:px-8 lg:px-10"
       id="overview"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-8xl">
         <SectionHeading
           align="center"
           description="Your dashboard, documents, CVs, saved templates, clients and the marketplace, in the same account and the same order as the app."

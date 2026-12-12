@@ -46,7 +46,7 @@ export const StyleSwitcher = () => {
       className="style-switcher bg-nox-noir px-5 py-24 text-white sm:px-8 lg:px-10"
       id="styles"
     >
-      <div className="style-switcher-region mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
+      <div className="style-switcher-region mx-auto grid max-w-8xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
         <div>
           <SectionHeading
             description="Every document type comes in a range of styles. Pick the look that fits your brand before you save it."

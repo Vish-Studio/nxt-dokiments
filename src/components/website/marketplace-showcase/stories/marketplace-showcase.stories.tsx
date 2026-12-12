@@ -20,6 +20,8 @@ export const Default: Story = {
     await expect(
       canvas.getByRole("heading", { name: /real templates/i }),
     ).toBeVisible();
-    await expect(canvas.getAllByRole("button", { name: /preview/i }).length).toBeGreaterThan(3);
+    await expect(
+      canvas.getAllByRole("button", { name: /preview/i }).length,
+    ).toBeGreaterThan(3);
   },
 };

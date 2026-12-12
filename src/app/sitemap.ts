@@ -30,9 +30,33 @@ export const sitemapRoutes: SitemapRoute[] = [
   {
     changeFrequency: "weekly",
     images: [ogImage],
-    lastModified: "2026-11-27",
+    lastModified: "2026-12-13",
     path: "/",
     priority: 1,
+  },
+  {
+    changeFrequency: "monthly",
+    lastModified: "2026-12-13",
+    path: "/features",
+    priority: 0.9,
+  },
+  {
+    changeFrequency: "monthly",
+    lastModified: "2026-12-13",
+    path: "/templates",
+    priority: 0.9,
+  },
+  {
+    changeFrequency: "monthly",
+    lastModified: "2026-12-13",
+    path: "/for-students",
+    priority: 0.8,
+  },
+  {
+    changeFrequency: "monthly",
+    lastModified: "2026-12-13",
+    path: "/for-companies",
+    priority: 0.8,
   },
   // Local landing pages (src/lib/website/local-pages.ts).
   {

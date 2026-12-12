@@ -34,7 +34,9 @@ export const Active: Story = {};
 export const Inactive: Story = {
   args: { isActive: false },
   play: async ({ args, canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "Add your client" }));
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Add your client" }),
+    );
     await expect(args.onSelect).toHaveBeenCalled();
   },
 };

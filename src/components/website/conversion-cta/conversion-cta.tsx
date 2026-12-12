@@ -86,7 +86,7 @@ export const ConversionCta = ({
     >
       <div
         className={cn(
-          "mx-auto grid max-w-7xl gap-8 rounded-box bg-golden-harvest p-8 sm:p-12 lg:items-center lg:p-16",
+          "mx-auto grid max-w-8xl gap-8 rounded-box bg-golden-harvest p-8 sm:p-12 lg:items-center lg:p-16",
           hasVisual
             ? "relative overflow-hidden lg:grid-cols-[1fr_minmax(0,26rem)]"
             : "lg:grid-cols-[1fr_auto]",

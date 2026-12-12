@@ -25,17 +25,38 @@ rendering both grid cells) mirrors it into `HeroProductMockup` through
 `onStepChange`; only the phone layout uses it. Scenes are listed in `heroScenes` (`src/lib/website/app-screens.ts`),
 keyed by the step `id` in `hero-intro-steps.ts`.
 
-Order: Header, Hero, Workflow, TemplateStrip, FeatureTabs, SignShowcase,
-Confidence, UseCases, ConversionCta, ClientsShowcase, CvShowcase, MarketplaceShowcase, …,
-StyleSwitcher, MobileShowcase, then the rest.
+Order: Header, Hero, Workflow, FeatureTabs, Confidence, AudienceSplit,
+ConversionCta, MobileShowcase, Testimonials,
+Faq, Footer.
 
-## Navigation
+The homepage is the app overview: it shows what Dokiments is without going deep.
+Anything aimed at one audience lives on that audience's page (`SignShowcase`,
+`ClientsShowcase`, `UseCases` and the `TemplateStrip` on For companies;
+`CvShowcase` and `UseCases` on For students), and `AudienceSplit` sends people
+there. Rows in the table above for those sections now describe the audience
+pages.
+
+## Pages and navigation
+
+Every public page renders through `WebsitePage` (`website-page/`): header,
+content, footer and newsletter prompt. Inner pages open with `PageHero`.
+
+| Route | Component | Content |
+| --- | --- | --- |
+| `/` | `Landing` | The overview sections above |
+| `/templates` | `TemplatesPage` | `MarketplaceShowcase` ("Start from real templates") then `StyleSwitcher` ("One document. Every style"); the homepage only links here |
+| `/features` | `FeaturesPage` | One `FeatureSection` per entry in `websiteFeatures`, each with an `id` anchor |
+| `/for-students` | `StudentsPage` | Benefits, `CvShowcase`, `UseCases` (one card per situation, `students-use-cases.ts`) |
+| `/for-companies` | `CompaniesPage` | `TemplateStrip` ("60 templates, and counting"), benefits, `ClientsShowcase`, `SignShowcase` (sharing on), `UseCases` (one card per department, `companies-use-cases.ts`) |
 
 `src/lib/website/navigation.ts` holds the links. The header (and its phone
-menu) has five, in page order: How it works (`#workflow`), Features
-(`#overview`), CVs (`#cvs`), Templates (`#marketplace`), FAQ (`#faq`). The
-footer's Product column adds Use cases and Clients. Keep the header at five so
-it fits beside the logo and auth buttons at 1024px.
+menu) has five: Features, For students, For companies, Templates (`/templates`),
+FAQ (`/#faq`). Features is a dropdown whose sub-items are every feature, built
+from `websiteFeatures` (`src/lib/website/features.ts`) and linking to
+`/features#<id>`. Copy and visuals per feature are in `feature-details.ts` and
+`FeatureVisual`. Sharing is omitted while `NEXT_PUBLIC_DOCUMENT_SHARING_ENABLED`
+is off. The footer's Product column adds How it works and Use cases. Keep the
+header at five so it fits beside the logo and auth buttons at 1024px.
 
 ## Building blocks
 

@@ -26,7 +26,7 @@ export const Faq = () => {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLd(faqSchema) }}
       />
-      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.72fr_1.28fr]">
+      <div className="mx-auto grid max-w-8xl gap-12 lg:grid-cols-[0.72fr_1.28fr]">
         {/* Pinned below the fixed h-20 header while the questions scroll; self-start stops the grid stretching it. */}
         <SectionHeading
           className="lg:sticky lg:top-28 lg:self-start"

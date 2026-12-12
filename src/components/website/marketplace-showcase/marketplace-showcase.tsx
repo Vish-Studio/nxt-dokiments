@@ -65,7 +65,7 @@ export const MarketplaceShowcase = () => {
       className="marketplace-showcase bg-base-200 px-5 py-24 sm:px-8 lg:px-10"
       id="marketplace"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-8xl">
         <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
           <SectionHeading
             description="Preview the same invoices, contracts, quotations, and proposals available inside the dashboard. Save one after signing in, or browse the full marketplace first."

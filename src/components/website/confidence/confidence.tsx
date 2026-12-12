@@ -21,7 +21,7 @@ const workflowChips = [
 export const Confidence = () => {
   return (
     <section className="confidence bg-nox-noir px-5 py-24 text-nox-noir sm:px-8 lg:px-10">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-8xl">
         <SectionHeading
           className="max-w-4xl"
           align="center"

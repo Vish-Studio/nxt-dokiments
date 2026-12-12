@@ -8,11 +8,15 @@ export interface CookieSettingsButtonProps {
   className?: string;
 }
 
-export const CookieSettingsButton = ({ className }: CookieSettingsButtonProps) => {
+export const CookieSettingsButton = ({
+  className,
+}: CookieSettingsButtonProps) => {
   return (
     <Button
       className={cn("cookie-settings-button", className)}
-      onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS_EVENT))}
+      onClick={() =>
+        window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS_EVENT))
+      }
       size="sm"
       variant="ghost"
     >
