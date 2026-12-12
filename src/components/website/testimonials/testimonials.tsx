@@ -18,7 +18,7 @@ export const Testimonials = () => {
       className="testimonials bg-nox-noir px-5 py-24 text-white sm:px-8 lg:px-10"
       id="testimonials"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-8xl">
         <SectionHeading
           align="center"
           description="From solo consultants to small studios, Dokiments helps people put their repeat business documents on a clearer path."

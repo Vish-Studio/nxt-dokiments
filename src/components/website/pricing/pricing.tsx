@@ -60,7 +60,7 @@ export const Pricing = () => {
       className="bg-white px-5 py-24 sm:px-8 lg:px-10"
       id="pricing"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-8xl">
         <div className="max-w-3xl website-reveal">
           <h2 className="font-title text-4xl font-bold leading-tight text-nox-noir sm:text-5xl">
             Start free, then upgrade when your document library grows.

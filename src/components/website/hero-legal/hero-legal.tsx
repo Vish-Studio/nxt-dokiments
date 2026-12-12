@@ -15,11 +15,20 @@ export const HeroLegal = ({ className }: HeroLegalProps) => {
       )}
     >
       <p>© {new Date().getFullYear()} Dokiments. All rights reserved.</p>
-      <nav aria-label="Hero legal links" className="flex items-center gap-5">
-        <Link className="underline underline-offset-4 hover:text-nox-noir" href="/privacy">
+      <nav
+        aria-label="Hero legal links"
+        className="flex items-center gap-5"
+      >
+        <Link
+          className="underline underline-offset-4 hover:text-nox-noir"
+          href="/privacy"
+        >
           Privacy Policy
         </Link>
-        <Link className="underline underline-offset-4 hover:text-nox-noir" href="/terms">
+        <Link
+          className="underline underline-offset-4 hover:text-nox-noir"
+          href="/terms"
+        >
           Terms of Use
         </Link>
       </nav>

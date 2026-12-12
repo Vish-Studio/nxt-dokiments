@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { LinkButton } from "@/components/commons/link-button/link-button";
+import { HeaderNavLink } from "@/components/website/header-nav-link/header-nav-link";
 import { MobileNav } from "@/components/website/mobile-nav/mobile-nav";
 import { headerNavItems as navItems } from "@/lib/website/navigation";
 import { useAuthStore } from "@/stores/auth-store";
@@ -56,13 +57,10 @@ export const Header = ({ showAuthActions = true }: HeaderProps) => {
             aria-label="Website navigation"
           >
             {navItems.map((item) => (
-              <a
-                className="font-title text-sm font-semibold text-white/70 transition-colors hover:text-golden-harvest"
-                href={item.href}
+              <HeaderNavLink
+                item={item}
                 key={item.href}
-              >
-                {item.label}
-              </a>
+              />
             ))}
           </nav>
 

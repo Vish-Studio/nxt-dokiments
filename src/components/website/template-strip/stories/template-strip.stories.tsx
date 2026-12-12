@@ -18,8 +18,6 @@ export const Default: Story = {
     await expect(
       canvas.getByRole("heading", { name: /templates, and counting/i }),
     ).toBeVisible();
-    await expect(
-      canvas.getAllByText("Invoice").length,
-    ).toBeGreaterThan(0);
+    await expect(canvas.getAllByText("Invoice").length).toBeGreaterThan(0);
   },
 };

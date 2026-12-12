@@ -46,7 +46,7 @@ export const Footer = () => {
   return (
     <footer className="footer border-t border-white/12 bg-nox-noir text-white">
       <div className="w-full px-5 py-14 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
-        <div className="mx-auto w-full max-w-7xl">
+        <div className="mx-auto w-full max-w-8xl">
           <div className="grid gap-12 border-b border-white/15 pb-12 lg:grid-cols-2 lg:gap-16 lg:pb-16">
             <div className="website-reveal">
               <Link
@@ -202,7 +202,7 @@ export const Footer = () => {
 
       <div className="w-full border-t border-white/12">
         <div className="px-5 py-5 sm:px-8 lg:px-10">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="mx-auto flex w-full max-w-8xl flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
             <p className="font-medium tracking-wide text-white/55">
               © {new Date().getFullYear()} Dokiments
               <span

@@ -6,23 +6,34 @@ components.
 
 ## Access
 
+- **Feature flag.** The whole portal is off unless
+  `NEXT_PUBLIC_ADMIN_PORTAL_ENABLED` is exactly `"true"`
+  (`adminPortalEnabled`, `src/lib/admin/feature-flag.ts`). While off, even a
+  superadmin sees the plain customer app: every admin page and `/api/admin`
+  route answers `404` (the API before reading the session), the **Admin
+  portal** sidebar row is hidden, `/admin` is not a protected prefix in the
+  proxy (so it 404s instead of redirecting to sign-in), and
+  `/api/cron/invoices` answers `404` and bills no one. The customer dashboard
+  never reads the flag. It is inlined at build time: set it per environment in
+  Vercel and redeploy. The role checks below still apply when it is on.
 - A superadmin is an account with `role: "superadmin"` on `users/{uid}`. Roles
   are set in the Firebase console; the portal cannot change them.
 - After sign-in a superadmin lands on `/dashboard` like everyone else. The only
   difference in the app is one extra sidebar row, **Admin portal**, above
-  Settings (`adminNavigationItem`, shown when `isSuperadmin(user)`).
-- Three gates, each enough on its own:
+  Settings (`adminNavigationItem`, shown when the flag is on and
+  `isSuperadmin(user)`).
+- Three role gates behind the flag, each enough on its own:
   1. Every `src/app/admin/**/page.tsx` calls `await requireSuperadmin()`
-     (`src/lib/admin/require-superadmin.ts`), which answers `notFound()` to
-     anyone else. It is called in each page, not a layout, because layouts do
+     (`src/lib/admin/require-superadmin.ts`), which answers `notFound()` while
+     the flag is off and to anyone else. It is called in each page, not a layout, because layouts do
      not re-render on client navigation.
   2. Every `src/app/api/admin/**/route.ts` is wrapped in `withSuperadmin`
      (`src/lib/api/with-superadmin.ts`), which re-reads the role from Firestore
      (the session copy can be an hour old) and answers `404`, not `403`.
   3. `firestore.rules` grants the reads to `isSuperadmin()` only.
 - `src/lib/admin/admin-pages.test.ts` fails if a page or route skips its gate.
-- `/admin` is in the proxy's protected prefixes, so signed-out visitors go to
-  sign-in first.
+- With the flag on, `/admin` is in the proxy's protected prefixes, so
+  signed-out visitors go to sign-in first.
 - The dev auth bypass user has role `special`, so the portal 404s under it. Sign
   in with a real superadmin account to test.
 
@@ -270,6 +281,9 @@ no feedback statuses (the collection is append-only), no feature-flag toggles
 (it reads the whole collection, like the other list helpers).
 
 ## Deploying
+
+Set `NEXT_PUBLIC_ADMIN_PORTAL_ENABLED=true` only in the environments that should
+have the portal, then redeploy (the value is baked into the build).
 
 The newsletter read rule and the `invoiceRuns` rules are new: run `npm run test:rules`, then
 `firebase deploy --only firestore:rules`. Until then the Newsletter page shows

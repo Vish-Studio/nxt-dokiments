@@ -21,6 +21,7 @@ import { AdminTemplatesView } from "@/components/admin/admin-templates-view/admi
 import { AdminUserDetailView } from "@/components/admin/admin-user-detail-view/admin-user-detail-view";
 import { AdminUsersView } from "@/components/admin/admin-users-view/admin-users-view";
 import { AppShell } from "@/components/dashboard/app-shell/app-shell";
+import { adminPortalEnabled } from "@/lib/admin/feature-flag";
 import { listSampleCampaigns } from "@/lib/admin/promotions/dummy-data";
 import {
   getSampleShareLookup,
@@ -112,13 +113,25 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The app for a superadmin: one extra "Admin portal" row above Settings. */
+/**
+ * The app for a superadmin: one extra "Admin portal" row above Settings, only
+ * while `NEXT_PUBLIC_ADMIN_PORTAL_ENABLED` is `"true"`. With the flag off the
+ * sidebar is exactly the customer's.
+ */
 export const AppSidebarForSuperadmin: Story = {
   args: { activeItem: "Dashboard", title: "Dashboard" },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("link", { name: /admin portal/i }),
-    ).toBeVisible();
+    const [settings] = await canvas.findAllByRole("link", {
+      name: /settings/i,
+    });
+    await expect(settings).toBeVisible();
+
+    const adminRows = canvas.queryAllByRole("link", { name: /admin portal/i });
+    if (adminPortalEnabled) {
+      await expect(adminRows[0]).toBeVisible();
+    } else {
+      await expect(adminRows).toHaveLength(0);
+    }
   },
 };
 

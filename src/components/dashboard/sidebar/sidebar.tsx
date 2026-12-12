@@ -8,6 +8,7 @@ import SidebarItem from "@/components/dashboard/sidebar-item/sidebar-item";
 import SidebarOnboarding from "@/components/dashboard/sidebar-onboarding/sidebar-onboarding";
 import { SidebarToggleButton } from "@/components/dashboard/sidebar-toggle-button/sidebar-toggle-button";
 import { isSuperadmin } from "@/lib/admin/access";
+import { adminPortalEnabled } from "@/lib/admin/feature-flag";
 import {
   adminNavigationItem,
   adminNavigationSections,
@@ -47,8 +48,9 @@ const Sidebar: FunctionComponent<Props> = ({
   onToggleCollapse,
 }) => {
   // Only decides whether the row is shown; every /admin page and route checks
-  // the role on the server.
-  const canOpenAdmin = isSuperadmin(useAuthStore((state) => state.user));
+  // the flag and the role on the server.
+  const isAdmin = isSuperadmin(useAuthStore((state) => state.user));
+  const canOpenAdmin = adminPortalEnabled && isAdmin;
 
   return (
     <aside

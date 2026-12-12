@@ -11,7 +11,12 @@ interface Props {
 }
 
 // Compact label pinned on the hero photo: a pastel icon tile and one short line.
-export const HeroPill = ({ accent, className, icon: PillIcon, label }: Props) => {
+export const HeroPill = ({
+  accent,
+  className,
+  icon: PillIcon,
+  label,
+}: Props) => {
   return (
     <span
       className={cn(

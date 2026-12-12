@@ -64,6 +64,9 @@
 }
 
 @theme inline {
+  /* The website's content width: the header, every section and the footer share
+     it, so their edges line up with the logo and the sign-in buttons. */
+  --container-8xl: 120rem;
   /* Segmented tab bars (`TabMenu`): tighter than `rounded-box` so a full-width
      bar on mobile doesn't read as a pill. */
   --radius-tab: 0.625rem;

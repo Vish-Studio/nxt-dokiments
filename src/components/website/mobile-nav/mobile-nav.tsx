@@ -5,6 +5,8 @@ import Link from "next/link";
 import { LinkButton } from "@/components/commons/link-button/link-button";
 
 export type MobileNavItem = {
+  /** Sub-links, listed under the item. */
+  children?: MobileNavItem[];
   href: string;
   label: string;
 };
@@ -82,21 +84,40 @@ export const MobileNav = ({
         </div>
 
         <nav
-          className="mt-8 grid gap-2"
+          className="mt-6 min-h-0 overflow-y-auto"
           aria-label="Mobile website navigation"
         >
           {items.map((item, index) => (
-            <a
-              className="group flex items-center justify-between border-b border-white/12 py-3 font-title text-2xl font-bold text-white transition-colors hover:text-golden-harvest"
-              href={item.href}
+            <div
+              className="border-b border-white/12"
               key={item.href}
-              onClick={onClose}
             >
-              <span>{item.label}</span>
-              <span className="text-sm text-white/45 transition-colors group-hover:text-golden-harvest">
-                0{index + 1}
-              </span>
-            </a>
+              <Link
+                className="group flex items-center justify-between py-3 font-title text-2xl font-bold text-white transition-colors hover:text-golden-harvest"
+                href={item.href}
+                onClick={onClose}
+              >
+                <span>{item.label}</span>
+                <span className="text-sm text-white/45 transition-colors group-hover:text-golden-harvest">
+                  0{index + 1}
+                </span>
+              </Link>
+              {item.children?.length ? (
+                <ul className="mb-3 grid gap-0.5 border-l border-white/16 pl-4">
+                  {item.children.map((child) => (
+                    <li key={child.href}>
+                      <Link
+                        className="block py-1.5 font-title text-base font-semibold text-white/65 transition-colors hover:text-golden-harvest"
+                        href={child.href}
+                        onClick={onClose}
+                      >
+                        {child.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
           ))}
         </nav>
 

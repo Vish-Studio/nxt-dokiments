@@ -1,8 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  flag: { enabled: true },
   runDueInvoiceRuns: vi.fn(),
   signInWithFirebase: vi.fn(),
+}));
+
+vi.mock("@/lib/admin/feature-flag", () => ({
+  get adminPortalEnabled() {
+    return mocks.flag.enabled;
+  },
 }));
 
 vi.mock("@/lib/firebase/server-identity", () => ({
@@ -32,9 +39,20 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
+  mocks.flag.enabled = true;
 });
 
 describe("GET /api/cron/invoices", () => {
+  it("sends nothing while the admin portal is switched off", async () => {
+    mocks.flag.enabled = false;
+
+    const response = await call("Bearer cron-secret");
+
+    expect(response.status).toBe(404);
+    expect(mocks.signInWithFirebase).not.toHaveBeenCalled();
+    expect(mocks.runDueInvoiceRuns).not.toHaveBeenCalled();
+  });
+
   it("runs the due invoices as the billing account", async () => {
     const response = await call("Bearer cron-secret");
 

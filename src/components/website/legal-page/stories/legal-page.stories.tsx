@@ -8,11 +8,14 @@ const meta = {
   component: LegalPage,
   parameters: { layout: "fullscreen" },
   args: {
-    description: "This policy explains how Dokiments handles information and user choices.",
+    description:
+      "This policy explains how Dokiments handles information and user choices.",
     sections: [
       {
         title: "Information we use",
-        paragraphs: ["We use information needed to provide and secure the Dokiments service."],
+        paragraphs: [
+          "We use information needed to provide and secure the Dokiments service.",
+        ],
         bullets: ["Account information", "Documents you choose to create"],
       },
       {
@@ -31,11 +34,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("heading", { name: "Privacy Policy" })).toBeVisible();
-    const legalLinks = within(canvas.getByRole("navigation", { name: "Legal links" }));
-    await expect(legalLinks.getByRole("link", { name: "Cookie Policy" })).toHaveAttribute(
-      "href",
-      "/cookies",
+    await expect(
+      canvas.getByRole("heading", { name: "Privacy Policy" }),
+    ).toBeVisible();
+    const legalLinks = within(
+      canvas.getByRole("navigation", { name: "Legal links" }),
     );
+    await expect(
+      legalLinks.getByRole("link", { name: "Cookie Policy" }),
+    ).toHaveAttribute("href", "/cookies");
   },
 };

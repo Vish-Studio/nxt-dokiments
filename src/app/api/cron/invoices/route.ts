@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { adminPortalEnabled } from "@/lib/admin/feature-flag";
 import { toDayKey } from "@/lib/admin/schedule";
 import { ApiError, handleApiError } from "@/lib/api/errors";
 import { signInWithFirebase } from "@/lib/firebase/server-identity";
@@ -29,6 +30,8 @@ const secretMatches = (given: string, expected: string) => {
  * already billed is skipped.
  *
  * @returns `{ runs: DueRunResult[] }`, empty when nothing is due.
+ * @returns `{ error: string }` with status `404` while the admin portal is
+ *   switched off ({@link adminPortalEnabled}); nothing is sent.
  * @returns `{ error: string }` with status `401` without the right secret (or
  *   with no `CRON_SECRET` set).
  * @returns `{ error: string }` with status `503` when the billing account is not
@@ -36,6 +39,9 @@ const secretMatches = (given: string, expected: string) => {
  */
 export const GET = async (request: Request) => {
   try {
+    // Invoices belong to the portal: switched off, nothing is billed.
+    if (!adminPortalEnabled) throw new ApiError(404, "Not found.");
+
     const config = getInvoiceCronConfig();
 
     // Secret first, so an unauthenticated caller can't tell whether the job

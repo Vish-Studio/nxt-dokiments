@@ -10,6 +10,10 @@ const routes: Array<{
   priority: number;
 }> = [
   { changeFrequency: "weekly", path: "/", priority: 1 },
+  { changeFrequency: "monthly", path: "/features", priority: 0.9 },
+  { changeFrequency: "monthly", path: "/templates", priority: 0.9 },
+  { changeFrequency: "monthly", path: "/for-students", priority: 0.8 },
+  { changeFrequency: "monthly", path: "/for-companies", priority: 0.8 },
   { changeFrequency: "monthly", path: "/sign-up", priority: 0.8 },
   { changeFrequency: "monthly", path: "/sign-in", priority: 0.5 },
   { changeFrequency: "yearly", path: "/privacy", priority: 0.3 },

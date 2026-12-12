@@ -39,7 +39,7 @@ export const ClientsShowcase = () => {
       className="clients-showcase  px-5 py-24 text-nox-noir sm:px-8 lg:px-10"
       id="clients"
     >
-      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
+      <div className="mx-auto grid max-w-8xl gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div>
           <SectionHeading
             description="Repeat clients should not mean repeat typing. Add them to your workspace once and every invoice, quotation, or contract starts already addressed."

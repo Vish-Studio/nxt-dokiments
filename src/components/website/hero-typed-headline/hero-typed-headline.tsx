@@ -25,7 +25,8 @@ export const HeroTypedHeadline = ({
 }: Props) => {
   const charStyle = (index: number) =>
     ({ animationDelay: `${startDelay + index * stepDelay}s` }) as CSSProperties;
-  const typedEnd = startDelay + (lead.length + 1 + highlight.length) * stepDelay;
+  const typedEnd =
+    startDelay + (lead.length + 1 + highlight.length) * stepDelay;
 
   return (
     <h1

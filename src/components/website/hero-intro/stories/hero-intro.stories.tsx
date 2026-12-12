@@ -23,9 +23,14 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("heading", { level: 1, name: /without the blank page/i }),
+      canvas.getByRole("heading", {
+        level: 1,
+        name: /without the blank page/i,
+      }),
     ).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: /add your client/i }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: /add your client/i }),
+    );
     await expect(
       canvas.getByRole("heading", { level: 1, name: /filled in for you/i }),
     ).toBeVisible();

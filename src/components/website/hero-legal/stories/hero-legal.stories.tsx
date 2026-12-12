@@ -16,14 +16,14 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/Dokiments\. All rights reserved\./)).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute(
-      "href",
-      "/privacy",
-    );
-    await expect(canvas.getByRole("link", { name: "Terms of Use" })).toHaveAttribute(
-      "href",
-      "/terms",
-    );
+    await expect(
+      canvas.getByText(/Dokiments\. All rights reserved\./),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Privacy Policy" }),
+    ).toHaveAttribute("href", "/privacy");
+    await expect(
+      canvas.getByRole("link", { name: "Terms of Use" }),
+    ).toHaveAttribute("href", "/terms");
   },
 };

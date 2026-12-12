@@ -47,7 +47,7 @@ export const SignShowcase = () => (
     className="sign-showcase bg-white px-5 py-24 text-nox-noir sm:px-8 lg:px-10"
     id="sharing"
   >
-    <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
+    <div className="mx-auto grid max-w-8xl gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
       <div>
         <SectionHeading
           description="Share any document by email. Your client opens it from the link, signs it, and you see the status change without chasing anyone."

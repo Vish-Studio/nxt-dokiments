@@ -31,9 +31,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     // The thumbnail renders the template name too, so match every occurrence.
-    await expect(
-      canvas.getAllByText("Invoice").length,
-    ).toBeGreaterThan(1);
+    await expect(canvas.getAllByText("Invoice").length).toBeGreaterThan(1);
     await expect(canvas.getByText("Modern")).toBeVisible();
   },
 };

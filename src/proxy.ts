@@ -2,6 +2,7 @@ import { unsealData } from "iron-session";
 import type { NextProxy } from "next/server";
 import { NextResponse } from "next/server";
 
+import { adminPortalEnabled } from "@/lib/admin/feature-flag";
 import { SESSION_EXPIRY_COOKIE } from "@/lib/auth/session-expiry";
 import {
   isSessionExpired,
@@ -14,8 +15,9 @@ import {
 const PROTECTED_PREFIXES = [
   // Signed-out visitors go to sign-in like any other page; the superadmin check
   // itself happens in each admin page (`requireSuperadmin`), which this proxy
-  // cannot do without reading Firestore.
-  "/admin",
+  // cannot do without reading Firestore. With the portal switched off, /admin
+  // is left to answer 404, so a sign-in redirect doesn't hint that it exists.
+  ...(adminPortalEnabled ? ["/admin"] : []),
   "/dashboard",
   "/my-documents",
   "/my-clients",
