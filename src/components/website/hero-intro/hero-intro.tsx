@@ -62,7 +62,7 @@ export const HeroIntro = ({
   return (
     <div
       className={cn(
-        "hero-intro flex flex-1 flex-col rounded-box px-6 pt-10 pb-6 text-center transition-colors duration-500 ease-out motion-reduce:transition-none sm:px-10 lg:px-12 lg:pt-6 lg:pb-5 lg:text-left",
+        "hero-intro flex flex-1 flex-col rounded-box px-6 pt-10 pb-6 text-center transition-colors duration-500 ease-out motion-reduce:transition-none sm:px-10 lg:px-8 xl:px-12 lg:pt-6 lg:pb-5 lg:text-left",
         activeStep.accent,
       )}
     >

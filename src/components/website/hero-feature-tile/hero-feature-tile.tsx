@@ -38,7 +38,7 @@ export const HeroFeatureTile = ({
         aria-label={title}
         aria-pressed={isActive}
         className={cn(
-          "relative flex w-full min-w-0 items-center justify-center gap-2.5 rounded-field p-2 text-left transition-colors motion-reduce:transition-none sm:justify-start",
+          "relative flex w-full min-w-0 items-center justify-center gap-2.5 rounded-field p-2 text-left transition-colors motion-reduce:transition-none sm:justify-start lg:max-xl:gap-1.5 lg:max-xl:p-1.5",
           isActive ? "bg-white" : "bg-white/45 hover:bg-white/70",
         )}
         onClick={onSelect}
