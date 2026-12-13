@@ -48,7 +48,6 @@ export const HeroIntro = ({
   onStepChange,
   steps = heroIntroSteps,
 }: HeroIntroProps) => {
-  const revealAt = revealTimesFor(steps[0]);
   const [activeIndex, setActiveIndex] = useState(0);
   // The first step lingers a few seconds after load before autoplay starts; any advance or click ends it.
   const [isFirstRun, setIsFirstRun] = useState(true);

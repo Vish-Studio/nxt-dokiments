@@ -13,6 +13,12 @@ vi.mock("@/lib/admin/feature-flag", () => ({
   },
 }));
 
+// The audit entry is written in `after()`, which only works inside a request.
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@/lib/firebase/server-admin-audit", () => ({
+  recordAdminAction: vi.fn(),
+}));
+
 // Stands in for the cookie check: every caller is signed in with the role the
 // test sets, and `sessionRead` records that the session was looked at.
 vi.mock("@/lib/api/with-session", async () => {
