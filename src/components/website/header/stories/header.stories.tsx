@@ -33,8 +33,9 @@ export const Default: Story = {
       ["Subscription", "/#pricing"],
       ["FAQ", "/#faq"],
     ]);
+    // The Features panel is hidden until hover or focus, so find the link by text.
     await expect(
-      within(nav).getByRole("link", { name: /client book/i }),
+      within(nav).getByText("Client book").closest("a"),
     ).toHaveAttribute("href", "/features#clients");
     await expect(
       canvas.getByRole("link", { name: /dokiments home/i }),

@@ -30,7 +30,7 @@ export const FeatureSection = ({
       className="feature-section scroll-mt-24 px-5 py-16 sm:px-8 lg:px-10 lg:py-24"
       id={id}
     >
-      <div className="mx-auto grid max-w-8xl gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
+      <div className="mx-auto grid max-w-8xl grid-cols-1 gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div className={cn("website-reveal", reverse && "lg:order-2")}>
           <span
             className={cn(

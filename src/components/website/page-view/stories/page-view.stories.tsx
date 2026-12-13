@@ -17,15 +17,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Waits for the page's `h1`, which fades in with the hero. */
+const expectPageTitle = (
+  canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"],
+  name: RegExp,
+) =>
+  waitFor(() =>
+    expect(canvas.getByRole("heading", { level: 1, name })).toBeVisible(),
+  );
+
 /** The homepage, built from `content/pages/home.json`. */
 export const Home: Story = {
   args: { className: "landing", content: pages.home },
   play: async ({ canvas }) => {
-    await waitFor(async () => {
-      await expect(
-        canvas.getByRole("heading", { name: /business documents/i }),
-      ).toBeVisible();
-    });
+    await expectPageTitle(canvas, /business documents/i);
     await expect(
       canvas.getByRole("heading", { name: /questions, answered/i }),
     ).toBeInTheDocument();
@@ -35,35 +40,27 @@ export const Home: Story = {
 export const ForStudents: Story = {
   args: { className: "students-page", content: pages["for-students"] },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("heading", { name: /your first cv/i }),
-    ).toBeVisible();
+    await expectPageTitle(canvas, /your first cv/i);
   },
 };
 
 export const ForCompanies: Story = {
   args: { className: "companies-page", content: pages["for-companies"] },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("heading", { name: /professional paperwork/i }),
-    ).toBeVisible();
+    await expectPageTitle(canvas, /professional paperwork/i);
   },
 };
 
 export const Features: Story = {
   args: { className: "features-page", content: pages.features },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("heading", { name: /every feature/i }),
-    ).toBeVisible();
+    await expectPageTitle(canvas, /every feature/i);
   },
 };
 
 export const Templates: Story = {
   args: { className: "templates-page", content: pages.templates },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("heading", { name: /ready to start/i }),
-    ).toBeVisible();
+    await expectPageTitle(canvas, /ready to start/i);
   },
 };

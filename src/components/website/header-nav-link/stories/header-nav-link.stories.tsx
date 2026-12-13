@@ -51,8 +51,11 @@ export const WithDropdown: Story = {
     await expect(
       canvas.getByRole("link", { name: "Features" }),
     ).toHaveAttribute("href", "/features");
-    await expect(
-      canvas.getByRole("link", { name: /client book/i }),
-    ).toHaveAttribute("href", "/features#clients");
+    // The panel is hidden until hover or focus, and a hidden link has no
+    // accessible name, so find it by its text.
+    await expect(canvas.getByText("Client book").closest("a")).toHaveAttribute(
+      "href",
+      "/features#clients",
+    );
   },
 };

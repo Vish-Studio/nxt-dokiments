@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { PageHero } from "../page-hero";
 
@@ -23,9 +23,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByRole("heading", { level: 1, name: /one workspace/i }),
-    ).toBeVisible();
+    // The hero copy fades in, so wait for it.
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("heading", { level: 1, name: /one workspace/i }),
+      ).toBeVisible(),
+    );
     await expect(
       canvas.getByRole("link", { name: /create a free account/i }),
     ).toHaveAttribute("href", "/sign-up");

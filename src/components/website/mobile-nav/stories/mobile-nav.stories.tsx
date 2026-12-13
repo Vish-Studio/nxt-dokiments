@@ -27,10 +27,9 @@ export const Open: Story = {
     await expect(
       canvas.getByRole("link", { name: /dokiments home/i }),
     ).toBeVisible();
-    await expect(canvas.getByRole("link", { name: /^CVs/ })).toHaveAttribute(
-      "href",
-      "/#cvs",
-    );
+    await expect(
+      canvas.getByRole("link", { name: "CV builder" }),
+    ).toHaveAttribute("href", "/features#cvs");
   },
 };
 
