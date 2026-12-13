@@ -100,7 +100,6 @@ export const HeroIntro = ({
         <HeroActions
           className="hero-reveal mt-8 lg:mt-6"
           style={revealStyle(loadRevealAt.actions)}
-          secondaryClassName="border-transparent bg-white hover:bg-white/80"
         />
       </div>
 

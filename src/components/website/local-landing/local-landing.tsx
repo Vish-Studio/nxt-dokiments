@@ -68,7 +68,7 @@ export const LocalLanding = ({ page }: LocalLandingProps) => (
               size="lg"
               variant="primary"
             >
-              Create a free account
+              Try for free
             </LinkButton>
             <LinkButton
               href="/#workflow"

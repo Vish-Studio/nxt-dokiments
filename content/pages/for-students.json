@@ -8,7 +8,7 @@
       "eyebrow": "For students",
       "highlight": "first CV",
       "primaryHref": "/sign-up",
-      "primaryLabel": "Create a free account",
+      "primaryLabel": "Try for free",
       "secondaryHref": "/features#cvs",
       "secondaryLabel": "See the CV builder",
       "title": "Your first CV, and your first client, made simple.",
@@ -103,7 +103,7 @@
           "description": "Write your CV once, preview it in every style and export a clean PDF, ready to attach to an application.",
           "href": "/sign-up",
           "icon": "Briefcase",
-          "linkLabel": "Create your account",
+          "linkLabel": "Try for free",
           "tag": "CV + PDF",
           "templateId": "modern-cv",
           "title": "University applications"

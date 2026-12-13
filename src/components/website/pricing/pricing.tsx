@@ -28,7 +28,7 @@ export interface PricingProps {
   content?: PricingContent | null;
 }
 
-/** Contact plans get "Contact us"; every other plan sends visitors to sign in. */
+/** Contact plans get "Contact us"; every other plan sends visitors to sign up. */
 const getAction = (plan: PlanPricing): PlanCardAction => {
   const analytics = {
     event: "cta_click" as const,
@@ -38,7 +38,11 @@ const getAction = (plan: PlanPricing): PlanCardAction => {
   // TODO(draft): "Contact us" has no destination yet.
   return plan.contactSales
     ? { analytics, label: CONTACT_US_LABEL }
-    : { analytics, href: "/sign-in", label: "Sign in to choose" };
+    : {
+        analytics,
+        href: "/sign-up",
+        label: plan.id === "free" ? "Try for free" : `Choose ${plan.name}`,
+      };
 };
 
 /**

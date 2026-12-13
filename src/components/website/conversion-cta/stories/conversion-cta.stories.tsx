@@ -32,8 +32,12 @@ export const Default: Story = {
   ],
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("link", { name: /sign in/i }),
-    ).toHaveAttribute("href", "/sign-in");
+      canvas.getByRole("link", { name: "Try for free" }),
+    ).toHaveAttribute("href", "/sign-up");
+    await expect(canvas.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in",
+    );
   },
 };
 
@@ -61,12 +65,11 @@ export const Authenticated: Story = {
 };
 
 /**
- * With a `visual` (the documents fan): buttons under the text, and signed-out
- * visitors also get "Create a free account". The fan shows from `lg`.
+ * With a `visual` (the documents fan): the actions sit under the text. The fan shows from `lg`.
  */
 export const WithDocuments: Story = {
   args: {
-    title: "Already know which template you need? Sign in and keep moving.",
+    title: "Know which document you need? Try Dokiments free.",
     visual: <ConversionCtaDocuments className="hidden lg:block" />,
   },
   decorators: Default.decorators,
@@ -75,7 +78,7 @@ export const WithDocuments: Story = {
       canvas.getByRole("link", { name: /sign in/i }),
     ).toHaveAttribute("href", "/sign-in");
     await expect(
-      canvas.getByRole("link", { name: "Create a free account" }),
+      canvas.getByRole("link", { name: "Try for free" }),
     ).toHaveAttribute("href", "/sign-up");
   },
 };

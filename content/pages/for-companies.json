@@ -8,7 +8,7 @@
       "eyebrow": "For companies",
       "highlight": "paperwork",
       "primaryHref": "/sign-up",
-      "primaryLabel": "Create a free account",
+      "primaryLabel": "Try for free",
       "secondaryHref": "/features",
       "secondaryLabel": "See all features",
       "title": "Send professional paperwork in minutes, not hours.",
@@ -91,7 +91,7 @@
       "eyebrow": "Share and e-sign",
       "highlight": "Get it signed.",
       "title": "Send it. Get it signed.",
-      "ctaLabel": "Create a free account",
+      "ctaLabel": "Try for free",
       "points": [
         {
           "title": "Share by email",

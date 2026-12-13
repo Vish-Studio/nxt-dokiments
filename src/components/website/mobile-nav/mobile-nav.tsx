@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { LinkButton } from "@/components/commons/link-button/link-button";
+import { SignInPrompt } from "@/components/website/sign-in-prompt/sign-in-prompt";
 
 export type MobileNavItem = {
   /** Sub-links, listed under the item. */
@@ -143,18 +144,14 @@ export const MobileNav = ({
                 size="lg"
                 variant="accent"
               >
-                Create a free account
+                Try for free
               </LinkButton>
-              <LinkButton
-                className="w-full"
-                href="/sign-in"
-                icon={null}
+              <SignInPrompt
+                className="text-center"
                 onClick={onClose}
-                size="lg"
-                variant="outlineDark"
-              >
-                Sign in
-              </LinkButton>
+                placement="mobile_nav_sign_in"
+                tone="dark"
+              />
             </>
           )}
         </div>

@@ -12,7 +12,7 @@ const meta = {
     description: "Everything Dokiments does, in the order you use it.",
     eyebrow: "Features",
     highlight: "one workspace.",
-    primaryAction: { href: "/sign-up", label: "Create a free account" },
+    primaryAction: { href: "/sign-up", label: "Try for free" },
     secondaryAction: { href: "/marketplace", label: "Browse templates" },
     title: "Every feature, in one workspace.",
   },
@@ -30,7 +30,7 @@ export const Default: Story = {
       ).toBeVisible(),
     );
     await expect(
-      canvas.getByRole("link", { name: /create a free account/i }),
+      canvas.getByRole("link", { name: /try for free/i }),
     ).toHaveAttribute("href", "/sign-up");
   },
 };

@@ -21,7 +21,7 @@ export const Default: Story = {
       }),
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("link", { name: /Create a free account/ }),
+      canvas.getByRole("link", { name: /Try for free/ }),
     ).toHaveAttribute("href", "/sign-up");
     // The copy matches how sharing works: recipients sign in to sign.
     await expect(canvas.getByText(/sign in to sign/)).toBeInTheDocument();

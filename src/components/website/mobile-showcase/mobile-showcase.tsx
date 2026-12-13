@@ -131,7 +131,7 @@ export const MobileShowcase = ({
               href="/sign-up"
               variant="primary"
             >
-              {content?.ctaLabel || "Create a free account"}
+              {content?.ctaLabel || "Try for free"}
             </LinkButton>
           </div>
         </div>

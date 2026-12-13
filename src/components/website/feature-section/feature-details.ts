@@ -61,7 +61,7 @@ export const featureDetails: Record<string, FeatureDetails> = {
       "A snapshot of your workspace and plan.",
       "Your latest document, one click away.",
     ],
-    cta: { href: "/sign-up", label: "Create your free account" },
+    cta: { href: "/sign-up", label: "Try for free" },
     description:
       "Saved templates, recent documents and your plan status live on one home screen, so you always know where to pick up.",
     icon: House,
@@ -100,7 +100,7 @@ export const featureDetails: Record<string, FeatureDetails> = {
       "The same workspace on every device.",
       "Notifications keep you up to date.",
     ],
-    cta: { href: "/sign-up", label: "Get started" },
+    cta: { href: "/sign-up", label: "Try for free" },
     description:
       "Dokiments installs like an app, so your documents are with you wherever you work.",
     icon: DeviceMobile,
@@ -139,7 +139,7 @@ export const featureDetails: Record<string, FeatureDetails> = {
       "Follow its status: awaiting signature, then signed.",
       "Download the signed PDF with both signatures.",
     ],
-    cta: { href: "/sign-up", label: "Create a free account" },
+    cta: { href: "/sign-up", label: "Try for free" },
     description:
       "Send a document and get it signed without chasing anyone. Recipients sign in to sign.",
     icon: ShareNetwork,

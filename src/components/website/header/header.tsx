@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
+import { toAnalyticsAttributes } from "@/lib/analytics/events";
 import { LinkButton } from "@/components/commons/link-button/link-button";
 import { HeaderNavLink } from "@/components/website/header-nav-link/header-nav-link";
 import { MobileNav } from "@/components/website/mobile-nav/mobile-nav";
@@ -89,21 +90,18 @@ export const Header = ({ showAuthActions = true }: HeaderProps) => {
                     size="sm"
                     variant="accent"
                   >
-                    Sign up
+                    Try for free
                   </LinkButton>
-                  <LinkButton
-                    analytics={{
+                  <Link
+                    className="hidden whitespace-nowrap px-2 font-title text-sm font-bold text-white/70 transition hover:text-white lg:inline-block"
+                    href="/sign-in"
+                    {...toAnalyticsAttributes({
                       event: "cta_click",
                       params: { placement: "header_desktop" },
-                    }}
-                    className="hidden! lg:inline-flex!"
-                    href="/sign-in"
-                    icon={null}
-                    size="sm"
-                    variant="outlineDark"
+                    })}
                   >
                     Sign in
-                  </LinkButton>
+                  </Link>
                   <LinkButton
                     analytics={{
                       event: "cta_click",
@@ -115,7 +113,7 @@ export const Header = ({ showAuthActions = true }: HeaderProps) => {
                     size="sm"
                     variant="accent"
                   >
-                    Sign up
+                    Try for free
                   </LinkButton>
                 </>
               )}

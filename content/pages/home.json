@@ -61,7 +61,7 @@
         {
           "title": "Start from a calm dashboard.",
           "description": "Saved templates, recent documents, and your plan status all live on one home screen, so you always know where to pick up.",
-          "linkLabel": "Create your free account"
+          "linkLabel": "Try for free"
         },
         {
           "title": "Keep every document in order.",
@@ -150,9 +150,9 @@
     },
     {
       "_template": "conversionCta",
-      "description": "Your saved templates, account role, and document drafts live behind sign-in, so you can pick up exactly where you left off.",
+      "description": "Start on the free plan, save the templates that fit and send your first document today.",
       "placement": "mid",
-      "title": "Already know which template you need? Sign in and keep moving.",
+      "title": "Know which document you need? Try Dokiments free.",
       "withDocuments": true
     },
     {
@@ -160,7 +160,7 @@
       "eyebrow": "On your phone",
       "highlight": "in your pocket.",
       "title": "Your documents, in your pocket.",
-      "ctaLabel": "Create a free account"
+      "ctaLabel": "Try for free"
     },
     {
       "_template": "testimonials",

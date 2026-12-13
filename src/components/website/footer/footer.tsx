@@ -14,7 +14,7 @@ import { CookieSettingsButton } from "@/components/website/cookie-settings-butto
 import { footerProductLinks } from "@/lib/website/navigation";
 
 const accountLinks = [
-  { href: "/sign-up", label: "Create account" },
+  { href: "/sign-up", label: "Try for free" },
   { href: "/sign-in", label: "Sign in" },
   { href: "/dashboard", label: "Dashboard" },
 ];
@@ -84,7 +84,7 @@ export const Footer = ({ content }: FooterProps) => {
                 iconMotion="up-right"
                 variant="accent"
               >
-                {content?.footerCta || "Start creating"}
+                {content?.footerCta || "Try for free"}
               </LinkButton>
             </div>
 

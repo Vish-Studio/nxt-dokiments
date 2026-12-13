@@ -151,7 +151,7 @@ export const BlockView = ({ block }: BlockViewProps) => {
           primaryAction={
             heroActions(hero.primaryLabel, hero.primaryHref) ?? {
               href: "/sign-up",
-              label: "Create a free account",
+              label: "Try for free",
             }
           }
           secondaryAction={heroActions(hero.secondaryLabel, hero.secondaryHref)}

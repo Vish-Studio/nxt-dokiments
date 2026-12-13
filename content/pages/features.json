@@ -8,7 +8,7 @@
       "eyebrow": "Features",
       "highlight": "one workspace.",
       "primaryHref": "/sign-up",
-      "primaryLabel": "Create a free account",
+      "primaryLabel": "Try for free",
       "secondaryHref": "/marketplace",
       "secondaryLabel": "Browse templates",
       "title": "Every feature, in one workspace.",
@@ -28,7 +28,7 @@
             "A snapshot of your workspace and plan.",
             "Your latest document, one click away."
           ],
-          "ctaLabel": "Create your free account",
+          "ctaLabel": "Try for free",
           "ctaHref": "/sign-up"
         },
         {
@@ -127,7 +127,7 @@
             "Follow its status: awaiting signature, then signed.",
             "Download the signed PDF with both signatures."
           ],
-          "ctaLabel": "Create a free account",
+          "ctaLabel": "Try for free",
           "ctaHref": "/sign-up"
         },
         {
@@ -141,7 +141,7 @@
             "The same workspace on every device.",
             "Notifications keep you up to date."
           ],
-          "ctaLabel": "Get started",
+          "ctaLabel": "Try for free",
           "ctaHref": "/sign-up"
         }
       ]
