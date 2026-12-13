@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     ".scratch-seed/**",
     "storybook-static/**",
     "next-env.d.ts",
+    "tina/__generated__/**",
+    "public/cms/**",
   ]),
   ...storybook.configs["flat/recommended"],
   // The templating engine core is pure and shared by the browser, the server

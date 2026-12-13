@@ -5,6 +5,10 @@ export interface FaqEntry {
   question: string;
 }
 
+/** Replaces `{documentTypes}` in an answer with the live number of document types. */
+export const resolveFaqAnswer = (answer: string) =>
+  answer.replaceAll("{documentTypes}", String(documentTypes.length));
+
 export const faqItems: FaqEntry[] = [
   {
     answer:

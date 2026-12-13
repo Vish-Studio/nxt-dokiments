@@ -1,0 +1,159 @@
+{
+  "title": "For companies",
+  "description": "Send professional paperwork in minutes with saved templates and a reusable client book.",
+  "blocks": [
+    {
+      "_template": "pageHero",
+      "description": "Give clients polished documents every time. Dokiments turns saved templates and a reusable client book into paperwork that is fast to produce and consistent across your team.",
+      "eyebrow": "For companies",
+      "highlight": "paperwork",
+      "primaryHref": "/sign-up",
+      "primaryLabel": "Create a free account",
+      "secondaryHref": "/features",
+      "secondaryLabel": "See all features",
+      "title": "Send professional paperwork in minutes, not hours.",
+      "visual": "documents"
+    },
+    {
+      "_template": "templateStrip",
+      "title": "{count} templates, and counting."
+    },
+    {
+      "_template": "audienceBenefits",
+      "description": "Less time rebuilding the same document, more time on the work you are paid for.",
+      "eyebrow": "What you accomplish",
+      "highlight": "clients see.",
+      "title": "Better paperwork is what clients see.",
+      "benefits": [
+        {
+          "accent": "bg-play-teal",
+          "icon": "Stack",
+          "title": "Consistent documents",
+          "description": "Quotations, invoices, contracts, NDAs and proposals share one look, because everyone starts from the same saved template."
+        },
+        {
+          "accent": "bg-play-blue",
+          "icon": "AddressBook",
+          "title": "Faster paperwork",
+          "description": "Save each client's details once. Their name, address and BRN fill in whenever you create a document for them."
+        },
+        {
+          "accent": "bg-play-pink",
+          "icon": "UsersThree",
+          "title": "Every client in order",
+          "description": "Documents are grouped by the company they are for, with type, amount and status at a glance."
+        },
+        {
+          "accent": "bg-golden-harvest",
+          "icon": "FolderSimpleStar",
+          "title": "Your own template library",
+          "description": "Save the templates your business relies on and start repeat work from the right source every time."
+        },
+        {
+          "accent": "bg-play-purple",
+          "icon": "FilePdf",
+          "title": "Professional PDFs",
+          "description": "Finish a document and download it as a polished PDF, ready to send to your client."
+        },
+        {
+          "accent": "bg-play-amber",
+          "icon": "ShieldCheck",
+          "title": "Access follows the account",
+          "description": "Your plan decides which template styles you can use and how many you can save, so access stays in step with your account."
+        }
+      ]
+    },
+    {
+      "_template": "clientsShowcase",
+      "description": "Repeat clients should not mean repeat typing. Add them to your workspace once and every invoice, quotation, or contract starts already addressed.",
+      "eyebrow": "My Clients",
+      "highlight": "already filled in.",
+      "title": "Your clients, already filled in.",
+      "ctaLabel": "Add your first client",
+      "points": [
+        {
+          "title": "Save a client once",
+          "description": "Keep each client's name, phone, email, address, and BRN in My Clients, ready for the next document."
+        },
+        {
+          "title": "Prefill in one click",
+          "description": "Pick the client while creating a document and their details fill the recipient section for you."
+        },
+        {
+          "title": "Send it without retyping",
+          "description": "Export a polished PDF that already carries the right contact details, ready to send to your client."
+        }
+      ]
+    },
+    {
+      "_template": "signShowcase",
+      "description": "Share any document by email. Your client opens it from the link, signs it, and you see the status change without chasing anyone.",
+      "eyebrow": "Share and e-sign",
+      "highlight": "Get it signed.",
+      "title": "Send it. Get it signed.",
+      "ctaLabel": "Create a free account",
+      "points": [
+        {
+          "title": "Share by email",
+          "description": "Send it to your client's email. They open it from the link and sign in to sign."
+        },
+        {
+          "title": "Know where it stands",
+          "description": "Every shared document shows where it stands: awaiting signature, then signed."
+        },
+        {
+          "title": "Keep the signed copy",
+          "description": "Download the signed PDF with both signatures, ready to file."
+        }
+      ]
+    },
+    {
+      "_template": "useCases",
+      "description": "Each team sends different documents. Dokiments gives every one of them a saved template and the same client details, so the paperwork looks like it came from one company.",
+      "eyebrow": "By department",
+      "highlight": "sends paperwork.",
+      "id": "use-cases",
+      "title": "Built for every team that sends paperwork.",
+      "items": [
+        {
+          "accent": "bg-play-teal",
+          "description": "Turn quotations and proposals around faster, with the client's details already filled in.",
+          "icon": "Receipt",
+          "tag": "Quotes + proposals",
+          "templateId": "classic-quotation",
+          "title": "Sales"
+        },
+        {
+          "accent": "bg-play-pink",
+          "description": "Keep NDAs and contracts consistent by starting every one from the same saved template.",
+          "icon": "Briefcase",
+          "tag": "NDAs + contracts",
+          "templateId": "classic-nda",
+          "title": "Legal"
+        },
+        {
+          "accent": "bg-play-blue",
+          "description": "Send clear invoices with the right client, amount and layout, and keep each one with its company.",
+          "icon": "Coins",
+          "tag": "Invoices",
+          "templateId": "classic-invoice",
+          "title": "Finance"
+        },
+        {
+          "accent": "bg-golden-harvest",
+          "description": "Create purchase orders from guided fields so repeat admin work stays predictable.",
+          "icon": "FileText",
+          "tag": "Purchase orders",
+          "templateId": "classic-purchase-order",
+          "title": "Operations"
+        }
+      ]
+    },
+    {
+      "_template": "conversionCta",
+      "description": "Create a free account and send your first professional document today.",
+      "placement": "companies_page",
+      "title": "Put your paperwork on autopilot."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Homepage and marketing mockups
 
-The homepage (`src/components/website/landing/landing.tsx`) sells the product with
+The homepage (`content/pages/home.json`, rendered by `PageView`) sells the product with
 pictures of the product itself. Every visual is a real app screen, a real
 template, or a real component, so the site stays truthful as the app changes.
 The UI rules are in the `dokiments-ui` skill ("Website mockups are the real
@@ -41,19 +41,25 @@ pages.
 Every public page renders through `WebsitePage` (`website-page/`): header,
 content, footer and newsletter prompt. Inner pages open with `PageHero`.
 
-| Route | Component | Content |
+Every page is an ordered list of sections in `content/pages/<page>.json`,
+drawn by `PageView` (`page-view/`), which maps each section's `_template` to its
+component in `BlockView` (`block-view/`). The words live in that JSON and are
+edited through TinaCMS (see [cms.md](cms.md)); colours, icons, pictures and
+layout stay in code.
+
+| Route | Content file | Sections |
 | --- | --- | --- |
-| `/` | `Landing` | The overview sections above |
-| `/templates` | `TemplatesPage` | `MarketplaceShowcase` ("Start from real templates") then `StyleSwitcher` ("One document. Every style"); the homepage only links here |
-| `/features` | `FeaturesPage` | One `FeatureSection` per entry in `websiteFeatures`, each with an `id` anchor |
-| `/for-students` | `StudentsPage` | Benefits, `CvShowcase`, `UseCases` (one card per situation, `students-use-cases.ts`) |
-| `/for-companies` | `CompaniesPage` | `TemplateStrip` ("60 templates, and counting"), benefits, `ClientsShowcase`, `SignShowcase` (sharing on), `UseCases` (one card per department, `companies-use-cases.ts`) |
+| `/` | `home.json` | `hero`, `workflow`, `featureTabs`, `confidence`, `audienceSplit`, `conversionCta`, `mobileShowcase`, `testimonials`, `faq` |
+| `/templates` | `templates.json` | `pageHero`, `marketplaceShowcase` ("Start from real templates"), `styleSwitcher` ("One document. Every style"), `conversionCta`; the homepage only links here |
+| `/features` | `features.json` | `pageHero`, `featureList` (one `FeatureSection` per entry, each with an `id` anchor), `conversionCta` |
+| `/for-students` | `for-students.json` | `pageHero`, `audienceBenefits`, `cvShowcase`, `useCases` (one card per situation), `conversionCta` |
+| `/for-companies` | `for-companies.json` | `pageHero`, `templateStrip` ("60 templates, and counting"), `audienceBenefits`, `clientsShowcase`, `signShowcase` (sharing on), `useCases` (one card per department), `conversionCta` |
 
 `src/lib/website/navigation.ts` holds the links. The header (and its phone
 menu) has five: Features, For students, For companies, Templates (`/templates`),
 FAQ (`/#faq`). Features is a dropdown whose sub-items are every feature, built
 from `websiteFeatures` (`src/lib/website/features.ts`) and linking to
-`/features#<id>`. Copy and visuals per feature are in `feature-details.ts` and
+`/features#<id>`. Feature names and menu lines come from `features.json`; icons and colours per feature are in `feature-details.ts` and
 `FeatureVisual`. Sharing is omitted while `NEXT_PUBLIC_DOCUMENT_SHARING_ENABLED`
 is off. The footer's Product column adds How it works and Use cases. Keep the
 header at five so it fits beside the logo and auth buttons at 1024px.

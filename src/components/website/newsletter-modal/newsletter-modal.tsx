@@ -7,6 +7,7 @@ import { ButtonIcon } from "@/components/commons/button-icon/button-icon";
 import { Button } from "@/components/commons/button/button";
 import { NewsletterForm } from "@/components/commons/newsletter-form/newsletter-form";
 import { useCookieConsentSettled } from "@/hooks/use-cookie-consent-settled";
+import type { SiteSettings } from "@/lib/cms/types";
 import { readNewsletterStatus, writeNewsletterStatus } from "@/lib/newsletter";
 
 /**
@@ -18,9 +19,11 @@ export const NEWSLETTER_MODAL_DELAY_MS = 5000;
 
 export interface NewsletterModalProps {
   delayMs?: number;
+  content?: SiteSettings;
 }
 
 export const NewsletterModal = ({
+  content,
   delayMs = NEWSLETTER_MODAL_DELAY_MS,
 }: NewsletterModalProps) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -89,11 +92,11 @@ export const NewsletterModal = ({
           id="newsletter-modal-title"
           className="mt-3 max-w-sm font-title text-3xl font-bold leading-tight text-nox-noir sm:text-4xl"
         >
-          Make the next document easier.
+          {content?.newsletterTitle || "Make the next document easier."}
         </h2>
         <p className="mt-4 max-w-md text-base leading-7 text-nox-noir/65">
-          A concise monthly note with template ideas, workflow tips, and product
-          updates.
+          {content?.newsletterDescription ||
+            "A concise monthly note with template ideas, workflow tips, and product updates."}
         </p>
         <NewsletterForm
           className="mt-6"

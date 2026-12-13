@@ -2,12 +2,19 @@
 
 import { useState } from "react";
 
+import { headingFrom, mergeList } from "@/lib/cms/merge";
+import type { TestimonialsContent } from "@/lib/cms/types";
 import { SectionHeading } from "@/components/website/section-heading/section-heading";
 import { TestimonialPersonButton } from "@/components/website/testimonial-person-button/testimonial-person-button";
 import { TestimonialQuote } from "@/components/website/testimonial-quote/testimonial-quote";
-import { testimonials } from "@/components/website/testimonials/testimonials-data";
+import { testimonials as allTestimonials } from "@/components/website/testimonials/testimonials-data";
 
-export const Testimonials = () => {
+export interface TestimonialsProps {
+  content?: TestimonialsContent;
+}
+
+export const Testimonials = ({ content }: TestimonialsProps) => {
+  const testimonials = mergeList(allTestimonials, content?.items);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const showNext = () =>
@@ -21,10 +28,13 @@ export const Testimonials = () => {
       <div className="mx-auto max-w-8xl">
         <SectionHeading
           align="center"
-          description="From solo consultants to small studios, Dokiments helps people put their repeat business documents on a clearer path."
-          eyebrow="Customer stories"
-          highlight="important documents."
-          title="A more grounded way to begin important documents."
+          {...headingFrom(content, {
+            description:
+              "From solo consultants to small studios, Dokiments helps people put their repeat business documents on a clearer path.",
+            eyebrow: "Customer stories",
+            highlight: "important documents.",
+            title: "A more grounded way to begin important documents.",
+          })}
           tone="dark"
         />
 
@@ -38,7 +48,7 @@ export const Testimonials = () => {
               <TestimonialQuote
                 accent={testimonial.accent}
                 isActive={index === activeIndex}
-                key={testimonial.id}
+                key={`${testimonial.id}-${index}`}
                 name={testimonial.name}
                 quote={testimonial.quote}
                 role={testimonial.role}
@@ -51,7 +61,7 @@ export const Testimonials = () => {
               <TestimonialPersonButton
                 accent={testimonial.accent}
                 isActive={index === activeIndex}
-                key={testimonial.id}
+                key={`${testimonial.id}-${index}`}
                 name={testimonial.name}
                 onProgressEnd={showNext}
                 onSelect={() => setActiveIndex(index)}

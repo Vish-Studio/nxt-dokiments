@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { CompaniesPage } from "@/components/website/companies-page/companies-page";
+import { PageView } from "@/components/website/page-view/page-view";
+import { pages } from "@/lib/cms/content";
 import { pageMetadata } from "@/lib/seo/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -10,6 +11,11 @@ export const metadata: Metadata = pageMetadata({
   title: "For companies",
 });
 
-const Page = () => <CompaniesPage />;
+const Page = () => (
+  <PageView
+    className="companies-page"
+    content={pages["for-companies"]}
+  />
+);
 
 export default Page;

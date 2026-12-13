@@ -3,6 +3,8 @@ import type { CSSProperties } from "react";
 import { Carousel } from "@/components/commons/carousel/carousel";
 import { PlanCard } from "@/components/commons/plan-card/plan-card";
 import type { PlanCardAction } from "@/components/commons/plan-card/plan-card";
+import { withContent } from "@/lib/cms/merge";
+import type { PricingContent } from "@/lib/cms/types";
 import { CONTACT_US_LABEL, pricingPlans } from "@/lib/subscription/plans";
 import type { PlanId, PlanPricing } from "@/lib/subscription/plans";
 
@@ -13,6 +15,18 @@ const planDescriptions: Record<PlanId, string> = {
   gold: "For businesses that need more control, consistency, and support.",
   custom: "For businesses that need more control, consistency, and support.",
 };
+
+/** The section's wording, used wherever the CMS leaves a field empty. */
+const defaultHeading = {
+  description:
+    "Start free with Classic templates. Upgrade for more template styles and an unlimited template library, or contact us for a custom package.",
+  title: "Start free, then upgrade when your document library grows.",
+};
+
+export interface PricingProps {
+  /** The heading and intro from the CMS; the plans always come from code. */
+  content?: PricingContent | null;
+}
 
 /** Contact plans get "Contact us"; every other plan sends visitors to sign in. */
 const getAction = (plan: PlanPricing): PlanCardAction => {
@@ -32,7 +46,9 @@ const getAction = (plan: PlanPricing): PlanCardAction => {
  * header): one {@link PlanCard} per plan in {@link pricingPlans}, in a carousel
  * on phones and a single row from `lg`.
  */
-export const Pricing = () => {
+export const Pricing = ({ content }: PricingProps) => {
+  const heading = withContent(defaultHeading, content);
+
   return (
     <section
       className="bg-white px-5 py-24 sm:px-8 lg:px-10"
@@ -41,12 +57,10 @@ export const Pricing = () => {
       <div className="mx-auto max-w-8xl">
         <div className="max-w-3xl website-reveal">
           <h2 className="font-title text-4xl font-bold leading-tight text-nox-noir sm:text-5xl">
-            Start free, then upgrade when your document library grows.
+            {heading.title}
           </h2>
           <p className="mt-5 text-base leading-7 text-nox-noir/70">
-            Start free with Classic templates. Upgrade for more template styles
-            and an unlimited template library, or contact us for a custom
-            package.
+            {heading.description}
           </p>
         </div>
 

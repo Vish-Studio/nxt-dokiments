@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { TemplatesPage } from "@/components/website/templates-page/templates-page";
+import { PageView } from "@/components/website/page-view/page-view";
+import { pages } from "@/lib/cms/content";
 import { pageMetadata } from "@/lib/seo/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -10,6 +11,11 @@ export const metadata: Metadata = pageMetadata({
   title: "Business Document Templates",
 });
 
-const Page = () => <TemplatesPage />;
+const Page = () => (
+  <PageView
+    className="templates-page"
+    content={pages.templates}
+  />
+);
 
 export default Page;

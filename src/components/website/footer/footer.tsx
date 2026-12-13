@@ -6,6 +6,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 
+import type { SiteSettings } from "@/lib/cms/types";
 import { InstallAppButton } from "@/components/commons/install-app-button/install-app-button";
 import { LinkButton } from "@/components/commons/link-button/link-button";
 import { NewsletterForm } from "@/components/commons/newsletter-form/newsletter-form";
@@ -42,7 +43,11 @@ const socials = [
   },
 ];
 
-export const Footer = () => {
+export interface FooterProps {
+  content?: SiteSettings;
+}
+
+export const Footer = ({ content }: FooterProps) => {
   return (
     <footer className="footer border-t border-white/12 bg-nox-noir text-white">
       <div className="w-full px-5 py-14 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
@@ -59,11 +64,12 @@ export const Footer = () => {
                 />
               </Link>
               <h2 className="mt-8 max-w-xl font-title text-3xl font-bold leading-tight text-white sm:text-4xl">
-                Better documents start with a better workspace.
+                {content?.footerTitle ||
+                  "Better documents start with a better workspace."}
               </h2>
               <p className="max-w-lg text-base leading-7 text-white/62">
-                Discover business-ready templates, save the ones that fit, and
-                turn them into polished documents from one focused workspace.
+                {content?.footerDescription ||
+                  "Discover business-ready templates, save the ones that fit, and turn them into polished documents from one focused workspace."}
               </p>
               <LinkButton
                 className="mt-7"
@@ -78,7 +84,7 @@ export const Footer = () => {
                 iconMotion="up-right"
                 variant="accent"
               >
-                Start creating
+                {content?.footerCta || "Start creating"}
               </LinkButton>
             </div>
 

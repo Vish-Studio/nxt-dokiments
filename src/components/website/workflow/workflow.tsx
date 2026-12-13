@@ -1,3 +1,5 @@
+import { mergeList } from "@/lib/cms/merge";
+import type { StepsContent } from "@/lib/cms/types";
 import { SectionHeading } from "@/components/website/section-heading/section-heading";
 import { WorkflowStep } from "@/components/website/workflow-step/workflow-step";
 
@@ -28,7 +30,12 @@ const workflowSteps = [
   },
 ];
 
-export const Workflow = () => {
+export interface WorkflowProps {
+  content?: StepsContent;
+}
+
+export const Workflow = ({ content }: WorkflowProps) => {
+  const steps = mergeList(workflowSteps, content?.steps);
   return (
     <section
       className="workflow bg-nox-noir px-5 py-24 text-nox-noir sm:px-8 lg:px-10"
@@ -38,19 +45,23 @@ export const Workflow = () => {
         <SectionHeading
           className="max-w-4xl"
           align="center"
-          description="The website introduces the product. The signed-in app does the real work, on desktop, tablet, and mobile."
-          highlight="four steps."
-          title="From sign-up to sent in four steps."
+          description={
+            content?.description ??
+            "The website introduces the product. The signed-in app does the real work, on desktop, tablet, and mobile."
+          }
+          eyebrow={content?.eyebrow ?? undefined}
+          highlight={content?.highlight ?? "four steps."}
+          title={content?.title ?? "From sign-up to sent in four steps."}
           tone="dark"
         />
 
         <ol className="website-stagger my-16 grid gap-12 md:grid-cols-2 xl:grid-cols-4 xl:gap-8">
-          {workflowSteps.map((step, index) => (
+          {steps.map((step, index) => (
             <WorkflowStep
               accent={step.accent}
               description={step.description}
               isFirst={index === 0}
-              isLast={index === workflowSteps.length - 1}
+              isLast={index === steps.length - 1}
               key={step.title}
               step={index + 1}
               title={step.title}

@@ -1,4 +1,5 @@
 import { Footer } from "@/components/website/footer/footer";
+import { siteSettings } from "@/lib/cms/content";
 import { Header } from "@/components/website/header/header";
 
 export interface LegalPageSection {
@@ -20,6 +21,8 @@ export const LegalPage = ({
   title,
   updatedAt,
 }: LegalPageProps) => {
+  const site = siteSettings;
+
   return (
     <main className="legal-page min-h-screen bg-white text-nox-noir">
       <Header />
@@ -61,7 +64,7 @@ export const LegalPage = ({
         </div>
       </article>
 
-      <Footer />
+      <Footer content={site} />
     </main>
   );
 };

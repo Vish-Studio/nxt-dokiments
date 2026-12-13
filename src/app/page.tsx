@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { Landing } from "@/components/website/landing/landing";
+import { PageView } from "@/components/website/page-view/page-view";
+import { pages } from "@/lib/cms/content";
 import { homeStructuredData } from "@/lib/seo/home-structured-data";
 import {
   defaultDescription,
@@ -23,7 +24,10 @@ const Page = () => {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLd(homeStructuredData) }}
       />
-      <Landing />
+      <PageView
+        className="landing"
+        content={pages.home}
+      />
     </>
   );
 };

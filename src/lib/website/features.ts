@@ -1,3 +1,5 @@
+import featuresPage from "../../../content/pages/features.json";
+import { clean } from "@/lib/cms/merge";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
 
 /** One feature of the app: the short facts shared by the nav and the Features page. */
@@ -10,7 +12,10 @@ export interface WebsiteFeature {
   summary: string;
 }
 
-const allFeatures: Array<WebsiteFeature & { requiresSharing?: boolean }> = [
+/** Every feature with its default words; the CMS can reword them (see `features.ts` consumers). */
+export const allFeatures: Array<
+  WebsiteFeature & { requiresSharing?: boolean }
+> = [
   {
     id: "dashboard",
     label: "Dashboard",
@@ -59,11 +64,34 @@ const allFeatures: Array<WebsiteFeature & { requiresSharing?: boolean }> = [
   },
 ];
 
+/** The editor-set name and menu line of each feature, by id (`content/pages/features.json`). */
+const featureText = new Map(
+  featuresPage.blocks.flatMap((block) =>
+    "features" in block
+      ? (
+          block.features as Array<{
+            id: string;
+            label?: string;
+            summary?: string;
+          }>
+        ).map((feature) => [feature.id, feature] as const)
+      : [],
+  ),
+);
+
 /**
  * Every feature, in the order the Features page shows them and the header's
- * Features dropdown lists them. Sharing is left out while it is switched off
- * (`documentSharingEnabled`), so the site never promotes it early.
+ * Features dropdown lists them. The CMS decides the order and the wording;
+ * sharing is left out while it is switched off (`documentSharingEnabled`), so
+ * the site never promotes it early.
  */
-export const websiteFeatures: WebsiteFeature[] = allFeatures
+export const websiteFeatures: WebsiteFeature[] = [...featureText.keys()]
+  .map((id) => allFeatures.find((feature) => feature.id === id))
+  .filter((feature): feature is NonNullable<typeof feature> => Boolean(feature))
   .filter((feature) => !feature.requiresSharing || documentSharingEnabled)
-  .map(({ id, label, summary }) => ({ id, label, summary }));
+  .map(({ id, label, summary }) => ({
+    id,
+    label,
+    summary,
+    ...clean(featureText.get(id)),
+  }));

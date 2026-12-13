@@ -7,6 +7,8 @@ import {
 import { LinkButton } from "@/components/commons/link-button/link-button";
 import { ClientsShowcasePoint } from "@/components/website/clients-showcase-point/clients-showcase-point";
 import { CvShowcaseMockup } from "@/components/website/cv-showcase-mockup/cv-showcase-mockup";
+import { headingFrom, mergeFixed } from "@/lib/cms/merge";
+import type { PointsContent } from "@/lib/cms/types";
 import { SectionHeading } from "@/components/website/section-heading/section-heading";
 
 const cvPoints = [
@@ -38,7 +40,13 @@ const cvPoints = [
  * points, a call to action, and the same student's CV in the three real CV
  * styles (`CvShowcaseMockup`).
  */
-export const CvShowcase = () => {
+export interface CvShowcaseProps {
+  content?: PointsContent;
+}
+
+export const CvShowcase = ({ content }: CvShowcaseProps) => {
+  const points = mergeFixed(cvPoints, content?.points);
+
   return (
     <section
       className="cv-showcase px-5 py-24 text-nox-noir sm:px-8 lg:px-10"
@@ -49,14 +57,17 @@ export const CvShowcase = () => {
 
         <div>
           <SectionHeading
-            description="No work history yet? No problem. Dokiments walks students through a CV section by section and lays it out for you, so your first application looks as good as your grades."
-            eyebrow="CVs for students"
-            highlight="that gets you noticed."
-            title="A first CV that gets you noticed."
+            {...headingFrom(content, {
+              description:
+                "No work history yet? No problem. Dokiments walks students through a CV section by section and lays it out for you, so your first application looks as good as your grades.",
+              eyebrow: "CVs for students",
+              highlight: "that gets you noticed.",
+              title: "A first CV that gets you noticed.",
+            })}
           />
 
           <ul className="website-stagger mt-10 grid gap-6">
-            {cvPoints.map((point) => (
+            {points.map((point) => (
               <ClientsShowcasePoint
                 accent={point.accent}
                 description={point.description}
@@ -72,7 +83,7 @@ export const CvShowcase = () => {
               href="/sign-up"
               variant="primary"
             >
-              Write your CV for free
+              {content?.ctaLabel || "Write your CV for free"}
             </LinkButton>
           </div>
         </div>

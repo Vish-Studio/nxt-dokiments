@@ -6,6 +6,8 @@ import {
 
 import { LinkButton } from "@/components/commons/link-button/link-button";
 import { ClientsShowcasePoint } from "@/components/website/clients-showcase-point/clients-showcase-point";
+import { headingFrom, mergeFixed } from "@/lib/cms/merge";
+import type { PointsContent } from "@/lib/cms/types";
 import { SectionHeading } from "@/components/website/section-heading/section-heading";
 import { SignShowcaseMockup } from "@/components/website/sign-showcase-mockup/sign-showcase-mockup";
 
@@ -42,45 +44,56 @@ const signPoints = [
  * feature. The copy says recipients sign in to sign, which is how sharing
  * works (see `docs/document-sharing.md`).
  */
-export const SignShowcase = () => (
-  <section
-    className="sign-showcase bg-white px-5 py-24 text-nox-noir sm:px-8 lg:px-10"
-    id="sharing"
-  >
-    <div className="mx-auto grid max-w-8xl gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
-      <div>
-        <SectionHeading
-          description="Share any document by email. Your client opens it from the link, signs it, and you see the status change without chasing anyone."
-          eyebrow="Share and e-sign"
-          highlight="Get it signed."
-          title="Send it. Get it signed."
-        />
+export interface SignShowcaseProps {
+  content?: PointsContent;
+}
 
-        <ul className="website-stagger mt-10 grid gap-6">
-          {signPoints.map((point) => (
-            <ClientsShowcasePoint
-              accent={point.accent}
-              description={point.description}
-              icon={point.icon}
-              key={point.title}
-              title={point.title}
-            />
-          ))}
-        </ul>
+export const SignShowcase = ({ content }: SignShowcaseProps) => {
+  const points = mergeFixed(signPoints, content?.points);
 
-        <div className="website-reveal mt-10">
-          <LinkButton
-            href="/sign-up"
-            variant="primary"
-          >
-            Create a free account
-          </LinkButton>
+  return (
+    <section
+      className="sign-showcase bg-white px-5 py-24 text-nox-noir sm:px-8 lg:px-10"
+      id="sharing"
+    >
+      <div className="mx-auto grid max-w-8xl gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
+        <div>
+          <SectionHeading
+            {...headingFrom(content, {
+              description:
+                "Share any document by email. Your client opens it from the link, signs it, and you see the status change without chasing anyone.",
+              eyebrow: "Share and e-sign",
+              highlight: "Get it signed.",
+              title: "Send it. Get it signed.",
+            })}
+          />
+
+          <ul className="website-stagger mt-10 grid gap-6">
+            {points.map((point) => (
+              <ClientsShowcasePoint
+                accent={point.accent}
+                description={point.description}
+                icon={point.icon}
+                key={point.title}
+                title={point.title}
+              />
+            ))}
+          </ul>
+
+          <div className="website-reveal mt-10">
+            <LinkButton
+              href="/sign-up"
+              variant="primary"
+            >
+              {content?.ctaLabel || "Create a free account"}
+            </LinkButton>
+          </div>
         </div>
-      </div>
 
-      <SignShowcaseMockup className="mb-10 sm:mb-0" />
-    </div>
-  </section>
-);
+        <SignShowcaseMockup className="mb-10 sm:mb-0" />
+      </div>
+    </section>
+  );
+};
 
 export default SignShowcase;

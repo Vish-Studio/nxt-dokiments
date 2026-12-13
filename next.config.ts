@@ -66,7 +66,12 @@ const nextConfig: NextConfig = {
   // Forwards /api/* to the Java API when API_ORIGIN is set, for flagged
   // browsers only unless JAVA_API_FOR_EVERYONE is "true". Read at build time,
   // so changing either needs a new deployment. See src/lib/java-api/routing.ts.
-  rewrites: async () => javaApiRewrites(process.env),
+  // `afterFiles` serves the TinaCMS editor, a static app in `public/cms`, at
+  // `/cms`.
+  rewrites: async () => ({
+    ...javaApiRewrites(process.env),
+    afterFiles: [{ destination: "/cms/index.html", source: "/cms" }],
+  }),
   images: {
     remotePatterns: [
       {

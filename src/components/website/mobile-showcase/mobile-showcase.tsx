@@ -4,6 +4,8 @@ import {
   PaperPlaneTilt,
 } from "@phosphor-icons/react/dist/ssr";
 
+import { headingFrom, mergeFixed } from "@/lib/cms/merge";
+import type { PointsContent } from "@/lib/cms/types";
 import { LinkButton } from "@/components/commons/link-button/link-button";
 import { ClientsShowcasePoint } from "@/components/website/clients-showcase-point/clients-showcase-point";
 import { DevicePhone } from "@/components/website/device-phone/device-phone";
@@ -19,6 +21,7 @@ export interface MobileShowcaseProps {
    * stories pass it to show both versions.
    */
   sharingEnabled?: boolean;
+  content?: PointsContent;
 }
 
 /**
@@ -28,9 +31,10 @@ export interface MobileShowcaseProps {
  * section with the visual on the left.
  */
 export const MobileShowcase = ({
+  content,
   sharingEnabled = documentSharingEnabled,
 }: MobileShowcaseProps) => {
-  const points = [
+  const defaultPoints = [
     {
       accent: "bg-play-purple",
       description:
@@ -62,6 +66,7 @@ export const MobileShowcase = ({
       title: "Send from anywhere",
     },
   ];
+  const points = mergeFixed(defaultPoints, content?.points);
 
   return (
     <section
@@ -99,14 +104,14 @@ export const MobileShowcase = ({
 
         <div>
           <SectionHeading
-            description={
-              sharingEnabled
+            {...headingFrom(content, {
+              description: sharingEnabled
                 ? "Add Dokiments to your home screen and it opens like an app: check what was signed, share a document, or download the PDF between meetings."
-                : "Add Dokiments to your home screen and it opens like an app: find a document, or download its PDF between meetings."
-            }
-            eyebrow="On your phone"
-            highlight="in your pocket."
-            title="Your documents, in your pocket."
+                : "Add Dokiments to your home screen and it opens like an app: find a document, or download its PDF between meetings.",
+              eyebrow: "On your phone",
+              highlight: "in your pocket.",
+              title: "Your documents, in your pocket.",
+            })}
           />
 
           <ul className="website-stagger mt-10 grid gap-6">
@@ -126,7 +131,7 @@ export const MobileShowcase = ({
               href="/sign-up"
               variant="primary"
             >
-              Create a free account
+              {content?.ctaLabel || "Create a free account"}
             </LinkButton>
           </div>
         </div>

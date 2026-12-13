@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Carousel } from "@/components/commons/carousel/carousel";
 import { LinkButton } from "@/components/commons/link-button/link-button";
 import { TemplatePreviewDialog } from "@/components/commons/template-preview-dialog/template-preview-dialog";
+import { headingFrom } from "@/lib/cms/merge";
+import type { MarketplaceShowcaseContent } from "@/lib/cms/types";
 import { SectionHeading } from "@/components/website/section-heading/section-heading";
 import {
   getStyleAccent,
@@ -57,7 +59,11 @@ const getAuthUrl = (templateId: string) => {
   return `/sign-up?next=${encodeURIComponent(next)}`;
 };
 
-export const MarketplaceShowcase = () => {
+export interface MarketplaceShowcaseProps {
+  content?: MarketplaceShowcaseContent;
+}
+
+export const MarketplaceShowcase = ({ content }: MarketplaceShowcaseProps) => {
   const [preview, setPreview] = useState<MarketplaceTemplate | null>(null);
 
   return (
@@ -68,9 +74,13 @@ export const MarketplaceShowcase = () => {
       <div className="mx-auto max-w-8xl">
         <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
           <SectionHeading
-            description="Preview the same invoices, contracts, quotations, and proposals available inside the dashboard. Save one after signing in, or browse the full marketplace first."
-            highlight="real templates,"
-            title="Start from real templates, not a blank page."
+            {...headingFrom(content, {
+              description:
+                "Preview the same invoices, contracts, quotations, and proposals available inside the dashboard. Save one after signing in, or browse the full marketplace first.",
+              eyebrow: undefined,
+              highlight: "real templates,",
+              title: "Start from real templates, not a blank page.",
+            })}
           />
 
           <div className="website-reveal flex justify-start lg:justify-end">
@@ -78,7 +88,7 @@ export const MarketplaceShowcase = () => {
               href="/marketplace"
               variant="primary"
             >
-              Browse all templates
+              {content?.buttonLabel || "Browse all templates"}
             </LinkButton>
           </div>
         </div>
@@ -88,7 +98,7 @@ export const MarketplaceShowcase = () => {
           className="mt-14"
           header={
             <h3 className="font-title text-3xl font-bold text-nox-noir">
-              Choose your style
+              {content?.carouselTitle || "Choose your style"}
             </h3>
           }
           navigationPlacement="header"
