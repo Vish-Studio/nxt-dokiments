@@ -5,10 +5,9 @@ import { pages } from "@/lib/cms/content";
 import { pageMetadata } from "@/lib/seo/site";
 
 export const metadata: Metadata = pageMetadata({
-  description:
-    "Preview Dokiments' business document templates: invoices, quotations, contracts, proposals and more, in a range of styles.",
+  description: pages.templates.description ?? "",
   path: "/templates",
-  title: "Business Document Templates",
+  title: pages.templates.title ?? "",
 });
 
 const Page = () => (

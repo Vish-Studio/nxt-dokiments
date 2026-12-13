@@ -4,7 +4,10 @@
 // editor is built against it, so editors can sign in at /cms on the live site.
 // Without one (CI, a fresh clone) it is built in local mode, which needs no
 // account; the website itself reads the committed `content/**` files either way.
+// That local editor only talks to a server on localhost, so it is removed again
+// rather than published at /cms.
 import { spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
 
 const run = (command, args) => {
   const result = spawnSync(command, args, { shell: false, stdio: "inherit" });
@@ -26,4 +29,9 @@ run("npx", [
     ? []
     : ["--local", "--skip-cloud-checks", "--skip-indexing"]),
 ]);
+
+if (!hasTinaCloud) {
+  rmSync("public/cms", { force: true, recursive: true });
+}
+
 run("npx", ["--no-install", "next", "build"]);

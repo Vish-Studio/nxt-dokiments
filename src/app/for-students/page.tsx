@@ -5,10 +5,9 @@ import { pages } from "@/lib/cms/content";
 import { pageMetadata } from "@/lib/seo/site";
 
 export const metadata: Metadata = pageMetadata({
-  description:
-    "Build a CV that looks the part and send your first quotation or invoice. Dokiments is free to start for students.",
+  description: pages["for-students"].description ?? "",
   path: "/for-students",
-  title: "For students",
+  title: pages["for-students"].title ?? "",
 });
 
 const Page = () => (

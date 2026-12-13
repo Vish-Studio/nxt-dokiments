@@ -1,6 +1,6 @@
 {
-  "title": "Templates",
-  "description": "Invoices, quotations, contracts, proposals and more, each in a range of styles.",
+  "title": "Business Document Templates",
+  "description": "Preview Dokiments' business document templates: invoices, quotations, contracts, proposals and more, in a range of styles.",
   "blocks": [
     {
       "_template": "pageHero",

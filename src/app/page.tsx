@@ -12,9 +12,9 @@ import {
 
 export const metadata: Metadata = pageMetadata({
   absoluteTitle: true,
-  description: defaultDescription,
+  description: pages.home.description || defaultDescription,
   path: "/",
-  title: homeTitle,
+  title: pages.home.title || homeTitle,
 });
 
 const Page = () => {

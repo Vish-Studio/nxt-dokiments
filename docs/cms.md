@@ -43,7 +43,8 @@ production unless `NEXT_PUBLIC_TINA_CLIENT_ID` is set.
    the host's branch).
 
 `npm run build` (`scripts/build.mjs`) builds the editor against Tina Cloud when
-both variables are set, and in local mode otherwise (so CI needs no account).
+both variables are set. Otherwise it builds in local mode (so CI needs no
+account) and leaves the editor out, so `/cms` answers 404 on that deployment.
 
 ## Notes
 

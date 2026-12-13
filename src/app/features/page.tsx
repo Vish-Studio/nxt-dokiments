@@ -5,10 +5,9 @@ import { pages } from "@/lib/cms/content";
 import { pageMetadata } from "@/lib/seo/site";
 
 export const metadata: Metadata = pageMetadata({
-  description:
-    "Every Dokiments feature in one place: marketplace templates, a client book, guided documents, PDF export, a CV builder and more.",
+  description: pages.features.description ?? "",
   path: "/features",
-  title: "Features",
+  title: pages.features.title ?? "",
 });
 
 const Page = () => (

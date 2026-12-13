@@ -1,6 +1,6 @@
 {
-  "title": "Dokiments | Business document workspace",
-  "description": "Create invoices, quotations, contracts and CVs from saved templates.",
+  "title": "Dokiments: Free Invoice, Quote & Contract Maker",
+  "description": "Create professional invoices, quotations, contracts, and receipts from ready-made templates. Save your clients, prefill their details in one click, and export a polished PDF in minutes. Free to start.",
   "blocks": [
     {
       "_template": "hero",
