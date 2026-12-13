@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { EditorPreviewRedirect } from "@/components/website/editor-preview-redirect/editor-preview-redirect";
 import { Footer } from "@/components/website/footer/footer";
 import { Header } from "@/components/website/header/header";
 import { NewsletterModal } from "@/components/website/newsletter-modal/newsletter-modal";
@@ -31,6 +32,7 @@ export const WebsitePage = ({
       className,
     )}
   >
+    <EditorPreviewRedirect />
     <Header />
     {children}
     <Footer content={site} />

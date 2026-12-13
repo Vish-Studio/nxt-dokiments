@@ -57,3 +57,11 @@ account) and leaves the editor out, so `/cms` answers 404 on that deployment.
   the template strip title uses `{count}`.
 - The header nav labels, the Features dropdown order (set by `featureList`) and
   the app screenshots are not editable here.
+
+## How the preview connects
+
+The editor loads the public site in a frame, but only `/cms-preview/**` reads
+live Tina content. `EditorPreviewRedirect` (in `WebsitePage` and `LegalPage`)
+swaps each marketing page for its preview route when it is inside the editor,
+including after a link is clicked in the preview. A new CMS page must be added
+to `src/lib/cms/editor-preview.ts`, or the editor shows no fields for it.

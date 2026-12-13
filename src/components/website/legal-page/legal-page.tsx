@@ -1,3 +1,4 @@
+import { EditorPreviewRedirect } from "@/components/website/editor-preview-redirect/editor-preview-redirect";
 import { Footer } from "@/components/website/footer/footer";
 import { siteSettings } from "@/lib/cms/content";
 import { Header } from "@/components/website/header/header";
@@ -25,6 +26,7 @@ export const LegalPage = ({
 
   return (
     <main className="legal-page min-h-screen bg-white text-nox-noir">
+      <EditorPreviewRedirect />
       <Header />
 
       <article className="mx-auto max-w-4xl px-5 pb-20 pt-32 sm:px-8 sm:pt-36 lg:px-10">

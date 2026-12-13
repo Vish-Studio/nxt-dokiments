@@ -1,6 +1,7 @@
 "use client";
 
 import { XIcon } from "@phosphor-icons/react";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { ButtonIcon } from "@/components/commons/button-icon/button-icon";
@@ -29,6 +30,8 @@ export const NewsletterModal = ({
   const [isOpen, setIsOpen] = useState(false);
   const isCookieConsentSettled = useCookieConsentSettled();
   const successTimer = useRef<number>(undefined);
+  // Never over the CMS editor's preview, where it would cover the page.
+  const isEditorPreview = usePathname()?.startsWith("/cms-preview") ?? false;
 
   // Queue behind the cookie banner: one interruption at a time.
   useEffect(() => {
@@ -53,7 +56,7 @@ export const NewsletterModal = ({
     successTimer.current = window.setTimeout(() => setIsOpen(false), 1400);
   };
 
-  if (!isOpen) {
+  if (!isOpen || isEditorPreview) {
     return null;
   }
 
