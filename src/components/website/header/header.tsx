@@ -46,10 +46,12 @@ export const Header = ({ showAuthActions = true }: HeaderProps) => {
               aria-label="Dokiments home"
             >
               <Image
+                alt="Dokiments logo"
+                className="h-[23px] w-[150px]"
+                height={23}
+                priority
                 src={"/images/svg/logo-white.svg"}
                 width={150}
-                height={150}
-                alt="Dokiments logo"
               />
             </Link>
           </div>

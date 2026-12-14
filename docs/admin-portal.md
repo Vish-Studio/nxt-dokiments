@@ -256,7 +256,10 @@ everywhere.
 - `firestore.rules`: anyone may get `planCatalog/current`; only a superadmin
   may write it, in their own name, with only `plans`, `updatedAt` and
   `updatedBy`; nobody may list or delete it (`tests/firestore-rules/plans.rules.test.ts`).
-  Audited under the **Plans** area.
+  Audited under the **Plans** area. Deploy them with
+  `firebase deploy --only firestore:rules` before (or with) the release: until
+  then the read is refused, the website quietly shows the plans in code (one
+  warning per cache period), and the admin Plans page can't load or save.
 - **Java API:** if the Java API serves `/api/admin/*` in an environment, it
   needs the same `GET`/`PUT /api/admin/plans` before this page can save there.
 

@@ -8,6 +8,7 @@ import {
   createFirestoreDocument,
   type FirestoreDocument,
   type FirestoreFields,
+  FirestorePermissionDeniedError,
   type FirestoreValue,
   getFirestoreDocument,
   patchFirestoreDocumentIfUnchanged,
@@ -171,7 +172,22 @@ export const savePlanCatalog = async (
 };
 
 const readPublishedPlans = unstable_cache(
-  async () => readStoredPlans(await getFirestoreDocument(PLAN_CATALOG_PATH)),
+  async () => {
+    try {
+      return readStoredPlans(await getFirestoreDocument(PLAN_CATALOG_PATH));
+    } catch (error) {
+      // The rules refuse the read until the planCatalog rules are deployed.
+      // That answer is as settled as "nothing saved yet", so it is cached like
+      // one instead of costing every page view a failed request and a log.
+      if (error instanceof FirestorePermissionDeniedError) {
+        console.warn(
+          "[plans] the rules refuse planCatalog/current; deploy firestore.rules. Showing the plans in code.",
+        );
+        return null;
+      }
+      throw error;
+    }
+  },
   [PLANS_CACHE_TAG],
   { revalidate: PLANS_REVALIDATE_SECONDS, tags: [PLANS_CACHE_TAG] },
 );
@@ -182,7 +198,8 @@ const readPublishedPlans = unstable_cache(
  *
  * Never throws: without Firebase config (CI, Storybook builds) or when the
  * read fails, it answers {@link defaultPricingPlans}, so a pricing section is
- * never empty. A failed read is not cached.
+ * never empty. A read the rules refuse (rules not deployed yet) is cached like
+ * an empty one; any other failed read is not cached.
  */
 export const getPublishedPlans = async (): Promise<PlanPricing[]> => {
   if (!hasServerFirebaseConfig()) return visiblePlans(defaultPricingPlans);

@@ -11,7 +11,13 @@ import { LOCAL_BLOB_DIR } from "./config";
  * refused anyway, because this writes to the real disk.
  */
 const fileFor = (blobPath: string) => {
-  const root = path.resolve(process.cwd(), LOCAL_BLOB_DIR);
+  // The folder is written at run time, so nothing in it ships with the build.
+  // Without the ignore, Turbopack traces the whole project into the server
+  // bundle because of this dynamic path.
+  const root = path.resolve(
+    /*turbopackIgnore: true*/ process.cwd(),
+    LOCAL_BLOB_DIR,
+  );
   const file = path.resolve(root, blobPath);
 
   if (!file.startsWith(root + path.sep)) {

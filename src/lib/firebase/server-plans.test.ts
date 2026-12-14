@@ -18,6 +18,7 @@ vi.mock("@/lib/firebase/server-firestore", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/lib/api/errors";
+import { FirestorePermissionDeniedError } from "@/lib/firebase/server-firestore";
 import { defaultPricingPlans } from "@/lib/subscription/plans";
 
 import {
@@ -112,5 +113,18 @@ describe("getPublishedPlans", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     firestore.getFirestoreDocument.mockRejectedValue(new Error("offline"));
     await expect(getPublishedPlans()).resolves.toEqual(defaultPricingPlans);
+  });
+
+  it("shows the defaults quietly while the rules refuse the read", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    firestore.getFirestoreDocument.mockRejectedValue(
+      new FirestorePermissionDeniedError(
+        "Missing or insufficient permissions.",
+      ),
+    );
+    await expect(getPublishedPlans()).resolves.toEqual(defaultPricingPlans);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(error).not.toHaveBeenCalled();
   });
 });

@@ -71,10 +71,11 @@ export const MobileNav = ({
             onClick={onClose}
           >
             <Image
+              alt="Dokiments logo"
+              className="h-[23px] w-[150px]"
+              height={23}
               src={"/images/svg/logo-white.svg"}
               width={150}
-              height={150}
-              alt="Dokiments logo"
             />
           </Link>
         </div>
