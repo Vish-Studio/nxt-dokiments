@@ -1,21 +1,29 @@
 import type { PlanCardVariant } from "@/components/commons/plan-card/plan-card";
 
 /**
- * The plans offered for sale. `free`, `silver` and `gold` match the
- * {@link UserRole} of the same name; `custom` is a package arranged by
- * contacting us and has no role of its own.
+ * The plans tied to an account level of the same name ({@link UserRole}). The
+ * app enforces their limits in code, so they can be edited and hidden but
+ * never deleted, and their buttons lead to sign-up or an upgrade.
  */
-export type PlanId = "free" | "silver" | "gold" | "custom";
+export const corePlanIds = ["free", "silver", "gold"] as const;
 
-/** What every pricing surface shows the same way for one plan. */
+/** One of the {@link corePlanIds}. */
+export type CorePlanId = (typeof corePlanIds)[number];
+
+/**
+ * A plan's ID: a {@link CorePlanId}, or a lowercase slug (`custom`,
+ * `agency-pack`) for a package sold by contacting us.
+ */
+export type PlanId = string;
+
+/** One plan card, as stored and as every pricing surface shows it. */
 export interface PlanPricing {
-  /**
-   * Sold by contacting us rather than signing up, so its button reads
-   * {@link CONTACT_US_LABEL} instead of a sign-in or choose action.
-   */
-  contactSales?: boolean;
+  /** One line under the price, shown on the website and in the dashboard. */
+  description: string;
   /** What the package includes, one card line each, in display order. */
   features: string[];
+  /** Left off the website and the Subscription page while `true`. */
+  hidden?: boolean;
   /** Grey tag beside the name, e.g. "Most Popular" on the best-selling plan. */
   highlight?: string;
   id: PlanId;
@@ -31,21 +39,35 @@ export interface PlanPricing {
   variant: PlanCardVariant;
 }
 
-/** Button text for plans with {@link PlanPricing.contactSales}. */
+/** Whether `id` is one of the {@link corePlanIds}. */
+export const isCorePlan = (id: string): id is CorePlanId =>
+  (corePlanIds as readonly string[]).includes(id);
+
+/**
+ * Whether the plan is sold by contacting us rather than signing up: every
+ * plan that is not a {@link CorePlanId}, since only those have an account
+ * level to switch to. Its button reads {@link CONTACT_US_LABEL}.
+ */
+export const sellsByContact = (plan: Pick<PlanPricing, "id">) =>
+  !isCorePlan(plan.id);
+
+/** Button text for plans that {@link sellsByContact}. */
 export const CONTACT_US_LABEL = "Contact us";
 
 /**
- * Names, prices, card colours and package contents for the website's pricing
- * section and the signed-in Subscription page, in display order. Kept in one
- * place so the two never disagree. Each surface keeps only its own one-line
- * description, keyed by {@link PlanId}.
+ * The plan cards in code, in display order: what the website and the
+ * Subscription page show until a superadmin saves plans in the admin portal
+ * (`planCatalog/current`, see `docs/admin-portal.md`), and the fallback when
+ * those can't be read.
  *
  * These lists are marketing copy: the limits the app enforces live in
  * `src/lib/market-place` (`getSavedTemplateLimit`) and
  * `src/lib/sharing/policy.ts`, and must be changed there to match.
  */
-export const pricingPlans: PlanPricing[] = [
+export const defaultPricingPlans: PlanPricing[] = [
   {
+    description:
+      "For individuals getting started with reusable business documents.",
     features: [
       "Browse free templates",
       "Save up to 2 templates",
@@ -60,6 +82,8 @@ export const pricingPlans: PlanPricing[] = [
     variant: "default",
   },
   {
+    description:
+      "For freelancers and small teams creating documents every week.",
     features: [
       "Save up to 5 templates",
       "Creation of up to 30 documents",
@@ -76,6 +100,8 @@ export const pricingPlans: PlanPricing[] = [
     variant: "accent",
   },
   {
+    description:
+      "For businesses that need more control, consistency, and support.",
     features: [
       "Unlimited template selection",
       "Unlimited document creation",
@@ -93,7 +119,8 @@ export const pricingPlans: PlanPricing[] = [
     variant: "featured",
   },
   {
-    contactSales: true,
+    description:
+      "For businesses that need a package built around how they work.",
     features: [
       "Everything in Gold",
       "MRA e-invoicing",

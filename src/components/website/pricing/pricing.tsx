@@ -1,20 +1,14 @@
-import type { CSSProperties } from "react";
-
-import { Carousel } from "@/components/commons/carousel/carousel";
-import { PlanCard } from "@/components/commons/plan-card/plan-card";
 import type { PlanCardAction } from "@/components/commons/plan-card/plan-card";
+import { PlanCardList } from "@/components/commons/plan-card-list/plan-card-list";
 import { withContent } from "@/lib/cms/merge";
 import type { PricingContent } from "@/lib/cms/types";
-import { CONTACT_US_LABEL, pricingPlans } from "@/lib/subscription/plans";
-import type { PlanId, PlanPricing } from "@/lib/subscription/plans";
-
-/** One-line summary under each plan's price on this page. */
-const planDescriptions: Record<PlanId, string> = {
-  free: "For individuals getting started with reusable business documents.",
-  silver: "For freelancers and small teams creating documents every week.",
-  gold: "For businesses that need more control, consistency, and support.",
-  custom: "For businesses that need more control, consistency, and support.",
-};
+import { visiblePlans } from "@/lib/subscription/plan-catalog";
+import {
+  CONTACT_US_LABEL,
+  defaultPricingPlans,
+  type PlanPricing,
+  sellsByContact,
+} from "@/lib/subscription/plans";
 
 /** The section's wording, used wherever the CMS leaves a field empty. */
 const defaultHeading = {
@@ -24,8 +18,13 @@ const defaultHeading = {
 };
 
 export interface PricingProps {
-  /** The heading and intro from the CMS; the plans always come from code. */
+  /** The heading and intro from the CMS. */
   content?: PricingContent | null;
+  /**
+   * The visible plans, as saved in the admin portal (`getPublishedPlans`).
+   * Defaults to the plans in code, for the CMS preview and stories.
+   */
+  plans?: PlanPricing[];
 }
 
 /** Contact plans get "Contact us"; every other plan sends visitors to sign up. */
@@ -36,7 +35,7 @@ const getAction = (plan: PlanPricing): PlanCardAction => {
   };
 
   // TODO(draft): "Contact us" has no destination yet.
-  return plan.contactSales
+  return sellsByContact(plan)
     ? { analytics, label: CONTACT_US_LABEL }
     : {
         analytics,
@@ -47,10 +46,14 @@ const getAction = (plan: PlanPricing): PlanCardAction => {
 
 /**
  * The homepage's pricing section (`#pricing`, linked as "Subscription" in the
- * header): one {@link PlanCard} per plan in {@link pricingPlans}, in a carousel
- * on phones and a single row from `lg`.
+ * header): the shared {@link PlanCardList}, in a carousel on phones and a
+ * single row from `lg`. Every button leads to sign-up, or "Contact us" for a
+ * package.
  */
-export const Pricing = ({ content }: PricingProps) => {
+export const Pricing = ({
+  content,
+  plans = visiblePlans(defaultPricingPlans),
+}: PricingProps) => {
   const heading = withContent(defaultHeading, content);
 
   return (
@@ -68,33 +71,13 @@ export const Pricing = ({ content }: PricingProps) => {
           </p>
         </div>
 
-        <Carousel
-          ariaLabel="Pricing plans"
+        <PlanCardList
+          actionFor={getAction}
           className="mt-14"
-        >
-          {pricingPlans.map((plan, index) => (
-            <div
-              className="flex min-w-0 shrink-0 basis-[88%] sm:basis-[48%] lg:basis-0 lg:flex-1"
-              key={plan.id}
-            >
-              <PlanCard
-                action={getAction(plan)}
-                className="website-reveal h-full w-full"
-                description={planDescriptions[plan.id]}
-                features={plan.features}
-                highlight={plan.highlight}
-                name={plan.name}
-                period={plan.period}
-                price={plan.price}
-                pricePrefix={plan.pricePrefix}
-                style={
-                  { "--reveal-delay": `${index * 100}ms` } as CSSProperties
-                }
-                variant={plan.variant}
-              />
-            </div>
-          ))}
-        </Carousel>
+          layout="carousel"
+          plans={plans}
+          reveal
+        />
       </div>
     </section>
   );
