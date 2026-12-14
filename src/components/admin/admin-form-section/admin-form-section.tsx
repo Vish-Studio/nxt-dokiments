@@ -16,7 +16,7 @@ export const AdminFormSection = ({
   number,
   title,
 }: AdminFormSectionProps) => (
-  <fieldset className="admin-form-section grid gap-4">
+  <fieldset className="admin-form-section grid min-w-0 gap-4">
     <legend className="mb-4 flex items-center gap-2.5 font-title text-lg font-bold text-nox-noir">
       <span className="grid size-7 place-items-center rounded-full bg-nox-noir text-sm text-white">
         {number}

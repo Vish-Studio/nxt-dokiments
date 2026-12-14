@@ -11,7 +11,7 @@ export type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   ({ className, helperText, label, ...props }, ref) => {
     return (
-      <label className="label flex cursor-pointer items-start justify-start gap-3 rounded-box border border-steel-mist bg-base-100 p-4">
+      <label className="label flex cursor-pointer items-start justify-start gap-3 whitespace-normal rounded-box border border-steel-mist bg-base-100 p-4">
         <input
           ref={ref}
           type="checkbox"

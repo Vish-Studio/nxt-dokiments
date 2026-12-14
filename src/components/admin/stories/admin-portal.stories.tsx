@@ -11,6 +11,7 @@ import { AdminMarketplaceBannerView } from "@/components/admin/admin-marketplace
 import { AdminNewsletterView } from "@/components/admin/admin-newsletter-view/admin-newsletter-view";
 import { AdminNotificationsView } from "@/components/admin/admin-notifications-view/admin-notifications-view";
 import { AdminOverviewView } from "@/components/admin/admin-overview-view/admin-overview-view";
+import { AdminPlanEditor } from "@/components/admin/admin-plan-editor/admin-plan-editor";
 import { AdminPlansView } from "@/components/admin/admin-plans-view/admin-plans-view";
 import { AdminPromotionEditor } from "@/components/admin/admin-promotion-editor/admin-promotion-editor";
 import { AdminPromotionsView } from "@/components/admin/admin-promotions-view/admin-promotions-view";
@@ -29,6 +30,10 @@ import {
 } from "@/lib/admin/sharing/dummy-data";
 import { marketplaceTemplates } from "@/lib/market-place";
 import { templateStyles } from "@/lib/market-place/styles";
+import {
+  defaultPricingPlans,
+  type PlanPricing,
+} from "@/lib/subscription/plans";
 import {
   adminStoryAccountCounts,
   adminStoryAccounts,
@@ -55,8 +60,23 @@ const seedSuperadmin = () => {
       uid: "u_admin_anthony",
     },
   });
-  window.fetch = (async (input: RequestInfo | URL) => {
+  window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.includes("/api/admin/plans")) {
+      // A save answers what was sent, as the route stores it.
+      const saved = init?.body
+        ? (JSON.parse(String(init.body)) as { plans: PlanPricing[] })
+        : null;
+      return new Response(
+        JSON.stringify({
+          catalog: {
+            isDefault: !saved,
+            plans: saved?.plans ?? defaultPricingPlans,
+            updateTime: saved ? "2026-12-14T10:05:00.000Z" : null,
+          },
+        }),
+      );
+    }
     const body = url.includes("/api/admin/users/")
       ? {
           user: {
@@ -88,43 +108,43 @@ const seedSuperadmin = () => {
             : url.includes("/api/admin/invoices")
               ? { runs: adminStoryInvoiceRuns }
               : url.includes("/api/admin/feedback")
-                  ? { feedback: adminStoryFeedback }
-                  : url.includes("/api/admin/account-list")
-                    ? {
-                        page: {
-                          accounts: adminStoryAccounts,
-                          nextCursor: null,
-                          total: adminStoryAccounts.length,
-                        },
-                      }
+                ? { feedback: adminStoryFeedback }
+                : url.includes("/api/admin/account-list")
+                  ? {
+                      page: {
+                        accounts: adminStoryAccounts,
+                        nextCursor: null,
+                        total: adminStoryAccounts.length,
+                      },
+                    }
                   : url.includes("/api/admin/billing-accounts")
                     ? { accounts: adminStoryAccounts }
-                  : url.includes("/api/admin/account-counts")
-                    ? { counts: adminStoryAccountCounts }
-                    : url.includes("/api/admin/audit")
-                      ? {
-                          page: {
-                            entries: adminStoryAuditEntries,
-                            nextCursor: null,
-                          },
-                        }
-                      : url.includes("/api/admin/newsletter")
+                    : url.includes("/api/admin/account-counts")
+                      ? { counts: adminStoryAccountCounts }
+                      : url.includes("/api/admin/audit")
                         ? {
-                            newsletter: {
-                              subscribers: adminStorySubscribers,
-                            withAccount: adminStorySubscribers
-                              .slice(0, 2)
-                              .map((subscriber) => subscriber.id),
+                            page: {
+                              entries: adminStoryAuditEntries,
+                              nextCursor: null,
                             },
                           }
-                        : url.includes("/api/admin/system")
-                          ? { system: adminStorySystem }
-                          : url.includes("/api/templates")
-                            ? {
-                                styles: templateStyles,
-                                templates: marketplaceTemplates,
-                              }
-                            : { notifications: [] };
+                        : url.includes("/api/admin/newsletter")
+                          ? {
+                              newsletter: {
+                                subscribers: adminStorySubscribers,
+                                withAccount: adminStorySubscribers
+                                  .slice(0, 2)
+                                  .map((subscriber) => subscriber.id),
+                              },
+                            }
+                          : url.includes("/api/admin/system")
+                            ? { system: adminStorySystem }
+                            : url.includes("/api/templates")
+                              ? {
+                                  styles: templateStyles,
+                                  templates: marketplaceTemplates,
+                                }
+                              : { notifications: [] };
     return new Response(JSON.stringify(body));
   }) as typeof window.fetch;
 };
@@ -422,12 +442,157 @@ export const UserDetailMarkPaid: Story = {
   },
 };
 
+/** The plan cards in order, with Edit and a ⋮ menu; only packages can be deleted. */
 export const Plans: Story = {
   args: {
     activeItem: "Plans",
     area: "admin",
     children: <AdminPlansView />,
     title: "Plans",
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: "Plan cards" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Add plan" }),
+    ).toHaveAttribute("href", "/admin/plans/new");
+    await expect(
+      await canvas.findByRole("button", { name: "Move Free up" }),
+    ).toBeDisabled();
+
+    // Gold is an account plan: it can be hidden, never deleted.
+    await userEvent.click(
+      canvas.getByRole("button", { name: "More actions for Gold" }),
+    );
+    const page = within(document.body);
+    await expect(
+      page.getByRole("menuitem", { name: "Hide from customers" }),
+    ).toBeInTheDocument();
+    await expect(
+      page.queryByRole("menuitem", { name: "Delete" }),
+    ).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+/** Deleting a package asks first, then saves the list without it. */
+export const PlansDeletePackage: Story = {
+  args: Plans.args,
+  play: async ({ canvas, userEvent }) => {
+    const page = within(document.body);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "More actions for Custom" }),
+    );
+    await userEvent.click(page.getByRole("menuitem", { name: "Delete" }));
+    await expect(
+      await canvas.findByRole("heading", { name: "Delete Custom?" }),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Delete plan" }));
+    await expect(
+      (await page.findAllByText("Custom deleted."))[0],
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "More actions for Custom" }),
+    ).not.toBeInTheDocument();
+  },
+};
+
+/** Editing the Custom package, as an admin first opens it. */
+export const PlanEditPackage: Story = {
+  args: {
+    activeItem: "Plans",
+    area: "admin",
+    back: { href: "/admin/plans", label: "Plans" },
+    children: <AdminPlanEditor planId="custom" />,
+    title: "Edit plan",
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByLabelText(/^Before the price/)).toHaveValue(
+      "Starting from",
+    );
+    await expect(
+      canvas.getByText(/A package is sold by contacting us/),
+    ).toBeVisible();
+  },
+};
+
+/** Editing Silver: the preview follows the form, and saving asks first. */
+export const PlanEditCore: Story = {
+  args: {
+    activeItem: "Plans",
+    area: "admin",
+    back: { href: "/admin/plans", label: "Plans" },
+    children: <AdminPlanEditor planId="silver" />,
+    title: "Edit plan",
+  },
+  play: async ({ canvas, userEvent }) => {
+    const price = await canvas.findByLabelText("Price");
+    await expect(price).toHaveValue("$15.99");
+    await expect(canvas.getByText(/is an account plan/)).toBeVisible();
+    await userEvent.clear(price);
+    await userEvent.type(price, "$19.99");
+    const preview = within(canvas.getByRole("region", { name: "Preview" }));
+    await expect(preview.getByText("$19.99")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(
+      await canvas.findByRole("heading", {
+        name: "Save changes to this plan?",
+      }),
+    ).toBeVisible();
+  },
+};
+
+/** A new package: an empty form is refused field by field. */
+export const PlanNewPackage: Story = {
+  args: {
+    activeItem: "Plans",
+    area: "admin",
+    back: { href: "/admin/plans", label: "Plans" },
+    children: <AdminPlanEditor planId="new" />,
+    title: "New plan",
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Add plan" }),
+    );
+    await expect(await canvas.findByText(/Add a name of up to/)).toBeVisible();
+    await expect(canvas.getByText(/List 1 to 12 features/)).toBeVisible();
+    await expect(
+      canvas.queryByRole("heading", { name: "Add this plan?" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.type(canvas.getByLabelText(/^Name/), "Agency");
+    await userEvent.type(canvas.getByLabelText(/^Price/), "$199");
+    await userEvent.type(
+      canvas.getByLabelText(/^Line under the price/),
+      "For agencies running many client brands.",
+    );
+    await userEvent.type(
+      canvas.getByLabelText(/^Features, one per line/),
+      "Everything in Gold{Enter}Ten brand logos",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Add plan" }));
+    await expect(
+      await canvas.findByRole("heading", { name: "Add this plan?" }),
+    ).toBeVisible();
+  },
+};
+
+/** An ID that isn't in the list shows "Plan not found". */
+export const PlanNotFound: Story = {
+  args: {
+    activeItem: "Plans",
+    area: "admin",
+    back: { href: "/admin/plans", label: "Plans" },
+    children: <AdminPlanEditor planId="missing" />,
+    title: "Edit plan",
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: "Plan not found" }),
+    ).toBeVisible();
   },
 };
 
