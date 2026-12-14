@@ -82,7 +82,6 @@ export const adminNavigationSections: AdminNavigationSection[] = [
     label: "People",
     items: [
       { label: "Users", href: "/admin/users", icon: UsersIcon },
-      { label: "Plans", href: "/admin/plans", icon: CreditCardIcon },
       { label: "Invoices", href: "/admin/invoices", icon: ReceiptIcon },
       { label: "Documents", href: "/admin/documents", icon: FileTextIcon },
       // The Sharing pages 404 when sharing is off, so the row goes with them.
@@ -100,6 +99,9 @@ export const adminNavigationSections: AdminNavigationSection[] = [
         href: "/admin/marketplace-banner",
         icon: ImageIcon,
       },
+      // Content customers see in the app and on the site, in the order of the
+      // customer sidebar (Marketplace before Subscription).
+      { label: "Plans", href: "/admin/plans", icon: CreditCardIcon },
     ],
   },
   {

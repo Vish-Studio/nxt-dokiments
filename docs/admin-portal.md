@@ -61,7 +61,7 @@ each has a cost, so they are written down rather than built.
 ## Shell
 
 `AppShell` takes `area="admin"`: the sidebar shows `adminNavigationSections`
-(Overview; People: Users, Plans, Invoices, Documents, Sharing; Content: Templates, Marketplace banner; Engagement; Platform) with **Open app** at the foot,
+(Overview; People: Users, Invoices, Documents, Sharing; Content: Templates, Marketplace banner, Plans; Engagement: Feedback, Newsletter, Promotions, Notifications; Platform: System, Audit log) with **Open app** at the foot,
 and the customer banners (promo, launch, verify email, onboarding) are left out.
 Each admin page keeps the banner tone of the app area it looks after
 (`pageThemes` in `app-shell.tsx`). Sharing's row and pages disappear when
