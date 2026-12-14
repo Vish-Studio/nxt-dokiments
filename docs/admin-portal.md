@@ -73,7 +73,7 @@ document sharing is switched off.
 | --- | --- | --- |
 | `/admin` Overview | Accounts, plans, feedback, sign-ups: real. Document mix: sample | `/api/admin/account-counts`, `/api/admin/feedback`, `/api/admin/audit` |
 | `/admin/users`, `/admin/users/[uid]` | Real | `/api/admin/account-list`, `/api/admin/users/{uid}` |
-| `/admin/plans` | Counts and features real; change history sample | `/api/admin/account-counts` + `getPlanFeatures` |
+| `/admin/plans`, `/admin/plans/[id]` | Plan cards real and editable (see Plan cards); counts and features real; change history sample | `/api/admin/plans`, `/api/admin/account-counts` + `getPlanFeatures` |
 | `/admin/invoices`, `/admin/invoices/[id]` | Real: subscribers, this month's status, runs, sending, every invoice (see Invoices) | `/api/admin/billing-accounts`, `/api/admin/invoices`, `/api/admin/invoices/history` |
 | `/admin/templates` | Real (what customers see) | `/api/templates` |
 | `/admin/marketplace-banner`, `/admin/marketplace-banner/[id]` | Sample, editable in-session (see below) | `marketplace-banner/dummy-data.ts`, `admin-banner-store` |
@@ -225,6 +225,40 @@ Not yet: changing a plan from the account page, an audit-log entry for Mark
 paid (the record keeps who and when), filters on the invoice list, PDF
 attachments, an audit-log entry per send, and a per-account billing interval. Invoicing our own customers is processing as the controller
 for the subscription contract (DPA 2017 s.28(1)(b)(i)).
+
+## Plan cards
+
+The cards on the website's pricing section and the Subscription page are one
+list, edited on **Plans** (`AdminPlanCatalog`) and stored as one Firestore
+document, `planCatalog/current` (`src/lib/firebase/server-plans.ts`). Both
+surfaces draw it with the shared `PlanCardList`, so a card looks the same
+everywhere.
+
+- **Edit** opens `/admin/plans/[id]` (`AdminPlanEditor`): name, tag, the line
+  under the price, colour, hidden, price text (before, price, after) and the
+  features, beside a live `PlanCard` preview. Saving confirms first.
+- **Add plan** (`/admin/plans/new`) adds a *contact package*: its button reads
+  "Contact us", and its ID is made once from its name (`makePlanId`).
+- The ⋮ menu hides or shows a card; the arrows reorder. Only packages can be
+  deleted. **Free, Silver and Gold** are account plans: what their accounts can
+  do stays in code (`getPlanFeatures`, `canUseTier`), so they can be edited and
+  hidden but never deleted, and editing their words changes no limit.
+  Invoice amounts have their own prices.
+- Every change saves the whole list (`PUT /api/admin/plans`, validated by
+  `SavePlanCatalogSchema`: 3 to 12 plans, unique IDs, the three account plans
+  present). The save carries the `updateTime` it was read with; a save from an
+  out-of-date list answers 409 and the page reloads the list.
+- Until the first save, and whenever the document can't be read or fails
+  validation, every surface shows `defaultPricingPlans` from
+  `src/lib/subscription/plans.ts`. The website reads the document signed out
+  through `getPublishedPlans`, cached for up to five minutes under the
+  `subscription-plans` tag, which each save clears.
+- `firestore.rules`: anyone may get `planCatalog/current`; only a superadmin
+  may write it, in their own name, with only `plans`, `updatedAt` and
+  `updatedBy`; nobody may list or delete it (`tests/firestore-rules/plans.rules.test.ts`).
+  Audited under the **Plans** area.
+- **Java API:** if the Java API serves `/api/admin/*` in an environment, it
+  needs the same `GET`/`PUT /api/admin/plans` before this page can save there.
 
 ## Promotions
 
