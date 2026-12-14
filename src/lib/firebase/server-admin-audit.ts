@@ -33,6 +33,7 @@ const areaNames: AdminAuditArea[] = [
   "Feedback",
   "Invoices",
   "Newsletter",
+  "Plans",
   "System",
   "Users",
 ];

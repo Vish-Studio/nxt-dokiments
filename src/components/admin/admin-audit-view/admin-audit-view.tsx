@@ -19,6 +19,7 @@ const areas: AdminAuditArea[] = [
   "Feedback",
   "Invoices",
   "Newsletter",
+  "Plans",
   "System",
   "Users",
 ];
@@ -27,6 +28,7 @@ const areaToneClassNames: Record<AdminAuditArea, string> = {
   Feedback: "bg-golden-harvest/45",
   Invoices: "bg-play-purple/45",
   Newsletter: "bg-play-pink/45",
+  Plans: "bg-play-teal/45",
   System: "bg-base-200",
   Users: "bg-play-blue/45",
 };

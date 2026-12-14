@@ -2,6 +2,7 @@ import { BlockView } from "@/components/website/block-view/block-view";
 import { WebsitePage } from "@/components/website/website-page/website-page";
 import { normalizeBlock } from "@/lib/cms/blocks";
 import type { PageContent, SiteSettings } from "@/lib/cms/types";
+import type { PlanPricing } from "@/lib/subscription/plans";
 
 export interface PageViewProps {
   className?: string;
@@ -11,6 +12,8 @@ export interface PageViewProps {
    * so clicking a section opens its fields. Left out on the live site.
    */
   editAttribute?: (block: Record<string, unknown>) => string | undefined;
+  /** The visible plans for a pricing section, from `getPublishedPlans`. */
+  plans?: PlanPricing[];
   site?: SiteSettings;
 }
 
@@ -19,6 +22,7 @@ export const PageView = ({
   className,
   content,
   editAttribute,
+  plans,
   site,
 }: PageViewProps) => (
   <WebsitePage
@@ -39,12 +43,16 @@ export const PageView = ({
           data-tina-field={field}
           key={`${block._template}-${index}`}
         >
-          <BlockView block={block} />
+          <BlockView
+            block={block}
+            plans={plans}
+          />
         </div>
       ) : (
         <BlockView
           block={block}
           key={`${block._template}-${index}`}
+          plans={plans}
         />
       );
     })}

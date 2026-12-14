@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PageView } from "@/components/website/page-view/page-view";
 import { pages } from "@/lib/cms/content";
+import { getPublishedPlans } from "@/lib/firebase/server-plans";
 import { homeStructuredData } from "@/lib/seo/home-structured-data";
 import {
   defaultDescription,
@@ -17,7 +18,10 @@ export const metadata: Metadata = pageMetadata({
   title: pages.home.title || homeTitle,
 });
 
-const Page = () => {
+/** The homepage. Its pricing section shows the plans saved in the admin portal. */
+const Page = async () => {
+  const plans = await getPublishedPlans();
+
   return (
     <>
       <script
@@ -27,6 +31,7 @@ const Page = () => {
       <PageView
         className="landing"
         content={pages.home}
+        plans={plans}
       />
     </>
   );

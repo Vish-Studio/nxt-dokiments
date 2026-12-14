@@ -44,11 +44,14 @@ import type {
   UseCasesContent,
 } from "@/lib/cms/types";
 import { documentSharingEnabled } from "@/lib/sharing/feature-flag";
+import type { PlanPricing } from "@/lib/subscription/plans";
 import { appScreens, type AppScreen } from "@/lib/website/app-screens";
 import { studentCvValues } from "@/lib/website/student-cv";
 
 export interface BlockViewProps {
   block: CmsBlock;
+  /** The visible plans for a pricing block; the plans in code when left out. */
+  plans?: PlanPricing[];
 }
 
 // The picture beside a page hero, by the name the editor picks.
@@ -75,7 +78,7 @@ const heroActions = (
  * One section of a page. The block's `_template` picks the component; the
  * block's fields are the words, laid over the defaults kept in code.
  */
-export const BlockView = ({ block }: BlockViewProps) => {
+export const BlockView = ({ block, plans }: BlockViewProps) => {
   switch (block._template) {
     case "hero":
       return <Hero content={block as unknown as HeroContent} />;
@@ -103,7 +106,12 @@ export const BlockView = ({ block }: BlockViewProps) => {
     case "testimonials":
       return <Testimonials content={block as unknown as TestimonialsContent} />;
     case "pricing":
-      return <Pricing content={block as unknown as PricingContent} />;
+      return (
+        <Pricing
+          content={block as unknown as PricingContent}
+          plans={plans}
+        />
+      );
     case "faq":
       return <Faq content={block as unknown as FaqContent} />;
     case "templateStrip":

@@ -38,6 +38,7 @@ const areas: Record<
     plural: "newsletter subscribers",
     singular: "newsletter subscriber",
   },
+  plans: { area: "Plans", plural: "plan cards", singular: "plan card" },
   system: {
     area: "System",
     plural: "system status",
