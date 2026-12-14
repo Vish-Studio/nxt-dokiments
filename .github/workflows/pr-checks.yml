@@ -27,6 +27,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate CMS client
+        run: npm run cms:generate
+
       - name: Lint
         run: npm run lint
 

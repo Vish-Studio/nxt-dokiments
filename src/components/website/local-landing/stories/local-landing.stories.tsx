@@ -27,9 +27,10 @@ export const Mauritius: Story = {
     await expect(headings[0]).toHaveTextContent(
       "Free invoice maker for businesses in Mauritius",
     );
-    await expect(
-      canvas.getByRole("link", { name: /Create a free account/ }),
-    ).toHaveAttribute("href", "/sign-up");
+    // The hero and the closing banner both offer it.
+    for (const link of canvas.getAllByRole("link", { name: /Try for free/ })) {
+      await expect(link).toHaveAttribute("href", "/sign-up");
+    }
     await expect(canvas.getByText("Bill in rupees")).toBeInTheDocument();
     await expect(
       canvas.getByText("Can I make invoices in Mauritian rupees?"),

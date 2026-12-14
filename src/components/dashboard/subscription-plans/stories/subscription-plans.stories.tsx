@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
+import { defaultPricingPlans } from "@/lib/subscription/plans";
 import { useAuthStore } from "@/stores/auth-store";
 
 import { SubscriptionPlans } from "../subscription-plans";
@@ -52,5 +53,21 @@ export const Default: Story = {
     ).toBeEnabled();
     // Silver is both the current plan and the most popular: both tags show.
     await expect(canvas.getByText("Most Popular")).toBeVisible();
+  },
+};
+
+/** Shows only the plans it is given, as saved in the admin portal. */
+export const SavedPlans: Story = {
+  args: {
+    plans: [
+      defaultPricingPlans[0],
+      { ...defaultPricingPlans[1], price: "$19.99" },
+      defaultPricingPlans[2],
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("$19.99")).toBeVisible();
+    await expect(canvas.queryByText("Custom")).not.toBeInTheDocument();
   },
 };

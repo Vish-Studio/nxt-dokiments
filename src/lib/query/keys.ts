@@ -34,6 +34,8 @@ export const queryKeys = {
     invoiceRuns: () => ["admin", "invoices"] as const,
     /** Every newsletter subscriber. */
     newsletter: () => ["admin", "newsletter"] as const,
+    /** Every plan card, hidden ones included. */
+    plans: () => ["admin", "plans"] as const,
     /** Flags, configuration checks, version and administrators. */
     system: () => ["admin", "system"] as const,
     /** One account's detail page. */

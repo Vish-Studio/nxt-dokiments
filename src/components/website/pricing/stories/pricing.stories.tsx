@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { defaultPricingPlans } from "@/lib/subscription/plans";
+
 import { Pricing } from "../pricing";
 
 const meta = {
@@ -32,5 +34,29 @@ export const Default: Story = {
     await expect(
       canvas.getByRole("button", { name: "Contact us" }),
     ).toBeVisible();
+  },
+};
+
+/** Shows the plans saved in the admin portal, with a package added. */
+export const SavedPlans: Story = {
+  args: {
+    plans: [
+      ...defaultPricingPlans,
+      {
+        description: "For agencies running many client brands.",
+        features: ["Everything in Gold", "Ten brand logos"],
+        id: "agency",
+        name: "Agency",
+        period: "/month incl. VAT",
+        price: "$199",
+        variant: "muted",
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Agency")).toBeInTheDocument();
+    await expect(
+      canvas.getAllByRole("button", { name: "Contact us" }),
+    ).toHaveLength(2);
   },
 };

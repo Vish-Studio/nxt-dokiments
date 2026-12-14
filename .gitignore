@@ -60,3 +60,7 @@ storybook-static
 docs/plans/*
 # Superdesign scratch
 .superdesign/tmp/
+
+# TinaCMS: the editor bundle and generated client are rebuilt by `npm run dev` / `npm run build`
+/public/cms/
+/tina/__generated__/

@@ -1,0 +1,40 @@
+{
+  "title": "Business Document Templates",
+  "description": "Preview Dokiments' business document templates: invoices, quotations, contracts, proposals and more, in a range of styles.",
+  "blocks": [
+    {
+      "_template": "pageHero",
+      "description": "Invoices, quotations, contracts, proposals and more, each in a range of styles. Preview any template, then save the ones you like.",
+      "eyebrow": "Templates",
+      "highlight": "ready to start.",
+      "primaryHref": "/sign-up",
+      "primaryLabel": "Try for free",
+      "secondaryHref": "/marketplace",
+      "secondaryLabel": "Open the marketplace",
+      "title": "Every business document, ready to start.",
+      "visual": "marketplace"
+    },
+    {
+      "_template": "marketplaceShowcase",
+      "description": "Preview the same invoices, contracts, quotations, and proposals available inside the dashboard. Save one after signing in, or browse the full marketplace first.",
+      "highlight": "real templates,",
+      "title": "Start from real templates, not a blank page.",
+      "buttonLabel": "Browse all templates",
+      "carouselTitle": "Choose your style"
+    },
+    {
+      "_template": "styleSwitcher",
+      "description": "Every document type comes in a range of styles. Pick the look that fits your brand before you save it.",
+      "eyebrow": "Template styles",
+      "highlight": "Every style.",
+      "title": "One document. Every style.",
+      "buttonLabel": "See every style in the marketplace"
+    },
+    {
+      "_template": "conversionCta",
+      "description": "Create a free account, save the templates that fit, and turn them into documents.",
+      "placement": "templates_page",
+      "title": "Found your template? Start your first document."
+    }
+  ]
+}

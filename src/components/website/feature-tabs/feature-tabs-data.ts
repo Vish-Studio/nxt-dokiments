@@ -29,7 +29,7 @@ export const featureTabs: FeatureTabContent[] = [
       "Saved templates, recent documents, and your plan status all live on one home screen, so you always know where to pick up.",
     href: "/sign-up",
     id: "dashboard",
-    linkLabel: "Create your free account",
+    linkLabel: "Try for free",
     screen: appScreens.dashboard,
     title: "Start from a calm dashboard.",
   },

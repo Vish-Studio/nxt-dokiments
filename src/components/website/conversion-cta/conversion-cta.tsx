@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, SignIn } from "@phosphor-icons/react";
+import { ArrowRight } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { LinkButton } from "@/components/commons/link-button/link-button";
+import { SignInPrompt } from "@/components/website/sign-in-prompt/sign-in-prompt";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -16,9 +17,8 @@ export interface ConversionCtaProps {
   title: string;
   /**
    * An illustration for the right side (for example `ConversionCtaDocuments`).
-   * With it, the buttons move under the text and signed-out visitors also get
-   * "Create a free account". Without it (default), the plain banner with the
-   * button on the right.
+   * With it, the actions move under the text. Without it (default), the plain
+   * banner with the actions on the right.
    *
    * A slot rather than a flag: this is a client component, and rendering the
    * illustration on the server keeps the template catalog out of the bundle.
@@ -62,19 +62,15 @@ export const ConversionCta = ({
     <LinkButton
       analytics={analytics}
       className={hasVisual ? undefined : "w-full"}
-      href="/sign-in"
-      icon={
-        <SignIn
-          aria-hidden
-          size={18}
-          weight="bold"
-        />
-      }
+      href="/sign-up"
       size="lg"
       variant="primary"
     >
-      Sign in
+      Try for free
     </LinkButton>
+  );
+  const signInPrompt = isAuthenticated ? null : (
+    <SignInPrompt placement={`${placement}_sign_in`} />
   );
 
   return (
@@ -86,7 +82,7 @@ export const ConversionCta = ({
     >
       <div
         className={cn(
-          "mx-auto grid max-w-7xl gap-8 rounded-box bg-golden-harvest p-8 sm:p-12 lg:items-center lg:p-16",
+          "mx-auto grid max-w-8xl gap-8 rounded-box bg-golden-harvest p-8 sm:p-12 lg:items-center lg:p-16",
           hasVisual
             ? "relative overflow-hidden lg:grid-cols-[1fr_minmax(0,26rem)]"
             : "lg:grid-cols-[1fr_auto]",
@@ -103,19 +99,9 @@ export const ConversionCta = ({
             {description}
           </p>
           {hasVisual ? (
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               {primaryAction}
-              {isAuthenticated ? null : (
-                <LinkButton
-                  analytics={analytics}
-                  className="border-transparent bg-white hover:bg-white/80"
-                  href="/sign-up"
-                  size="lg"
-                  variant="outline"
-                >
-                  Create a free account
-                </LinkButton>
-              )}
+              {signInPrompt}
             </div>
           ) : null}
         </div>
@@ -123,7 +109,10 @@ export const ConversionCta = ({
         {hasVisual ? (
           visual
         ) : (
-          <div className="grid gap-3 lg:min-w-64">{primaryAction}</div>
+          <div className="grid justify-items-center gap-3 lg:min-w-64">
+            {primaryAction}
+            {signInPrompt}
+          </div>
         )}
       </div>
     </section>

@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { HeroIntro } from "@/components/website/hero-intro/hero-intro";
+import { mergeList } from "@/lib/cms/merge";
+import type { HeroContent } from "@/lib/cms/types";
 import { heroIntroSteps } from "@/components/website/hero-intro/hero-intro-steps";
 import {
   HeroProductMockup,
@@ -17,9 +19,14 @@ import {
  *
  * Renders the grid's two cells, so it sits directly inside the hero grid.
  */
-export const HeroShowcase = () => {
+export interface HeroShowcaseProps {
+  steps?: HeroContent["steps"];
+}
+
+export const HeroShowcase = ({ steps: stepsContent }: HeroShowcaseProps) => {
+  const steps = mergeList(heroIntroSteps, stepsContent);
   const [activeStepId, setActiveStepId] = useState<HeroSceneId>(
-    heroIntroSteps[0].id as HeroSceneId,
+    steps[0].id as HeroSceneId,
   );
 
   return (
@@ -27,8 +34,9 @@ export const HeroShowcase = () => {
       <div className="hero-intro-column flex min-w-0 flex-col p-3 lg:h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-8rem)] lg:p-4 lg:pr-0">
         <HeroIntro
           onStepChange={(index) =>
-            setActiveStepId(heroIntroSteps[index].id as HeroSceneId)
+            setActiveStepId(steps[index].id as HeroSceneId)
           }
+          steps={steps}
         />
       </div>
 

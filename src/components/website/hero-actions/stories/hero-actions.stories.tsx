@@ -31,12 +31,12 @@ export const SignedOut: Story = {
     },
   ],
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Sign In" })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       "/sign-in",
     );
     await expect(
-      canvas.getByRole("link", { name: "Create a free account" }),
+      canvas.getByRole("link", { name: "Try for free" }),
     ).toHaveAttribute("href", "/sign-up");
   },
 };

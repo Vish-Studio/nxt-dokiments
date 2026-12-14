@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { LinkButton } from "@/components/commons/link-button/link-button";
+import { headingFrom } from "@/lib/cms/merge";
+import type { StyleSwitcherContent } from "@/lib/cms/types";
 import { SectionHeading } from "@/components/website/section-heading/section-heading";
 import {
   getStyleAccent,
@@ -35,7 +37,11 @@ const showcaseStyles = templateStyles
     } => Boolean(item),
   );
 
-export const StyleSwitcher = () => {
+export interface StyleSwitcherProps {
+  content?: StyleSwitcherContent;
+}
+
+export const StyleSwitcher = ({ content }: StyleSwitcherProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
 
   const showNext = () =>
@@ -46,13 +52,16 @@ export const StyleSwitcher = () => {
       className="style-switcher bg-nox-noir px-5 py-24 text-white sm:px-8 lg:px-10"
       id="styles"
     >
-      <div className="style-switcher-region mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
+      <div className="style-switcher-region mx-auto grid max-w-8xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
         <div>
           <SectionHeading
-            description="Every document type comes in a range of styles. Pick the look that fits your brand before you save it."
-            eyebrow="Template styles"
-            highlight="Every style."
-            title="One document. Every style."
+            {...headingFrom(content, {
+              description:
+                "Every document type comes in a range of styles. Pick the look that fits your brand before you save it.",
+              eyebrow: "Template styles",
+              highlight: "Every style.",
+              title: "One document. Every style.",
+            })}
             tone="dark"
           />
 
@@ -76,7 +85,7 @@ export const StyleSwitcher = () => {
               href="/marketplace"
               variant="accent"
             >
-              See every style in the marketplace
+              {content?.buttonLabel || "See every style in the marketplace"}
             </LinkButton>
           </div>
         </div>

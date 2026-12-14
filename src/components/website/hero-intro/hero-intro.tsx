@@ -7,7 +7,10 @@ import { useState } from "react";
 import { HeroActions } from "@/components/website/hero-actions/hero-actions";
 import { HeroCredit } from "@/components/website/hero-credit/hero-credit";
 import { HeroFeatureTile } from "@/components/website/hero-feature-tile/hero-feature-tile";
-import { heroIntroSteps } from "@/components/website/hero-intro/hero-intro-steps";
+import {
+  type HeroIntroStep,
+  heroIntroSteps,
+} from "@/components/website/hero-intro/hero-intro-steps";
 import { HeroHeadline } from "@/components/website/hero-headline/hero-headline";
 import { cn } from "@/lib/utils";
 
@@ -37,9 +40,14 @@ export interface HeroIntroProps {
    * click), so `HeroShowcase` can switch the device scene beside the card.
    */
   onStepChange?: (index: number) => void;
+  /** The three steps; defaults to the ones in code. */
+  steps?: HeroIntroStep[];
 }
 
-export const HeroIntro = ({ onStepChange }: HeroIntroProps) => {
+export const HeroIntro = ({
+  onStepChange,
+  steps = heroIntroSteps,
+}: HeroIntroProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   // The first step lingers a few seconds after load before autoplay starts; any advance or click ends it.
   const [isFirstRun, setIsFirstRun] = useState(true);
@@ -48,13 +56,13 @@ export const HeroIntro = ({ onStepChange }: HeroIntroProps) => {
     setActiveIndex(index);
     onStepChange?.(index);
   };
-  const activeStep = heroIntroSteps[activeIndex];
+  const activeStep = steps[activeIndex];
   const copyRevealAt = isFirstRun ? loadRevealAt : stepRevealAt;
 
   return (
     <div
       className={cn(
-        "hero-intro flex flex-1 flex-col rounded-box px-6 pt-10 pb-6 text-center transition-colors duration-500 ease-out motion-reduce:transition-none sm:px-10 lg:px-12 lg:pt-6 lg:pb-5 lg:text-left",
+        "hero-intro flex flex-1 flex-col rounded-box px-6 pt-10 pb-6 text-center transition-colors duration-500 ease-out motion-reduce:transition-none sm:px-10 lg:px-8 xl:px-12 lg:pt-6 lg:pb-5 lg:text-left",
         activeStep.accent,
       )}
     >
@@ -92,7 +100,6 @@ export const HeroIntro = ({ onStepChange }: HeroIntroProps) => {
         <HeroActions
           className="hero-reveal mt-8 lg:mt-6"
           style={revealStyle(loadRevealAt.actions)}
-          secondaryClassName="border-transparent bg-white hover:bg-white/80"
         />
       </div>
 
@@ -101,7 +108,7 @@ export const HeroIntro = ({ onStepChange }: HeroIntroProps) => {
         className="hero-reveal mt-8 grid grid-cols-3 gap-2 lg:mt-6"
         style={revealStyle(loadRevealAt.stepper)}
       >
-        {heroIntroSteps.map((step, index) => (
+        {steps.map((step, index) => (
           <HeroFeatureTile
             accent={step.accent}
             icon={step.icon}
@@ -109,7 +116,7 @@ export const HeroIntro = ({ onStepChange }: HeroIntroProps) => {
             isDelayed={isFirstRun}
             key={step.id}
             label={step.label}
-            onProgressEnd={() => goTo((index + 1) % heroIntroSteps.length)}
+            onProgressEnd={() => goTo((index + 1) % steps.length)}
             onSelect={() => goTo(index)}
             step={index + 1}
             title={step.title}

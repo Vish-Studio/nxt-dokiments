@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { isSuperadmin } from "@/lib/admin/access";
+import { adminPortalEnabled } from "@/lib/admin/feature-flag";
 import { isSessionExpired, sessionOptions, type SessionData } from "@/lib/session";
 
 /**
@@ -21,7 +22,8 @@ import { isSessionExpired, sessionOptions, type SessionData } from "@/lib/sessio
  * from `/api/admin` routes, which check the role again against Firestore
  * (`withSuperadmin`).
  *
- * @throws The `notFound()` signal when there is no session, it has passed its
+ * @throws The `notFound()` signal when the portal is switched off
+ *   ({@link adminPortalEnabled}), there is no session, it has passed its
  *   one-day deadline, or the account is not a superadmin.
  *
  * @example
@@ -31,6 +33,8 @@ import { isSessionExpired, sessionOptions, type SessionData } from "@/lib/sessio
  * };
  */
 export const requireSuperadmin = async (): Promise<void> => {
+  if (!adminPortalEnabled) notFound();
+
   const session = await getIronSession<SessionData>(await cookies(), sessionOptions);
 
   if (!session.user || isSessionExpired(session) || !isSuperadmin(session.user)) {

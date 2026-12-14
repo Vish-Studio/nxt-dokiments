@@ -23,6 +23,8 @@ describe("describeAdminRequest", () => {
     ],
     ["GET", "/api/admin/feedback", "Feedback", "Viewed feedback", "All"],
     ["GET", "/api/admin/system", "System", "Viewed system status", "All"],
+    ["GET", "/api/admin/plans", "Plans", "Viewed plan cards", "All"],
+    ["PUT", "/api/admin/plans", "Plans", "Updated plan cards", "All"],
     ["POST", "/api/admin/invoices", "Invoices", "Created invoice runs", "All"],
     [
       "PUT",

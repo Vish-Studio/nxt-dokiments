@@ -23,14 +23,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Open: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(
       canvas.getByRole("link", { name: /dokiments home/i }),
     ).toBeVisible();
-    await expect(canvas.getByRole("link", { name: /^CVs/ })).toHaveAttribute(
-      "href",
-      "/#cvs",
-    );
+    // The features stay folded away until asked for.
+    await expect(
+      canvas.queryByRole("link", { name: "CV builder" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Features" }));
+    await expect(
+      canvas.getByRole("link", { name: "CV builder" }),
+    ).toHaveAttribute("href", "/features#cvs");
   },
 };
 

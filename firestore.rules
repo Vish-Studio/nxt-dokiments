@@ -604,7 +604,7 @@ service cloud.firestore {
         && request.resource.data.action.size() <= 120
         && request.resource.data.adminName is string
         && request.resource.data.adminName.size() <= 120
-        && request.resource.data.area in ['Feedback', 'Invoices', 'Newsletter', 'System', 'Users']
+        && request.resource.data.area in ['Feedback', 'Invoices', 'Newsletter', 'Plans', 'System', 'Users']
         && request.resource.data.method is string
         && request.resource.data.target is string
         && request.resource.data.target.size() <= 300
@@ -612,6 +612,31 @@ service cloud.firestore {
             && request.resource.data.method in ['DELETE', 'GET', 'PATCH', 'POST', 'PUT'])
           || isScheduledInvoiceEntry());
       allow update, delete: if false;
+    }
+
+    // --- planCatalog/current — the plan cards on the website and Subscription page
+    //
+    // One document holding the ordered list (see src/lib/firebase/server-plans.ts).
+    // Anyone may read it, because the website shows it signed out; only a
+    // superadmin writes it, through PUT /api/admin/plans, which validates every
+    // card. The rules check its shape and size and who saved it. It is never
+    // deleted: removing it would only bring back the plans in code.
+    match /planCatalog/{docId} {
+      function validCatalog() {
+        let data = request.resource.data;
+        return docId == 'current'
+          && data.keys().hasOnly(['plans', 'updatedAt', 'updatedBy'])
+          && data.plans is list
+          && data.plans.size() >= 3
+          && data.plans.size() <= 12
+          && data.updatedAt is timestamp
+          && data.updatedBy == request.auth.uid;
+      }
+
+      allow get: if docId == 'current';
+      allow list: if false;
+      allow create, update: if isSuperadmin() && validCatalog();
+      allow delete: if false;
     }
 
     // --- invoiceRuns/{runId} — invoices Dokiments sends its own subscribers ------

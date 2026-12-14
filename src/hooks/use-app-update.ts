@@ -88,7 +88,13 @@ export const useAppUpdate = () => {
       }
 
       lastCheckedAtRef.current = now;
-      void serwist.update();
+      // The provider hands out an instance even when it never registered the
+      // worker (development, or a browser that refused it), and `update()` on
+      // that instance rejects, so only ask when a registration exists.
+      void navigator.serviceWorker
+        ?.getRegistration()
+        .then((registration) => (registration ? serwist.update() : undefined))
+        .catch(() => undefined);
     };
 
     const handleVisibilityChange = () => {

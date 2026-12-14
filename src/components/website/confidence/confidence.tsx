@@ -11,6 +11,8 @@ import {
 
 import { BentoCell } from "@/components/website/bento-cell/bento-cell";
 import { SectionHeading } from "@/components/website/section-heading/section-heading";
+import { headingFrom, mergeFixed } from "@/lib/cms/merge";
+import type { ConfidenceContent } from "@/lib/cms/types";
 
 const workflowChips = [
   { icon: Storefront, label: "Marketplace" },
@@ -18,15 +20,51 @@ const workflowChips = [
   { icon: FilePlus, label: "Documents" },
 ];
 
-export const Confidence = () => {
+const defaultCells = [
+  {
+    description:
+      "Templates move from marketplace preview to saved library to finished document without changing context.",
+    title: "One continuous workflow",
+  },
+  {
+    description:
+      "Your plan decides which template styles you can use and how many you can save, so everything stays in step with your account.",
+    title: "Access follows the account",
+  },
+  {
+    description:
+      "Finish a document and download it as a PDF, ready to send to your client.",
+    title: "Export as a PDF",
+  },
+  {
+    description:
+      "Save client details once, then pick them when you create a document.",
+    title: "Clients close at hand",
+  },
+  {
+    description:
+      "Add Dokiments to your home screen and use the same workspace on desktop, tablet, or mobile.",
+    title: "Installs like an app",
+  },
+];
+
+export interface ConfidenceProps {
+  content?: ConfidenceContent;
+}
+
+export const Confidence = ({ content }: ConfidenceProps) => {
+  const cells = mergeFixed(defaultCells, content?.cells);
+
   return (
     <section className="confidence bg-nox-noir px-5 py-24 text-nox-noir sm:px-8 lg:px-10">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-8xl">
         <SectionHeading
           className="max-w-4xl"
           align="center"
-          highlight="Keep everything."
-          title="Sign in once. Keep everything."
+          {...headingFrom(content, {
+            highlight: "Keep everything.",
+            title: "Sign in once. Keep everything.",
+          })}
           tone="dark"
         />
 
@@ -34,10 +72,10 @@ export const Confidence = () => {
           <BentoCell
             accent="bg-golden-harvest"
             className="md:col-span-2"
-            description="Templates move from marketplace preview to saved library to finished document without changing context."
+            description={cells[0].description}
             featured
             icon={ArrowRight}
-            title="One continuous workflow"
+            title={cells[0].title}
           >
             <ul className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               {workflowChips.map((chip, index) => {
@@ -72,30 +110,30 @@ export const Confidence = () => {
 
           <BentoCell
             accent="bg-play-blue"
-            description="Your plan decides which template styles you can use and how many you can save, so everything stays in step with your account."
+            description={cells[1].description}
             icon={ShieldCheck}
-            title="Access follows the account"
+            title={cells[1].title}
           />
 
           <BentoCell
             accent="bg-play-pink"
-            description="Finish a document and download it as a PDF, ready to send to your client."
+            description={cells[2].description}
             icon={FilePdf}
-            title="Export as a PDF"
+            title={cells[2].title}
           />
 
           <BentoCell
             accent="bg-play-teal"
-            description="Save client details once, then pick them when you create a document."
+            description={cells[3].description}
             icon={UsersThree}
-            title="Clients close at hand"
+            title={cells[3].title}
           />
 
           <BentoCell
             accent="bg-play-purple"
-            description="Add Dokiments to your home screen and use the same workspace on desktop, tablet, or mobile."
+            description={cells[4].description}
             icon={DeviceMobile}
-            title="Installs like an app"
+            title={cells[4].title}
           />
         </div>
       </div>

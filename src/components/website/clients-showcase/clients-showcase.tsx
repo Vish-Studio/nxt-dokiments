@@ -7,6 +7,8 @@ import {
 import { LinkButton } from "@/components/commons/link-button/link-button";
 import { ClientsShowcaseMockup } from "@/components/website/clients-showcase-mockup/clients-showcase-mockup";
 import { ClientsShowcasePoint } from "@/components/website/clients-showcase-point/clients-showcase-point";
+import { headingFrom, mergeFixed } from "@/lib/cms/merge";
+import type { PointsContent } from "@/lib/cms/types";
 import { SectionHeading } from "@/components/website/section-heading/section-heading";
 
 const clientPoints = [
@@ -33,23 +35,32 @@ const clientPoints = [
   },
 ];
 
-export const ClientsShowcase = () => {
+export interface ClientsShowcaseProps {
+  content?: PointsContent;
+}
+
+export const ClientsShowcase = ({ content }: ClientsShowcaseProps) => {
+  const points = mergeFixed(clientPoints, content?.points);
+
   return (
     <section
       className="clients-showcase  px-5 py-24 text-nox-noir sm:px-8 lg:px-10"
       id="clients"
     >
-      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
+      <div className="mx-auto grid max-w-8xl gap-12 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div>
           <SectionHeading
-            description="Repeat clients should not mean repeat typing. Add them to your workspace once and every invoice, quotation, or contract starts already addressed."
-            eyebrow="My Clients"
-            highlight="already filled in."
-            title="Your clients, already filled in."
+            {...headingFrom(content, {
+              description:
+                "Repeat clients should not mean repeat typing. Add them to your workspace once and every invoice, quotation, or contract starts already addressed.",
+              eyebrow: "My Clients",
+              highlight: "already filled in.",
+              title: "Your clients, already filled in.",
+            })}
           />
 
           <ul className="website-stagger mt-10 grid gap-6">
-            {clientPoints.map((point) => (
+            {points.map((point) => (
               <ClientsShowcasePoint
                 accent={point.accent}
                 description={point.description}
@@ -65,7 +76,7 @@ export const ClientsShowcase = () => {
               href="/sign-up"
               variant="primary"
             >
-              Add your first client
+              {content?.ctaLabel || "Add your first client"}
             </LinkButton>
           </div>
         </div>

@@ -21,7 +21,9 @@ export const WorkflowStep = ({
   title,
 }: WorkflowStepProps) => {
   return (
-    <li className={cn("workflow-step website-card-reveal text-center", className)}>
+    <li
+      className={cn("workflow-step website-card-reveal text-center", className)}
+    >
       {/* On xl the connector is drawn in halves: this marker to the column gap, and the gap to the next marker. */}
       <div className="relative flex justify-center">
         {isFirst ? null : (

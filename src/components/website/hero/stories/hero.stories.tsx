@@ -27,7 +27,7 @@ export const Default: Story = {
     await waitFor(
       async () => {
         await expect(
-          canvas.getByRole("link", { name: /create a free account/i }),
+          canvas.getByRole("link", { name: /try for free/i }),
         ).toBeVisible();
       },
       { timeout: 10000 },

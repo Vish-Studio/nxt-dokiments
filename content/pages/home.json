@@ -1,0 +1,268 @@
+{
+  "title": "Dokiments: Free Invoice, Quote & Contract Maker",
+  "description": "Create professional invoices, quotations, contracts, and receipts from ready-made templates. Save your clients, prefill their details in one click, and export a polished PDF in minutes. Free to start.",
+  "blocks": [
+    {
+      "_template": "hero",
+      "steps": [
+        {
+          "title": "Pick a template",
+          "label": "Template",
+          "lead": "Business documents without the",
+          "highlight": "blank page.",
+          "description": "Start from a polished invoice, quotation, or contract in the marketplace, and save the ones you reuse."
+        },
+        {
+          "title": "Add your client",
+          "label": "Client",
+          "lead": "Your client's details,",
+          "highlight": "filled in for you.",
+          "description": "Save your clients once. Pick one while creating a document and their name, email, and address fill in for you."
+        },
+        {
+          "title": "Send the PDF",
+          "label": "Send PDF",
+          "lead": "A polished PDF,",
+          "highlight": "ready to send.",
+          "description": "Watch the document take shape as you type, then export a clean PDF that's ready for your client."
+        }
+      ]
+    },
+    {
+      "_template": "workflow",
+      "description": "The website introduces the product. The signed-in app does the real work, on desktop, tablet, and mobile.",
+      "highlight": "four steps.",
+      "title": "From sign-up to sent in four steps.",
+      "steps": [
+        {
+          "title": "Sign up or sign in",
+          "description": "Create an account so saved templates and documents stay attached to your workspace."
+        },
+        {
+          "title": "Save templates",
+          "description": "Browse the marketplace and add the templates your business will reuse."
+        },
+        {
+          "title": "Create documents",
+          "description": "Choose from My Templates, fill the form fields, and preview the document instantly."
+        },
+        {
+          "title": "Manage the workspace",
+          "description": "Return to the dashboard to see your documents, saved templates, clients, and plan in one place."
+        }
+      ]
+    },
+    {
+      "_template": "featureTabs",
+      "description": "Your dashboard, documents, CVs, saved templates, clients and the marketplace, in the same account and the same order as the app.",
+      "highlight": "in one place.",
+      "title": "Your whole document workspace, in one place.",
+      "tabs": [
+        {
+          "title": "Start from a calm dashboard.",
+          "description": "Saved templates, recent documents, and your plan status all live on one home screen, so you always know where to pick up.",
+          "linkLabel": "Try for free"
+        },
+        {
+          "title": "Keep every document in order.",
+          "description": "Every document is grouped by the company it's for, with its type, amount and status at a glance. Fill the guided fields and watch it take shape, then export a PDF.",
+          "linkLabel": "Create a document"
+        },
+        {
+          "title": "Write a CV that looks the part.",
+          "description": "Build a polished CV from guided sections for your experience, education, skills and languages. It lives in its own tab, apart from client work.",
+          "linkLabel": "Write your CV"
+        },
+        {
+          "title": "Keep the ones you reuse.",
+          "description": "Save the templates you trust into your own library, so repeat work always starts from the right source.",
+          "linkLabel": "Build your library"
+        },
+        {
+          "title": "Prefill your clients in one click.",
+          "description": "Save each client's name, phone, email, address, and BRN once. Pick them while creating a document and their details fill in for you.",
+          "linkLabel": "Add your clients"
+        },
+        {
+          "title": "Find the right template fast.",
+          "description": "From invoices and contracts to purchase orders and CVs, in a growing collection of styles. Preview any template before you commit to it.",
+          "linkLabel": "Browse the marketplace"
+        }
+      ]
+    },
+    {
+      "_template": "confidence",
+      "highlight": "Keep everything.",
+      "title": "Sign in once. Keep everything.",
+      "cells": [
+        {
+          "title": "One continuous workflow",
+          "description": "Templates move from marketplace preview to saved library to finished document without changing context."
+        },
+        {
+          "title": "Access follows the account",
+          "description": "Your plan decides which template styles you can use and how many you can save, so everything stays in step with your account."
+        },
+        {
+          "title": "Export as a PDF",
+          "description": "Finish a document and download it as a PDF, ready to send to your client."
+        },
+        {
+          "title": "Clients close at hand",
+          "description": "Save client details once, then pick them when you create a document."
+        },
+        {
+          "title": "Installs like an app",
+          "description": "Add Dokiments to your home screen and use the same workspace on desktop, tablet, or mobile."
+        }
+      ]
+    },
+    {
+      "_template": "audienceSplit",
+      "description": "Dokiments adapts to the work you do. See how it helps.",
+      "eyebrow": "Who it's for",
+      "highlight": "start here.",
+      "title": "Whoever you write for, start here.",
+      "panels": [
+        {
+          "label": "For students",
+          "title": "Your first CV, and your first client.",
+          "description": "Make your first application stand out, and be ready when your first client asks for a quote.",
+          "points": [
+            "A CV built for a first job",
+            "Free to start, export as a PDF",
+            "Quotations and invoices for side projects"
+          ],
+          "linkLabel": "See how it helps students"
+        },
+        {
+          "label": "For companies",
+          "title": "Paperwork that looks like one company.",
+          "description": "Send consistent, professional paperwork from every team, without rebuilding it each time.",
+          "points": [
+            "Saved templates every team can reuse",
+            "Client details that fill themselves in",
+            "Polished PDFs, ready to send"
+          ],
+          "linkLabel": "See how it helps companies"
+        }
+      ]
+    },
+    {
+      "_template": "conversionCta",
+      "description": "Start on the free plan, save the templates that fit and send your first document today.",
+      "placement": "mid",
+      "title": "Know which document you need? Try Dokiments free.",
+      "withDocuments": true
+    },
+    {
+      "_template": "mobileShowcase",
+      "eyebrow": "On your phone",
+      "highlight": "in your pocket.",
+      "title": "Your documents, in your pocket.",
+      "ctaLabel": "Try for free"
+    },
+    {
+      "_template": "testimonials",
+      "description": "From solo consultants to small studios, Dokiments helps people put their repeat business documents on a clearer path.",
+      "eyebrow": "Customer stories",
+      "highlight": "important documents.",
+      "title": "A more grounded way to begin important documents.",
+      "items": [
+        {
+          "name": "Maya Chen",
+          "role": "Independent consultant",
+          "quote": "The workspace makes repeat document work feel far less scattered. I can return to the right template and get a polished draft moving quickly."
+        },
+        {
+          "name": "Omar Williams",
+          "role": "Operations lead",
+          "quote": "What stands out is the focus: find the template, save it, and turn it into a document without bouncing between tools."
+        },
+        {
+          "name": "Priya Nair",
+          "role": "Studio founder",
+          "quote": "It gives our small team a more considered starting point for the business documents we create again and again."
+        },
+        {
+          "name": "Elijah Brooks",
+          "role": "Creative director",
+          "quote": "I spend less time rebuilding familiar documents and more time tailoring the details that actually matter for the client."
+        },
+        {
+          "name": "Ana Martins",
+          "role": "Freelance producer",
+          "quote": "The templates give me confidence that a quotation or contract starts clean, clear, and ready for a professional conversation."
+        },
+        {
+          "name": "Marcus Reed",
+          "role": "Small business owner",
+          "quote": "It is a straightforward system for keeping the paperwork behind the business as organized as the work itself."
+        },
+        {
+          "name": "Sofia Alvarez",
+          "role": "Partnerships manager",
+          "quote": "The focused workflow makes it easy to go from a solid template to a document that feels genuinely ours."
+        }
+      ]
+    },
+    {
+      "_template": "pricing",
+      "title": "Start free, then upgrade when your document library grows.",
+      "description": "Start free with Classic templates. Upgrade for more template styles and an unlimited template library, or contact us for a custom package."
+    },
+    {
+      "_template": "faq",
+      "description": "Dokiments is built for repeat document work. Sign in once, save the templates that fit, and come back to the same workspace when the next document is due.",
+      "eyebrow": "FAQ",
+      "highlight": "answered.",
+      "title": "Questions, answered.",
+      "items": [
+        {
+          "question": "What is Dokiments?",
+          "answer": "Dokiments is a workspace for creating professional business documents, like invoices, quotations and contracts. Pick a template, add your details, and download a polished PDF."
+        },
+        {
+          "question": "Which document types does Dokiments support?",
+          "answer": "Dokiments has {documentTypes} document types, including invoices, quotations, contracts, proposals, NDAs, and more."
+        },
+        {
+          "question": "How do I create my first document?",
+          "answer": "Sign in, open the Marketplace and save a template. Then go to My Documents, choose New document, pick your saved template and fill in the details. Choose Download PDF when it looks right."
+        },
+        {
+          "question": "What is the difference between a template and a document?",
+          "answer": "A template is a reusable design you save to your library. A document is a copy of it with your own details filled in. One template can create as many documents as you need."
+        },
+        {
+          "question": "What template styles are available?",
+          "answer": "Templates come in several visual styles, from clean and traditional to bold and minimal. Preview any template in the Marketplace to see it filled with example content. New styles are added over time."
+        },
+        {
+          "question": "Can I save my clients' details?",
+          "answer": "Yes. Add a client once in My Clients, then pick them when creating a document and their details are filled in for you."
+        },
+        {
+          "question": "Can I download my document?",
+          "answer": "Yes. Download it as an A4 PDF containing only the document, ready to send to your client."
+        },
+        {
+          "question": "Can I edit or delete a document later?",
+          "answer": "Yes. You can edit or delete any of your documents from My Documents."
+        },
+        {
+          "question": "Is Dokiments free to start?",
+          "answer": "Yes, you can start for free. Plans and what each includes are shown under Subscription."
+        },
+        {
+          "question": "Can I use Dokiments on my phone or offline?",
+          "answer": "Yes. Dokiments can be installed to your home screen like an app, and it keeps working when your connection drops."
+        },
+        {
+          "question": "How is my data handled?",
+          "answer": "We don't sell your personal information. Analytics and advertising cookies only run if you accept them, and you can change your choice any time through Cookie settings in the footer."
+        }
+      ]
+    }
+  ]
+}

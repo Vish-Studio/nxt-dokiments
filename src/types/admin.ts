@@ -86,7 +86,7 @@ export type AdminSystemStatus = {
  * the audit log can link back to it.
  */
 export type AdminAuditArea =
-  "Feedback" | "Invoices" | "Newsletter" | "System" | "Users";
+  "Feedback" | "Invoices" | "Newsletter" | "Plans" | "System" | "Users";
 
 /** One recorded admin action, read from `auditLog/{id}`. */
 export type AdminAuditEntry = {

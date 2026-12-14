@@ -265,7 +265,6 @@ export function ChatbotWidget() {
       : [];
 
   const starters = getStarterIntentIds({
-    pathname,
     sharingEnabled: documentSharingEnabled,
     signedIn,
   })

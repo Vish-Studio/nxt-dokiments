@@ -37,7 +37,7 @@ export const LocalLanding = ({ page }: LocalLandingProps) => (
     <Header />
 
     <section className="px-5 pb-20 pt-32 sm:px-8 sm:pt-36 lg:px-10">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="mx-auto grid max-w-8xl items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
         <div>
           <p className="font-title text-sm font-bold text-nox-noir/55">
             Dokiments for {page.country}
@@ -68,7 +68,7 @@ export const LocalLanding = ({ page }: LocalLandingProps) => (
               size="lg"
               variant="primary"
             >
-              Create a free account
+              Try for free
             </LinkButton>
             <LinkButton
               href="/#workflow"
@@ -99,7 +99,7 @@ export const LocalLanding = ({ page }: LocalLandingProps) => (
       aria-labelledby="local-points"
       className="bg-base-200 px-5 py-20 sm:px-8 lg:px-10"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-8xl">
         <div id="local-points">
           <SectionHeading title={`Made for invoicing in ${page.country}`} />
         </div>
@@ -117,7 +117,7 @@ export const LocalLanding = ({ page }: LocalLandingProps) => (
     </section>
 
     <section className="px-5 py-20 sm:px-8 lg:px-10">
-      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.72fr_1.28fr]">
+      <div className="mx-auto grid max-w-8xl gap-12 lg:grid-cols-[0.72fr_1.28fr]">
         <SectionHeading
           title={`Questions from businesses in ${page.country}`}
         />

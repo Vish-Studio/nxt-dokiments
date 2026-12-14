@@ -65,7 +65,9 @@ export const FeatureTabButton = ({
           className="feature-tab-details-enter pl-10 pt-3"
           id={detailsId}
         >
-          <p className="text-base leading-7 text-nox-noir/70 sm:text-lg sm:leading-8">{description}</p>
+          <p className="text-base leading-7 text-nox-noir/70 sm:text-lg sm:leading-8">
+            {description}
+          </p>
           <Link
             className={cn(
               "mt-5 inline-flex h-10 items-center gap-2 rounded-field px-4 font-title text-sm font-bold text-nox-noir transition-[filter] hover:brightness-95",

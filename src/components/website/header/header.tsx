@@ -5,7 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
+import { toAnalyticsAttributes } from "@/lib/analytics/events";
 import { LinkButton } from "@/components/commons/link-button/link-button";
+import { HeaderNavLink } from "@/components/website/header-nav-link/header-nav-link";
 import { MobileNav } from "@/components/website/mobile-nav/mobile-nav";
 import { headerNavItems as navItems } from "@/lib/website/navigation";
 import { useAuthStore } from "@/stores/auth-store";
@@ -44,10 +46,12 @@ export const Header = ({ showAuthActions = true }: HeaderProps) => {
               aria-label="Dokiments home"
             >
               <Image
+                alt="Dokiments logo"
+                className="h-[23px] w-[150px]"
+                height={23}
+                priority
                 src={"/images/svg/logo-white.svg"}
                 width={150}
-                height={150}
-                alt="Dokiments logo"
               />
             </Link>
           </div>
@@ -56,13 +60,10 @@ export const Header = ({ showAuthActions = true }: HeaderProps) => {
             aria-label="Website navigation"
           >
             {navItems.map((item) => (
-              <a
-                className="font-title text-sm font-semibold text-white/70 transition-colors hover:text-golden-harvest"
-                href={item.href}
+              <HeaderNavLink
+                item={item}
                 key={item.href}
-              >
-                {item.label}
-              </a>
+              />
             ))}
           </nav>
 
@@ -91,21 +92,18 @@ export const Header = ({ showAuthActions = true }: HeaderProps) => {
                     size="sm"
                     variant="accent"
                   >
-                    Sign up
+                    Try for free
                   </LinkButton>
-                  <LinkButton
-                    analytics={{
+                  <Link
+                    className="hidden whitespace-nowrap px-2 font-title text-sm font-bold text-white/70 transition hover:text-white lg:inline-block"
+                    href="/sign-in"
+                    {...toAnalyticsAttributes({
                       event: "cta_click",
                       params: { placement: "header_desktop" },
-                    }}
-                    className="hidden! lg:inline-flex!"
-                    href="/sign-in"
-                    icon={null}
-                    size="sm"
-                    variant="outlineDark"
+                    })}
                   >
                     Sign in
-                  </LinkButton>
+                  </Link>
                   <LinkButton
                     analytics={{
                       event: "cta_click",
@@ -117,7 +115,7 @@ export const Header = ({ showAuthActions = true }: HeaderProps) => {
                     size="sm"
                     variant="accent"
                   >
-                    Sign up
+                    Try for free
                   </LinkButton>
                 </>
               )}

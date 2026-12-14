@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
-import { Landing } from "@/components/website/landing/landing";
+import { PageView } from "@/components/website/page-view/page-view";
+import { pages } from "@/lib/cms/content";
+import { getPublishedPlans } from "@/lib/firebase/server-plans";
 import { homeStructuredData } from "@/lib/seo/home-structured-data";
 import {
   defaultDescription,
@@ -11,19 +13,26 @@ import {
 
 export const metadata: Metadata = pageMetadata({
   absoluteTitle: true,
-  description: defaultDescription,
+  description: pages.home.description || defaultDescription,
   path: "/",
-  title: homeTitle,
+  title: pages.home.title || homeTitle,
 });
 
-const Page = () => {
+/** The homepage. Its pricing section shows the plans saved in the admin portal. */
+const Page = async () => {
+  const plans = await getPublishedPlans();
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLd(homeStructuredData) }}
       />
-      <Landing />
+      <PageView
+        className="landing"
+        content={pages.home}
+        plans={plans}
+      />
     </>
   );
 };

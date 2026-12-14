@@ -4,58 +4,59 @@ import { getStarterIntentIds, isChatbotHidden } from "./context";
 import { buildChatIntents } from "./intents";
 
 describe("isChatbotHidden", () => {
-  it.each(["/sign-in", "/sign-up", "/forgot-password", "/my-documents/shared/abc"])(
-    "hides on %s",
-    (pathname) => {
-      expect(isChatbotHidden(pathname)).toBe(true);
-    },
-  );
+  it.each([
+    "/",
+    "/features",
+    "/templates",
+    "/for-students",
+    "/for-companies",
+    "/invoice-maker-mauritius",
+    "/privacy",
+    "/terms",
+    "/cookies",
+  ])("shows on the marketing page %s", (pathname) => {
+    expect(isChatbotHidden(pathname)).toBe(false);
+  });
 
-  it.each(["/", "/my-documents", "/marketplace", "/sign-in-help"])(
-    "shows on %s",
-    (pathname) => {
-      expect(isChatbotHidden(pathname)).toBe(false);
-    },
-  );
+  it.each([
+    "/dashboard",
+    "/my-documents",
+    "/my-documents/companies/acme",
+    "/my-templates",
+    "/my-clients",
+    "/marketplace",
+    "/subscription",
+    "/settings",
+    "/admin",
+    "/admin/users",
+    "/sign-in",
+    "/sign-up",
+    "/forgot-password",
+    "/shared/token",
+    "/my-documents/shared/abc",
+    "/offline",
+    "/cms-preview/home",
+  ])("hides on %s", (pathname) => {
+    expect(isChatbotHidden(pathname)).toBe(true);
+  });
 });
 
 describe("getStarterIntentIds", () => {
-  it("asks visitors the pre-sign-up questions, whatever the page", () => {
+  it("asks visitors the pre-sign-up questions", () => {
     expect(
-      getStarterIntentIds({
-        pathname: "/my-documents",
-        sharingEnabled: true,
-        signedIn: false,
-      }),
+      getStarterIntentIds({ sharingEnabled: true, signedIn: false }),
     ).toEqual(["about", "create-invoice", "plans"]);
-  });
-
-  it("fits the page for signed-in users", () => {
-    const starters = (pathname: string) =>
-      getStarterIntentIds({ pathname, sharingEnabled: false, signedIn: true });
-
-    expect(starters("/my-documents")).toContain("download-pdf");
-    expect(starters("/my-templates")).toContain("templates");
-    expect(starters("/my-clients")).toContain("clients");
-    expect(starters("/subscription")).toContain("plans");
-    expect(starters("/dashboard")).toEqual([
-      "create-invoice",
-      "download-pdf",
-      "templates",
-    ]);
   });
 
   it("only offers signing while sharing is on", () => {
     expect(
       getStarterIntentIds({
-        pathname: "/my-documents",
         sharingEnabled: true,
         signedIn: true,
       }),
     ).toContain("sign-document");
     expect(
       getStarterIntentIds({
-        pathname: "/my-documents",
         sharingEnabled: false,
         signedIn: true,
       }),
@@ -66,24 +67,10 @@ describe("getStarterIntentIds", () => {
     const ids = new Set(
       buildChatIntents({ sharingEnabled: true }).map((intent) => intent.id),
     );
-    const pathnames = [
-      "/",
-      "/dashboard",
-      "/my-documents",
-      "/marketplace",
-      "/my-templates",
-      "/my-clients",
-      "/subscription",
-      "/settings",
-    ];
 
-    for (const pathname of pathnames) {
+    for (const sharingEnabled of [true, false]) {
       for (const signedIn of [true, false]) {
-        for (const id of getStarterIntentIds({
-          pathname,
-          sharingEnabled: true,
-          signedIn,
-        })) {
+        for (const id of getStarterIntentIds({ sharingEnabled, signedIn })) {
           expect(ids).toContain(id);
         }
       }

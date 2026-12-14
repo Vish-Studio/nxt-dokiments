@@ -1,6 +1,6 @@
 # Homepage and marketing mockups
 
-The homepage (`src/components/website/landing/landing.tsx`) sells the product with
+The homepage (`content/pages/home.json`, rendered by `PageView`) sells the product with
 pictures of the product itself. Every visual is a real app screen, a real
 template, or a real component, so the site stays truthful as the app changes.
 The UI rules are in the `dokiments-ui` skill ("Website mockups are the real
@@ -25,17 +25,44 @@ rendering both grid cells) mirrors it into `HeroProductMockup` through
 `onStepChange`; only the phone layout uses it. Scenes are listed in `heroScenes` (`src/lib/website/app-screens.ts`),
 keyed by the step `id` in `hero-intro-steps.ts`.
 
-Order: Header, Hero, Workflow, TemplateStrip, FeatureTabs, SignShowcase,
-Confidence, UseCases, ConversionCta, ClientsShowcase, CvShowcase, MarketplaceShowcase, …,
-StyleSwitcher, MobileShowcase, then the rest.
+Order: Header, Hero, Workflow, FeatureTabs, Confidence, AudienceSplit,
+ConversionCta, MobileShowcase, Testimonials,
+Faq, Footer.
 
-## Navigation
+The homepage is the app overview: it shows what Dokiments is without going deep.
+Anything aimed at one audience lives on that audience's page (`SignShowcase`,
+`ClientsShowcase`, `UseCases` and the `TemplateStrip` on For companies;
+`CvShowcase` and `UseCases` on For students), and `AudienceSplit` sends people
+there. Rows in the table above for those sections now describe the audience
+pages.
+
+## Pages and navigation
+
+Every public page renders through `WebsitePage` (`website-page/`): header,
+content, footer and newsletter prompt. Inner pages open with `PageHero`.
+
+Every page is an ordered list of sections in `content/pages/<page>.json`,
+drawn by `PageView` (`page-view/`), which maps each section's `_template` to its
+component in `BlockView` (`block-view/`). The words live in that JSON and are
+edited through TinaCMS (see [cms.md](cms.md)); colours, icons, pictures and
+layout stay in code.
+
+| Route | Content file | Sections |
+| --- | --- | --- |
+| `/` | `home.json` | `hero`, `workflow`, `featureTabs`, `confidence`, `audienceSplit`, `conversionCta`, `mobileShowcase`, `testimonials`, `faq` |
+| `/templates` | `templates.json` | `pageHero`, `marketplaceShowcase` ("Start from real templates"), `styleSwitcher` ("One document. Every style"), `conversionCta`; the homepage only links here |
+| `/features` | `features.json` | `pageHero`, `featureList` (one `FeatureSection` per entry, each with an `id` anchor), `conversionCta` |
+| `/for-students` | `for-students.json` | `pageHero`, `audienceBenefits`, `cvShowcase`, `useCases` (one card per situation), `conversionCta` |
+| `/for-companies` | `for-companies.json` | `pageHero`, `templateStrip` ("60 templates, and counting"), `audienceBenefits`, `clientsShowcase`, `signShowcase` (sharing on), `useCases` (one card per department), `conversionCta` |
 
 `src/lib/website/navigation.ts` holds the links. The header (and its phone
-menu) has five, in page order: How it works (`#workflow`), Features
-(`#overview`), CVs (`#cvs`), Templates (`#marketplace`), FAQ (`#faq`). The
-footer's Product column adds Use cases and Clients. Keep the header at five so
-it fits beside the logo and auth buttons at 1024px.
+menu) has five: Features, For students, For companies, Templates (`/templates`),
+FAQ (`/#faq`). Features is a dropdown whose sub-items are every feature, built
+from `websiteFeatures` (`src/lib/website/features.ts`) and linking to
+`/features#<id>`. Feature names and menu lines come from `features.json`; icons and colours per feature are in `feature-details.ts` and
+`FeatureVisual`. Sharing is omitted while `NEXT_PUBLIC_DOCUMENT_SHARING_ENABLED`
+is off. The footer's Product column adds How it works and Use cases. Keep the
+header at five so it fits beside the logo and auth buttons at 1024px.
 
 ## Building blocks
 
