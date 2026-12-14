@@ -7,7 +7,7 @@ export type WebsiteNavItem = {
   label: string;
   /** A short line shown under the label in a dropdown. */
   description?: string;
-  /** Sub-links, shown in a dropdown on the desktop bar and indented in the phone menu. */
+  /** Sub-links, shown in a dropdown on the desktop bar and folded under their item in the phone menu. */
   children?: WebsiteNavItem[];
 };
 

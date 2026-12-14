@@ -51,20 +51,28 @@ export const HeaderNavLink = ({ item }: HeaderNavLinkProps) => {
       */}
       <div className="invisible absolute left-1/2 top-full z-50 w-[min(60rem,calc(100vw-2rem))] -translate-x-1/2 pt-2 opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
         <ul className="grid grid-flow-col grid-rows-3 gap-1 rounded-box border border-white/12 bg-nox-noir p-2 shadow-soft">
-          {item.children.map((child) => (
+          {item.children.map((child, index) => (
             <li key={child.href}>
               <Link
-                className="group/item block rounded-field px-3 py-2.5 transition-colors hover:bg-white/10 focus-visible:bg-white/10"
+                className="group/item flex gap-3 rounded-field px-3 py-2.5 transition-colors hover:bg-white/10 focus-visible:bg-white/10"
                 href={child.href}
               >
-                <span className="block font-title text-sm font-semibold text-white transition-colors group-hover/item:text-golden-harvest group-focus-visible/item:text-golden-harvest">
-                  {child.label}
+                <span
+                  aria-hidden
+                  className="font-title text-xs font-bold leading-5 tabular-nums text-white/45 transition-colors group-hover/item:text-golden-harvest group-focus-visible/item:text-golden-harvest"
+                >
+                  {String(index + 1).padStart(2, "0")}
                 </span>
-                {child.description ? (
-                  <span className="mt-0.5 block text-sm leading-5 text-white/55">
-                    {child.description}
+                <span className="min-w-0">
+                  <span className="block font-title text-sm font-semibold text-white transition-colors group-hover/item:text-golden-harvest group-focus-visible/item:text-golden-harvest">
+                    {child.label}
                   </span>
-                ) : null}
+                  {child.description ? (
+                    <span className="mt-0.5 block text-sm leading-5 text-white/55">
+                      {child.description}
+                    </span>
+                  ) : null}
+                </span>
               </Link>
             </li>
           ))}

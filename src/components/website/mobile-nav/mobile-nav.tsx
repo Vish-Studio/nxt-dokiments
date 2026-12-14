@@ -3,20 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { LinkButton } from "@/components/commons/link-button/link-button";
+import { MobileNavGroup } from "@/components/website/mobile-nav-group/mobile-nav-group";
 import { SignInPrompt } from "@/components/website/sign-in-prompt/sign-in-prompt";
-
-export type MobileNavItem = {
-  /** Sub-links, listed under the item. */
-  children?: MobileNavItem[];
-  href: string;
-  label: string;
-};
+import type { WebsiteNavItem } from "@/lib/website/navigation";
 
 export type MobileNavProps = {
   forceVisible?: boolean;
   isAuthenticated?: boolean;
   isOpen?: boolean;
-  items: MobileNavItem[];
+  items: WebsiteNavItem[];
   onClose?: () => void;
 };
 
@@ -34,7 +29,7 @@ export const MobileNav = ({
       aria-hidden={!isOpen}
       className={[
         "fixed inset-0 z-50 text-white transition",
-        forceVisible ? "" : "md:hidden",
+        forceVisible ? "" : "lg:hidden",
         isVisible ? "pointer-events-auto" : "pointer-events-none",
       ].join(" ")}
       data-testid="mobile-nav"
@@ -85,41 +80,36 @@ export const MobileNav = ({
         </div>
 
         <nav
-          className="mt-6 min-h-0 overflow-y-auto"
+          className="-mr-3 mt-6 min-h-0 overflow-y-auto pr-3"
           aria-label="Mobile website navigation"
         >
-          {items.map((item, index) => (
-            <div
-              className="border-b border-white/12"
-              key={item.href}
-            >
-              <Link
-                className="group flex items-center justify-between py-3 font-title text-2xl font-bold text-white transition-colors hover:text-golden-harvest"
-                href={item.href}
-                onClick={onClose}
+          {items.map((item, index) =>
+            item.children?.length ? (
+              <MobileNavGroup
+                isDrawerOpen={isOpen}
+                item={item}
+                key={item.href}
+                onNavigate={onClose}
+                position={index + 1}
+              />
+            ) : (
+              <div
+                className="border-b border-white/12"
+                key={item.href}
               >
-                <span>{item.label}</span>
-                <span className="text-sm text-white/45 transition-colors group-hover:text-golden-harvest">
-                  0{index + 1}
-                </span>
-              </Link>
-              {item.children?.length ? (
-                <ul className="mb-3 grid gap-0.5 border-l border-white/16 pl-4">
-                  {item.children.map((child) => (
-                    <li key={child.href}>
-                      <Link
-                        className="block py-1.5 font-title text-base font-semibold text-white/65 transition-colors hover:text-golden-harvest"
-                        href={child.href}
-                        onClick={onClose}
-                      >
-                        {child.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ))}
+                <Link
+                  className="group flex items-center justify-between py-3 font-title text-2xl font-bold text-white transition-colors hover:text-golden-harvest"
+                  href={item.href}
+                  onClick={onClose}
+                >
+                  <span>{item.label}</span>
+                  <span className="text-sm text-white/45 transition-colors group-hover:text-golden-harvest">
+                    0{index + 1}
+                  </span>
+                </Link>
+              </div>
+            ),
+          )}
         </nav>
 
         <div className="mt-auto grid gap-3 pt-5">
